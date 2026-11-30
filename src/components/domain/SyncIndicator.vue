@@ -70,6 +70,7 @@ const tooltip = computed(() => {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
   transition:
     background-color var(--motion-fast) var(--motion-ease-out),
     color var(--motion-fast) var(--motion-ease-out);

@@ -64,8 +64,8 @@ const tick = computed(() => now.value)
   color: var(--color-state-open);
 }
 .repo {
-  flex: 0 1 340px;
-  min-width: 140px;
+  flex: 0 0 220px;
+  min-width: 0;
 }
 .title {
   white-space: nowrap;
@@ -75,6 +75,7 @@ const tick = computed(() => now.value)
 }
 .time {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .more {
   width: 100%;

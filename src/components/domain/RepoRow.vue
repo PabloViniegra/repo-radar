@@ -153,6 +153,7 @@ const pushed = computed(() => {
 }
 .meta {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .branch {
   font-size: var(--type-caption-size);

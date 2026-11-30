@@ -68,6 +68,9 @@ const updated = computed(() => {
   gap: var(--space-2);
   min-width: 0;
 }
+.title-line {
+  align-items: baseline;
+}
 .title {
   font-weight: var(--type-body-medium-weight);
 }
@@ -88,5 +91,6 @@ const updated = computed(() => {
   width: 64px;
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 </style>

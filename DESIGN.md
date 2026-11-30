@@ -111,7 +111,7 @@ typography:
     fontSize: 11px
     fontWeight: 500
     lineHeight: 16px
-    letterSpacing: 0.04em
+    letterSpacing: 0.06em
   mono:
     fontFamily: Geist Mono
     fontSize: 13px

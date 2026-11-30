@@ -35,7 +35,7 @@ function cycleTheme() {
 
     <button v-if="signedIn" :class="$style.search" @click="palette.show()">
       <OctIcon name="search" />
-      <span class="truncate">Search repos, pull requests, issues…</span>
+      <span class="truncate" :class="$style['search-label']">Search repos, pull requests, issues…</span>
       <KbdKey>{{ isMac ? '⌘' : 'Ctrl' }} K</KbdKey>
     </button>
     <div v-else class="search-spacer" data-tauri-drag-region />
@@ -115,7 +115,7 @@ function cycleTheme() {
 .search:hover {
   border-color: var(--color-border-strong);
 }
-.search > span {
+.search-label {
   flex: 1;
 }
 .actions {
