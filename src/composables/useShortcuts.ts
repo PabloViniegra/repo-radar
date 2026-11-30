@@ -3,24 +3,33 @@ import { useRouter } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboard'
 import { usePalette } from './usePalette'
 
-const GO_TARGETS: Record<string, string> = {
-  o: '/',
-  p: '/pulls',
-  a: '/actions',
-  i: '/issues',
-  s: '/settings',
-}
+const GO_TARGETS = new Map([
+  ['o', '/'],
+  ['p', '/pulls'],
+  ['a', '/actions'],
+  ['i', '/issues'],
+  ['s', '/settings'],
+])
 
 function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+  return (
+    target instanceof HTMLElement &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+  )
+}
+
+function focusedRow(): HTMLElement | null {
+  const el = document.activeElement
+
+  return el instanceof HTMLElement && el.dataset.row !== undefined ? el : null
 }
 
 /** Move focus between rows marked with `data-row` inside <main>. */
 function moveRow(delta: number): void {
   const rows = Array.from(document.querySelectorAll<HTMLElement>('main [data-row]'))
+
   if (!rows.length) return
-  const current = rows.indexOf(document.activeElement as HTMLElement)
+  const current = rows.findIndex((row) => row === document.activeElement)
   const next = current === -1 ? (delta > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, current + delta))
   rows[next].focus()
   rows[next].scrollIntoView({ block: 'nearest' })
@@ -37,18 +46,22 @@ export function useShortcuts(): void {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       palette.toggle()
+
       return
     }
+
     if (palette.open.value || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
 
     if (pendingG) {
       clearTimeout(pendingG)
       pendingG = null
-      const target = GO_TARGETS[e.key]
+      const target = GO_TARGETS.get(e.key)
+
       if (target) {
         e.preventDefault()
         router.push(target)
       }
+
       return
     }
 
@@ -65,22 +78,23 @@ export function useShortcuts(): void {
         break
       case 'j':
       case 'ArrowDown':
-        if (e.key === 'j' || (document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
+        if (e.key === 'j' || focusedRow()) {
           e.preventDefault()
           moveRow(1)
         }
+
         break
       case 'k':
       case 'ArrowUp':
-        if (e.key === 'k' || (document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
+        if (e.key === 'k' || focusedRow()) {
           e.preventDefault()
           moveRow(-1)
         }
+
         break
       case 'o':
-        if ((document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
-          ;(document.activeElement as HTMLElement).click()
-        }
+        focusedRow()?.click()
+
         break
     }
   }

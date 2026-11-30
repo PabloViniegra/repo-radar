@@ -20,8 +20,10 @@ const dashboard = useDashboardStore()
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
 const review = computed(() => reviewMeta(props.pr.reviewDecision))
+
 const updated = computed(() => {
   void now.value
+
   return relativeTime(props.pr.updatedAt)
 })
 </script>

@@ -7,6 +7,7 @@ import { usePolling } from '@/composables/usePolling'
 import { useShortcuts } from '@/composables/useShortcuts'
 
 usePolling()
+
 useShortcuts()
 </script>
 

@@ -15,8 +15,10 @@ const now = useNow()
 
 const props = defineProps<{ issue: Issue }>()
 const state = computed(() => issueMeta(props.issue))
+
 const updated = computed(() => {
   void now.value
+
   return relativeTime(props.issue.updatedAt)
 })
 </script>

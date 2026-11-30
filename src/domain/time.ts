@@ -2,25 +2,33 @@ export function relativeTime(iso: string | null | undefined, reference = Date.no
   if (!iso) return '—'
   const diff = Math.max(0, reference - new Date(iso).getTime())
   const s = Math.floor(diff / 1000)
+
   if (s < 45) return 'just now'
   const m = Math.floor(s / 60)
+
   if (m < 60) return `${Math.max(1, m)}m ago`
   const h = Math.floor(m / 60)
+
   if (h < 24) return `${h}h ago`
   const d = Math.floor(h / 24)
+
   if (d < 30) return `${d}d ago`
   const mo = Math.floor(d / 30)
+
   if (mo < 12) return `${mo}mo ago`
+
   return `${Math.floor(d / 365)}y ago`
 }
 
 export function absoluteTime(iso: string | null | undefined): string {
   if (!iso) return ''
+
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function clockTime(iso: string | null | undefined): string {
   if (!iso) return ''
+
   return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
@@ -31,8 +39,11 @@ export function duration(fromIso: string | null, toIso: string | null, reference
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = total % 60
+
   if (h) return `${h}h ${m}m`
+
   if (m) return `${m}m ${s}s`
+
   return `${s}s`
 }
 

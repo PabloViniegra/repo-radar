@@ -35,7 +35,9 @@ export const useAuthStore = defineStore('auth', () => {
   async function signInWithToken(raw: string): Promise<void> {
     error.value = null
     const candidate = raw.trim()
+
     if (!candidate) return
+
     try {
       await fetchViewer(candidate) // validates the token before storing it
       await authCommands.setToken(candidate)
@@ -49,6 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function startDeviceFlow(clientId: string): Promise<void> {
     error.value = null
     cancelDeviceFlow()
+
     try {
       device.value = await authCommands.deviceStart(clientId, OAUTH_SCOPES)
       openExternal(device.value.verification_uri)
@@ -65,8 +68,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function poll(clientId: string, intervalSec: number): Promise<void> {
     if (!device.value || !polling.value) return
+
     try {
       const result = await authCommands.devicePoll(clientId, device.value.device_code)
+
       switch (result.status) {
         case 'pending':
           return schedulePoll(clientId, intervalSec)
@@ -77,6 +82,7 @@ export const useAuthStore = defineStore('auth', () => {
           device.value = null
           token.value = await authCommands.getToken()
           status.value = token.value ? 'signed-in' : 'signed-out'
+
           return
         case 'expired':
           error.value = 'The code expired — start again'
@@ -88,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (err) {
       error.value = String(err)
     }
+
     cancelDeviceFlow()
   }
 
@@ -100,6 +107,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function signOut(): Promise<void> {
     cancelDeviceFlow()
+
     try {
       await authCommands.logout()
     } finally {

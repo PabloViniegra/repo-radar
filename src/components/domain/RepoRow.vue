@@ -21,8 +21,10 @@ const settings = useSettingsStore()
 const health = computed(() => dashboard.healthById.get(props.repo.id))
 const ci = computed(() => ciMeta(props.repo.ci))
 const pinned = computed(() => settings.isPinned(props.repo.nameWithOwner))
+
 const pushed = computed(() => {
   void now.value
+
   return relativeTime(props.repo.pushedAt)
 })
 </script>

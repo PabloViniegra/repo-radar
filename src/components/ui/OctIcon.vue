@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-// @ts-ignore — @primer/octicons typings differ between versions; we only use toSVG().
 import octicons from '@primer/octicons'
-
-type Octicon = { toSVG: (opts?: Record<string, string | number>) => string }
 
 const props = withDefaults(defineProps<{ name: string; size?: number; label?: string }>(), { size: 16 })
 
 const svg = computed(() => {
-  const icon = (octicons as unknown as Record<string, Octicon | undefined>)[props.name]
+  const icon = octicons[props.name]
+
   if (!icon) {
     if (import.meta.env.DEV) console.warn(`[OctIcon] unknown icon "${props.name}"`)
+
     return ''
   }
+
   return icon.toSVG({ width: props.size, height: props.size })
 })
 </script>

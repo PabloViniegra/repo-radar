@@ -33,14 +33,19 @@ export function isFailing(ci: CiState): boolean {
 
 export function prMeta(pr: PullRequest): StateMeta {
   if (pr.state === 'MERGED') return { state: 'merged', icon: 'git-merge', label: 'Merged' }
+
   if (pr.state === 'CLOSED') return { state: 'closed', icon: 'git-pull-request-closed', label: 'Closed' }
+
   if (pr.isDraft) return { state: 'draft', icon: 'git-pull-request-draft', label: 'Draft' }
+
   return { state: 'open', icon: 'git-pull-request', label: 'Open' }
 }
 
 export function issueMeta(issue: Issue): StateMeta {
   if (issue.state === 'OPEN') return { state: 'open', icon: 'issue-opened', label: 'Open' }
+
   if (issue.stateReason === 'NOT_PLANNED') return { state: 'draft', icon: 'skip', label: 'Not planned' }
+
   return { state: 'merged', icon: 'issue-closed', label: 'Completed' }
 }
 
@@ -71,6 +76,7 @@ export function runMeta(run: WorkflowRun): StateMeta {
   if (isRunActive(run)) {
     return { state: 'pending', icon: 'dot-fill', label: run.status === 'queued' ? 'Queued' : 'In progress' }
   }
+
   switch (run.conclusion) {
     case 'success':
       return { state: 'open', icon: 'check-circle-fill', label: 'Success' }
@@ -93,16 +99,21 @@ const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000
 /** Aggregate repo health, in DESIGN.md priority order. */
 export function repoHealth(repo: Repo, reviewRequestedRepos: Set<string>): StateMeta & { pulse: boolean } {
   if (isFailing(repo.ci)) return { state: 'closed', icon: 'x-circle-fill', label: 'CI failing', pulse: false }
+
   if (reviewRequestedRepos.has(repo.nameWithOwner)) {
     return { state: 'pending', icon: 'eye', label: 'Review requested', pulse: false }
   }
+
   if (repo.ci === 'PENDING' || repo.ci === 'EXPECTED') {
     return { state: 'pending', icon: 'dot-fill', label: 'CI running', pulse: true }
   }
+
   const stale = !repo.pushedAt || Date.now() - new Date(repo.pushedAt).getTime() > NINETY_DAYS
+
   if (repo.isArchived || stale) {
     return { state: 'draft', icon: 'archive', label: repo.isArchived ? 'Archived' : 'Inactive', pulse: false }
   }
+
   return { state: 'open', icon: 'check-circle-fill', label: 'Healthy', pulse: false }
 }
 

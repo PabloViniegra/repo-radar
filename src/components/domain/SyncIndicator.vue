@@ -10,13 +10,18 @@ const now = useNow()
 const dashboard = useDashboardStore()
 
 const failed = computed(() => !!dashboard.error)
+
 const text = computed(() => {
   void now.value // re-render as time passes
+
   if (dashboard.syncing && !dashboard.loaded) return 'Syncing…'
+
   return dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Not synced'
 })
+
 const tooltip = computed(() => {
   const parts: string[] = []
+
   if (dashboard.error) {
     parts.push(
       dashboard.error.kind === 'rate-limit' && dashboard.error.resetAt
@@ -24,9 +29,12 @@ const tooltip = computed(() => {
         : dashboard.error.message,
     )
   }
+
   if (dashboard.lastSyncedAt) parts.push(`Last synced ${absoluteTime(dashboard.lastSyncedAt)}`)
+
   if (dashboard.rateLimit) parts.push(`API: ${dashboard.rateLimit.remaining}/${dashboard.rateLimit.limit} remaining`)
   parts.push('Press R to refresh')
+
   return parts.join('\n')
 })
 </script>

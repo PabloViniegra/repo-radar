@@ -3,15 +3,19 @@ export function fuzzyScore(text: string, query: string): number {
   if (!query) return 0
   const t = text.toLowerCase()
   const direct = t.indexOf(query)
+
   if (direct !== -1) return 1000 - direct
   let cursor = 0
   let gaps = 0
+
   for (const ch of query) {
     const found = t.indexOf(ch, cursor)
+
     if (found === -1) return -1
     gaps += found - cursor
     cursor = found + 1
   }
+
   return 500 - gaps
 }
 
@@ -19,8 +23,11 @@ const HINT_PENALTY = 100
 
 export function rankByQuery<T extends { label: string; hint?: string }>(items: T[], query: string, limit: number): T[] {
   return items
-    .map((item) => ({ item, score: Math.max(fuzzyScore(item.label, query), fuzzyScore(item.hint ?? '', query) - HINT_PENALTY) }))
-    .filter((x) => x.score >= 0)
+    .flatMap((item) => {
+      const score = Math.max(fuzzyScore(item.label, query), fuzzyScore(item.hint ?? '', query) - HINT_PENALTY)
+
+      return score >= 0 ? [{ item, score }] : []
+    })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((x) => x.item)

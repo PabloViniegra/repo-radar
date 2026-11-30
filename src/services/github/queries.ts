@@ -1,3 +1,5 @@
+import type { RunStatus } from '@/domain/types'
+
 /**
  * One GraphQL round-trip fetches repos (with default-branch CI rollup) and every
  * search the dashboard needs. Cost is a handful of points out of 5,000/hour.
@@ -106,7 +108,9 @@ export const DASHBOARD_QUERY = /* GraphQL */ `
 /* ---------- Raw response shapes ---------- */
 
 type Rollup = { state: 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED' } | null
+
 type RawActor = { login: string; avatarUrl: string } | null
+
 type RawLabels = { nodes: { name: string; color: string }[] }
 
 export interface RawRepo {
@@ -187,7 +191,7 @@ export interface RawWorkflowRun {
   display_title: string
   run_number: number
   html_url: string
-  status: string
+  status: RunStatus
   conclusion: string | null
   head_branch: string | null
   head_sha: string

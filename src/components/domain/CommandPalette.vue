@@ -19,9 +19,11 @@ const listEl = useTemplateRef<HTMLElement>('listEl')
 
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
+
   if (q) return rankByQuery(commands.value, q, MAX_RESULTS)
   const quick = commands.value.filter((c) => c.group === 'Navigation' || c.group === 'Actions')
   const repos = commands.value.filter((c) => c.group === 'Repositories').slice(0, EMPTY_QUERY_REPOS)
+
   return [...quick, ...repos]
 })
 
@@ -31,10 +33,12 @@ const grouped = computed(() => {
     if (!groups.has(cmd.group)) groups.set(cmd.group, [])
     groups.get(cmd.group)!.push({ cmd, index })
   })
+
   return [...groups.entries()]
 })
 
 watch(query, () => (active.value = 0))
+
 watch(palette.open, async (open) => {
   if (open) {
     query.value = ''
@@ -52,6 +56,7 @@ function execute(cmd: Command | undefined) {
 
 async function move(delta: number) {
   const n = results.value.length
+
   if (!n) return
   active.value = (active.value + delta + n) % n
   await nextTick()
@@ -117,7 +122,7 @@ function onKey(e: KeyboardEvent) {
                 @mousemove="active = index"
                 @click="execute(cmd)"
               >
-                <OctIcon :name="cmd.icon" :class="cmd.state ? $style[`c-${cmd.state}`] : 'subtle'" />
+                <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
                 <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
                 <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
               </div>
@@ -213,21 +218,6 @@ function onKey(e: KeyboardEvent) {
   gap: var(--space-4);
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-border);
-}
-.c-open {
-  color: var(--color-state-open);
-}
-.c-closed {
-  color: var(--color-state-closed);
-}
-.c-pending {
-  color: var(--color-state-pending);
-}
-.c-merged {
-  color: var(--color-state-merged);
-}
-.c-draft {
-  color: var(--color-state-draft);
 }
 
 .palette-enter-active {

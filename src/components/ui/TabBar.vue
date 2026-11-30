@@ -3,6 +3,7 @@ import CounterPill from './CounterPill.vue'
 import type { UiState } from '@/domain/state'
 
 defineProps<{ tabs: { id: T; label: string; count?: number; state?: UiState }[] }>()
+
 const model = defineModel<T>({ required: true })
 </script>
 

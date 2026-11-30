@@ -1,4 +1,4 @@
-import { graphql, mapLimit, rest } from './client'
+import { GitHubError, graphql, mapLimit, rest } from './client'
 import {
   DASHBOARD_QUERY,
   type DashboardResponse,
@@ -7,7 +7,7 @@ import {
   type RawRepo,
   type RawWorkflowRuns,
 } from './queries'
-import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, RunStatus, Viewer, WorkflowRun } from '@/domain/types'
+import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, Viewer, WorkflowRun } from '@/domain/types'
 
 /* ---------- Mappers ---------- */
 
@@ -77,11 +77,13 @@ function mapIssue(i: RawIssue): Issue {
 
 export async function fetchViewer(token: string): Promise<Viewer> {
   const { data } = await rest<{ login: string; name: string | null; avatar_url: string }>(token, '/user')
+
   return { login: data.login, name: data.name, avatarUrl: data.avatar_url }
 }
 
 export async function fetchDashboard(token: string, repoCount = 100): Promise<DashboardSnapshot> {
   const d = await graphql<DashboardResponse>(token, DASHBOARD_QUERY, { repoCount: Math.min(repoCount, 100) })
+
   return {
     viewer: { login: d.viewer.login, name: d.viewer.name, avatarUrl: d.viewer.avatarUrl },
     repos: d.viewer.repositories.nodes.filter((r): r is RawRepo => !!r).map(mapRepo),
@@ -111,7 +113,9 @@ export async function fetchWorkflowRuns(
         token,
         `/repos/${repo.nameWithOwner}/actions/runs?per_page=15&exclude_pull_requests=false`,
       )
+
       if (res.rateLimit) rateLimit = res.rateLimit
+
       return res.data.workflow_runs.map<WorkflowRun>((r) => ({
         id: r.id,
         name: r.name ?? 'Workflow',
@@ -119,7 +123,7 @@ export async function fetchWorkflowRuns(
         runNumber: r.run_number,
         repo: r.repository.full_name,
         url: r.html_url,
-        status: r.status as RunStatus,
+        status: r.status,
         conclusion: r.conclusion,
         branch: r.head_branch ?? '',
         sha: r.head_sha,
@@ -132,7 +136,8 @@ export async function fetchWorkflowRuns(
     } catch (err) {
       // A single repo without Actions access shouldn't break the sync,
       // but auth / rate-limit / offline errors must bubble up.
-      if (err instanceof Error && 'kind' in err && (err as { kind: string }).kind !== 'other') throw err
+      if (err instanceof GitHubError && err.kind !== 'other') throw err
+
       return []
     }
   })

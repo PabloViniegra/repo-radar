@@ -8,6 +8,7 @@ import IssueRow from '@/components/domain/IssueRow.vue'
 import { useDashboardStore } from '@/stores/dashboard'
 
 type Tab = 'assigned' | 'mine' | 'repos'
+
 const dashboard = useDashboardStore()
 const tab = ref<Tab>('assigned')
 
@@ -19,6 +20,7 @@ const tabs = computed(() => [
 
 const list = computed(() => {
   const source = { assigned: dashboard.assignedIssues, mine: dashboard.myIssues, repos: dashboard.repoIssues }[tab.value]
+
   return [...source].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 })
 </script>

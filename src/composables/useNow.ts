@@ -7,5 +7,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 // One app-wide clock so relative times stay fresh without per-row timers.
 export function useNow(): Readonly<Ref<number>> {
   timer ??= setInterval(() => (now.value = Date.now()), TICK_MS)
+
   return readonly(now)
 }

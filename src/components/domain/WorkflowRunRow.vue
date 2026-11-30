@@ -14,9 +14,11 @@ const props = defineProps<{ run: WorkflowRun }>()
 
 const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
+
 const timing = computed(() => {
   void now.value
   const active = isRunActive(props.run)
+
   return {
     duration: duration(props.run.startedAt ?? props.run.createdAt, active ? null : props.run.updatedAt),
     ago: relativeTime(props.run.updatedAt),

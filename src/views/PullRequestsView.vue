@@ -8,6 +8,7 @@ import PullRequestRow from '@/components/domain/PullRequestRow.vue'
 import { useDashboardStore } from '@/stores/dashboard'
 
 type Tab = 'review' | 'mine' | 'assigned'
+
 const dashboard = useDashboardStore()
 const tab = ref<Tab>(dashboard.reviewRequested.length ? 'review' : 'mine')
 
@@ -19,6 +20,7 @@ const tabs = computed(() => [
 
 const list = computed(() => {
   const source = { review: dashboard.reviewRequested, mine: dashboard.myPrs, assigned: dashboard.assignedPrs }[tab.value]
+
   return [...source].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 })
 

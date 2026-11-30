@@ -28,16 +28,21 @@ function prDetail(pr: PullRequest): string {
 
 function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
   const base = { repo: pr.repo, detail: prDetail(pr), at: pr.updatedAt }
+
   if (isFailing(pr.ci)) {
     return { ...base, id: `prci:${pr.id}`, state: 'closed', icon: 'x-circle-fill', title: 'Checks failing on your PR', url: `${pr.url}/checks`, severity: 1.5 }
   }
+
   if (pr.reviewDecision === 'CHANGES_REQUESTED') {
     return { ...base, id: `cr:${pr.id}`, state: 'closed', icon: 'file-diff', title: 'Changes requested', url: pr.url, severity: 2 }
   }
+
   const idle = daysSince(pr.updatedAt, reference)
+
   if (!pr.isDraft && idle > STALE_PR_DAYS) {
     return { ...base, id: `stale:${pr.id}`, state: 'draft', icon: 'clock', title: `Idle for ${Math.floor(idle)} days`, url: pr.url, severity: 3 }
   }
+
   return null
 }
 
@@ -58,6 +63,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
       severity: 0,
     })
   }
+
   for (const pr of input.reviewRequested) {
     items.push({
       id: `rr:${pr.id}`,
@@ -71,8 +77,10 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
       severity: 1,
     })
   }
+
   for (const pr of input.myPrs) {
     const item = myPrItem(pr, reference)
+
     if (item) items.push(item)
   }
 

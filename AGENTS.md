@@ -14,6 +14,7 @@ Hard constraints:
 
 ## Stack
 
+- pnpm 11, Vitest, Oxlint with the vendored anti-slop plugin.
 - Tauri 2 (Rust) in `src-tauri/`: OAuth Device Flow and keychain commands in `src/auth.rs`.
 - Vue 3.5 with `<script setup lang="ts">`, Vue Router 4 (hash history), Pinia 3 setup stores.
 - TypeScript ~5.8 in strict mode, Vite 7.
@@ -22,15 +23,22 @@ Hard constraints:
 
 ## Commands
 
+Package manager: pnpm 11 (pinned in `packageManager`). Do not use npm or yarn; build scripts are allowlisted in `pnpm-workspace.yaml`.
+
 ```bash
-npm install
-npm run tauri dev     # desktop app with hot reload
-npm run typecheck     # vue-tsc --noEmit
-npm run build         # typecheck + vite build
-npm run lint:design   # validate DESIGN.md
+pnpm install
+pnpm tauri dev        # desktop app with hot reload
+pnpm typecheck        # vue-tsc --noEmit
+pnpm lint             # oxlint + vendored anti-slop rules
+pnpm test             # vitest run
+pnpm build            # typecheck + vite build
+pnpm lint:design      # validate DESIGN.md
 ```
 
-Run `npm run typecheck` and `npm run build` before considering a change done. There is no test runner yet.
+Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` before considering a change done.
+
+- Tests use Vitest and live next to the code as `*.test.ts`. Prioritise pure modules in `src/domain/`; do not mock modules.
+- Lint rules come from `.oxlintrc.json` and the vendored plugin in `tools/oxlint/anti-slop/` (provenance in its `UPSTREAM.md`). Never disable or downgrade a rule to get a pass; type assertions need a `SAFETY:` comment stating the checked invariant.
 
 ## Architecture
 

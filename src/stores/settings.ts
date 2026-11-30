@@ -30,6 +30,9 @@ const defaults: PersistedSettings = {
 function load(): PersistedSettings {
   try {
     const raw = localStorage.getItem(KEY)
+
+    // SAFETY: only this store writes KEY, serialising PersistedSettings; malformed JSON falls back to defaults in the catch.
+
     return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<PersistedSettings>) } : { ...defaults }
   } catch {
     return { ...defaults }
@@ -74,6 +77,7 @@ export const useSettingsStore = defineStore('settings', () => {
         pinned: pinned.value,
         clientId: clientId.value,
       }
+
       try {
         localStorage.setItem(KEY, JSON.stringify(data))
       } catch {

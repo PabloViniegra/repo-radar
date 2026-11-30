@@ -47,7 +47,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   const healthById = computed(() => {
     const map = new Map<string, ReturnType<typeof repoHealth>>()
+
     for (const r of repos.value) map.set(r.id, repoHealth(r, reviewRequestedRepos.value))
+
     return map
   })
 
@@ -80,9 +82,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   function notifyChanges(newlyFailing: Repo[], newReviews: PullRequest[]): void {
     if (!settings.notifications) return
+
     for (const r of newlyFailing.slice(0, 3)) {
       notify('CI failing', `${r.nameWithOwner} · ${r.defaultBranch ?? 'default branch'}`)
     }
+
     if (newReviews.length === 1) {
       const [pr] = newReviews
       notify('Review requested', `${pr.repo} #${pr.number} · ${pr.title}`)
@@ -96,13 +100,16 @@ export const useDashboardStore = defineStore('dashboard', () => {
       { repos: repos.value, reviewRequested: reviewRequested.value },
       next,
     )
+
     changed.value = changedIds
+
     if (changedIds.size) setTimeout(() => (changed.value = new Set()), FLASH_CLEAR_MS)
     notifyChanges(newlyFailing, newReviews)
   }
 
   async function sync(): Promise<void> {
     const token = auth.token
+
     if (!token || syncing.value) return
     syncing.value = true
 
@@ -128,6 +135,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     } catch (err) {
       if (err instanceof GitHubError) {
         error.value = { kind: err.kind, message: err.message, resetAt: err.resetAt }
+
         if (err.kind === 'auth') auth.markExpired()
       } else {
         error.value = { kind: 'other', message: err instanceof Error ? err.message : String(err) }

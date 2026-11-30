@@ -25,13 +25,20 @@ function headers(token: string, extra: Record<string, string> = {}): HeadersInit
 
 function resetFrom(res: Response): string | undefined {
   const reset = res.headers.get('x-ratelimit-reset')
+
   return reset ? new Date(Number(reset) * 1000).toISOString() : undefined
 }
 
-async function request(token: string, path: string, init: RequestInit = {}): Promise<Response> {
+async function request(
+  token: string,
+  path: string,
+  init: Omit<RequestInit, 'headers'> = {},
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
   let res: Response
+
   try {
-    res = await fetch(`${API}${path}`, { ...init, headers: headers(token, init.headers as Record<string, string>) })
+    res = await fetch(`${API}${path}`, { ...init, headers: headers(token, extraHeaders) })
   } catch {
     // fetch only rejects on network failure (offline, DNS, CSP).
     throw new GitHubError('offline', 'Offline — unable to reach api.github.com')
@@ -40,19 +47,26 @@ async function request(token: string, path: string, init: RequestInit = {}): Pro
   if (res.status === 401) {
     throw new GitHubError('auth', 'Token expired or revoked — reconnect GitHub')
   }
+
   if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
     throw new GitHubError('rate-limit', 'Rate limit reached', resetFrom(res))
   }
+
   if (!res.ok) {
     let message = `GitHub responded ${res.status}`
+
     try {
+      // SAFETY: GitHub REST error bodies are `{ message, documentation_url }`; a non-JSON body throws into the catch.
       const body = (await res.json()) as { message?: string }
+
       if (body.message) message = body.message
     } catch {
       /* non-JSON body */
     }
+
     throw new GitHubError('other', message)
   }
+
   return res
 }
 
@@ -61,22 +75,31 @@ interface GraphQLResponse<T> {
   errors?: { type?: string; message: string }[]
 }
 
-export async function graphql<T>(token: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
-  const res = await request(token, '/graphql', {
-    method: 'POST',
-    body: JSON.stringify({ query, variables }),
-    headers: { 'Content-Type': 'application/json' },
-  })
+type GraphQLVariables = Record<string, string | number | boolean | null>
+
+export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}): Promise<T> {
+  const res = await request(
+    token,
+    '/graphql',
+    { method: 'POST', body: JSON.stringify({ query, variables }) },
+    { 'Content-Type': 'application/json' },
+  )
+
+  // SAFETY: T is the caller's declared shape for the query it sent, fixed by GitHub's GraphQL schema.
   const body = (await res.json()) as GraphQLResponse<T>
 
   if (body.errors?.length) {
     const rate = body.errors.find((e) => e.type === 'RATE_LIMITED')
+
     if (rate) throw new GitHubError('rate-limit', 'GraphQL rate limit reached', resetFrom(res))
+
     // Partial data is acceptable (e.g. one org with SAML enforcement); only fail if nothing came back.
     if (!body.data) throw new GitHubError('other', body.errors[0].message)
     console.warn('[github] partial GraphQL errors', body.errors)
   }
+
   if (!body.data) throw new GitHubError('other', 'Empty response from GitHub')
+
   return body.data
 }
 
@@ -84,8 +107,12 @@ export async function rest<T>(token: string, path: string): Promise<{ data: T; r
   const res = await request(token, path)
   const remaining = res.headers.get('x-ratelimit-remaining')
   const limit = res.headers.get('x-ratelimit-limit')
+
+  // SAFETY: T is the caller's declared shape for the documented REST endpoint it requested.
+  const data = (await res.json()) as T
+
   return {
-    data: (await res.json()) as T,
+    data,
     rateLimit:
       remaining && limit
         ? { remaining: Number(remaining), limit: Number(limit), resetAt: resetFrom(res) ?? new Date().toISOString() }
@@ -95,14 +122,17 @@ export async function rest<T>(token: string, path: string): Promise<{ data: T; r
 
 /** Run async tasks with a concurrency cap (keeps us polite with the API). */
 export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length)
+  const results: R[] = []
   let cursor = 0
+
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (cursor < items.length) {
       const index = cursor++
       results[index] = await fn(items[index])
     }
   })
+
   await Promise.all(workers)
+
   return results
 }

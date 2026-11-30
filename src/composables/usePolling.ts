@@ -17,8 +17,10 @@ export function usePolling(): void {
 
   const onFocus = () => {
     const last = dashboard.lastSyncedAt ? new Date(dashboard.lastSyncedAt).getTime() : 0
+
     if (Date.now() - last > FOCUS_REFRESH_AFTER_MS) dashboard.sync()
   }
+
   const onOnline = () => dashboard.sync()
 
   onMounted(() => {

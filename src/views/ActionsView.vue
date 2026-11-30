@@ -9,6 +9,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import { useSettingsStore } from '@/stores/settings'
 
 type Tab = 'failing' | 'active' | 'recent'
+
 const dashboard = useDashboardStore()
 const settings = useSettingsStore()
 const tab = ref<Tab>(dashboard.failingRuns.length ? 'failing' : 'recent')

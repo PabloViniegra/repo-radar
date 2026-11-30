@@ -8,7 +8,7 @@
 
 A desktop dashboard (Tauri 2 + Vue 3 + TypeScript) that shows, at a glance, the state of all your GitHub repositories: failing Actions, review requests, open PRs and issues.
 
-The visual language is defined in [`DESIGN.md`](./DESIGN.md), which uses the [Google Labs DESIGN.md format](https://github.com/google-labs-code/design.md) (YAML tokens + markdown rationale). Validate it with `npm run lint:design`.
+The visual language is defined in [`DESIGN.md`](./DESIGN.md), which uses the [Google Labs DESIGN.md format](https://github.com/google-labs-code/design.md) (YAML tokens + markdown rationale). Validate it with `pnpm lint:design`.
 
 ## Features
 
@@ -22,16 +22,16 @@ The visual language is defined in [`DESIGN.md`](./DESIGN.md), which uses the [Go
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 20+ and [pnpm](https://pnpm.io/) 11
 - Rust (stable) and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
 - Linux only: a Secret Service provider (GNOME Keyring or KWallet) to store the token
 
 ## Getting started
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env        # optional: set VITE_GITHUB_CLIENT_ID
-npm run tauri dev
+pnpm tauri dev
 ```
 
 ### Environment variables
@@ -45,18 +45,20 @@ npm run tauri dev
 ### Checks
 
 ```bash
-npm run typecheck     # vue-tsc
-npm run build         # typecheck + production web build
-npm run lint:design   # validate DESIGN.md
+pnpm typecheck        # vue-tsc
+pnpm lint             # oxlint + anti-slop rules
+pnpm test             # vitest
+pnpm build            # typecheck + production web build
+pnpm lint:design      # validate DESIGN.md
 ```
 
 Production build:
 
 ```bash
-npm run tauri build
+pnpm tauri build
 ```
 
-To regenerate the icons from your own artwork: `npm run tauri icon app-icon.png`.
+To regenerate the icons from your own artwork: `pnpm tauri icon app-icon.png`.
 
 ## Connecting GitHub
 

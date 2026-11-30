@@ -2,8 +2,10 @@
 import { computed } from 'vue'
 
 const props = defineProps<{ full: string; strong?: boolean }>()
+
 const parts = computed(() => {
   const i = props.full.indexOf('/')
+
   return i === -1 ? { owner: '', name: props.full } : { owner: props.full.slice(0, i + 1), name: props.full.slice(i + 1) }
 })
 </script>

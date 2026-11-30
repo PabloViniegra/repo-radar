@@ -14,6 +14,7 @@ const dashboard = useDashboardStore()
 const settings = useSettingsStore()
 
 type Scope = 'all' | 'pinned' | 'failing' | 'mine'
+
 type SortKey = 'health' | 'activity' | 'name'
 
 const filter = ref('')
@@ -30,10 +31,15 @@ const scopes: { id: Scope; label: string }[] = [
 const repos = computed(() => {
   const q = filter.value.trim().toLowerCase()
   let list = dashboard.visibleRepos
+
   if (scope.value === 'pinned') list = list.filter((r) => settings.isPinned(r.nameWithOwner))
+
   if (scope.value === 'failing') list = dashboard.failingRepos
+
   if (scope.value === 'mine') list = list.filter((r) => r.owner === dashboard.viewer?.login)
+
   if (q) list = list.filter((r) => r.nameWithOwner.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q))
+
   return dashboard.sortRepos(list, sort.value)
 })
 </script>

@@ -6,6 +6,7 @@ import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
 
 const props = defineProps<{ error: SyncError }>()
+
 defineEmits<{ retry: [] }>()
 
 const message = computed(() =>
