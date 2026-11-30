@@ -34,10 +34,11 @@ const pushed = computed(() => {
     class="row" :class="[$style['repo-row'], { flash: dashboard.changed.has(repo.id) }]"
     data-row
     tabindex="0"
-    role="link"
-    :aria-label="`${repo.nameWithOwner}, ${health?.label}`"
+    role="group"
+    :aria-label="`${repo.nameWithOwner}, ${health?.label}, ${repo.openPrs} open pull requests, ${repo.openIssues} open issues`"
+    aria-keyshortcuts="Enter"
     @click="openExternal(repo.url)"
-    @keydown.enter="openExternal(repo.url)"
+    @keydown.enter.self="openExternal(repo.url)"
   >
     <StatusDot :state="health?.state ?? 'draft'" :pulse="health?.pulse" :label="health?.label" />
 
@@ -57,13 +58,14 @@ const pushed = computed(() => {
     <button
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
       :title="`${repo.openPrs} open pull requests`"
+      :aria-label="`${repo.openPrs} open pull requests, open on GitHub`"
       @click.stop="openExternal(`${repo.url}/pulls`)"
     >
       <OctIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
     </button>
 
     <span :class="$style.ci">
-      <button v-if="ci" :class="$style['ci-btn']" @click.stop="openExternal(`${repo.url}/actions`)">
+      <button v-if="ci" :class="$style['ci-btn']" :aria-label="`${ci.label}, open Actions on GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
         <StatusBadge :meta="ci" compact />
       </button>
       <span v-else class="subtle" title="No checks on the default branch">—</span>
@@ -72,6 +74,7 @@ const pushed = computed(() => {
     <button
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
       :title="`${repo.openIssues} open issues`"
+      :aria-label="`${repo.openIssues} open issues, open on GitHub`"
       @click.stop="openExternal(`${repo.url}/issues`)"
     >
       <OctIcon name="issue-opened" :size="14" />{{ repo.openIssues }}

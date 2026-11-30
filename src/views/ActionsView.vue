@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import TabBar from '@/components/ui/TabBar.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -7,12 +7,13 @@ import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import WorkflowRunRow from '@/components/domain/WorkflowRunRow.vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useSettingsStore } from '@/stores/settings'
+import { useRouteTab } from '@/composables/useRouteTab'
 
 type Tab = 'failing' | 'active' | 'recent'
 
 const dashboard = useDashboardStore()
 const settings = useSettingsStore()
-const tab = ref<Tab>(dashboard.failingRuns.length ? 'failing' : 'recent')
+const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.loaded)
 
 const tabs = computed(() => [
   { id: 'failing' as const, label: 'Failing', count: dashboard.failingRuns.length, state: 'closed' as const },
@@ -34,17 +35,19 @@ const list = computed(
       </p>
     </header>
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
-    <TabBar v-model="tab" :tabs="tabs" />
-    <SkeletonRows v-if="!dashboard.loaded" />
-    <EmptyState
-      v-else-if="!list.length"
-      :icon="tab === 'failing' ? 'check-circle' : 'play'"
-      :positive="tab === 'failing'"
-      :title="tab === 'failing' ? 'All clear' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
-      :hint="tab === 'failing' ? 'The latest run of every workflow is passing.' : undefined"
-    />
-    <div v-else class="card list">
-      <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
+    <TabBar v-model="tab" :tabs="tabs" panel-id="actions-panel" />
+    <div id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">
+      <SkeletonRows v-if="!dashboard.loaded" />
+      <EmptyState
+        v-else-if="!list.length"
+        :icon="tab === 'failing' ? 'check-circle' : 'play'"
+        :positive="tab === 'failing'"
+        :title="tab === 'failing' ? 'All clear' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
+        :hint="tab === 'failing' ? 'The latest run of every workflow is passing.' : undefined"
+      />
+      <div v-else class="card list">
+        <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
+      </div>
     </div>
   </div>
 </template>

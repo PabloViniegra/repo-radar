@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
+import KbdKey from '@/components/ui/KbdKey.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
@@ -8,12 +9,10 @@ import AttentionList from '@/components/domain/AttentionList.vue'
 import SummaryTile from '@/components/domain/SummaryTile.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
 import { useDashboardStore } from '@/stores/dashboard'
-import { useSettingsStore } from '@/stores/settings'
 
 const dashboard = useDashboardStore()
-const settings = useSettingsStore()
 
-type Scope = 'all' | 'pinned' | 'failing' | 'mine'
+type Scope = 'all' | 'failing' | 'mine'
 
 type SortKey = 'health' | 'activity' | 'name'
 
@@ -24,15 +23,12 @@ const sort = ref<SortKey>('health')
 const scopes: { id: Scope; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'mine', label: 'Mine' },
-  { id: 'pinned', label: 'Pinned' },
   { id: 'failing', label: 'Failing' },
 ]
 
 const repos = computed(() => {
   const q = filter.value.trim().toLowerCase()
   let list = dashboard.visibleRepos
-
-  if (scope.value === 'pinned') list = list.filter((r) => settings.isPinned(r.nameWithOwner))
 
   if (scope.value === 'failing') list = dashboard.failingRepos
 
@@ -62,10 +58,10 @@ const repos = computed(() => {
     </section>
 
     <section class="section" :class="$style.tiles">
-      <SummaryTile label="Open PRs" :value="dashboard.openPrCount" to="/pulls" />
-      <SummaryTile label="Failing" :value="dashboard.failingRepos.length" state="closed" to="/actions" />
-      <SummaryTile label="Reviews" :value="dashboard.reviewRequested.length" state="pending" to="/pulls" />
-      <SummaryTile label="Assigned issues" :value="dashboard.assignedIssues.length" to="/issues" />
+      <SummaryTile label="PRs involving you" :value="dashboard.openPrCount" to="/pulls" />
+      <SummaryTile label="Failing runs" :value="dashboard.failingRuns.length" state="closed" to="/actions?tab=failing" />
+      <SummaryTile label="Review requests" :value="dashboard.reviewRequested.length" state="pending" to="/pulls?tab=review" />
+      <SummaryTile label="Assigned issues" :value="dashboard.assignedIssues.length" to="/issues?tab=assigned" />
     </section>
 
     <section class="section">
@@ -86,7 +82,8 @@ const repos = computed(() => {
           </div>
           <label :class="$style.filter">
             <OctIcon name="filter" :size="14" class="subtle" />
-            <input v-model="filter" placeholder="Filter…" spellcheck="false" aria-label="Filter repositories" />
+            <input v-model="filter" data-filter placeholder="Filter…" spellcheck="false" aria-label="Filter repositories" aria-keyshortcuts="/" />
+            <KbdKey v-if="!filter" aria-hidden="true">/</KbdKey>
           </label>
           <select v-model="sort" :class="$style.select" aria-label="Sort repositories">
             <option value="health">Sort: Health</option>
@@ -102,7 +99,7 @@ const repos = computed(() => {
         :icon="scope === 'failing' ? 'check-circle' : 'repo'"
         :positive="scope === 'failing'"
         :title="scope === 'failing' ? 'All clear' : 'No repositories'"
-        :hint="filter ? `Nothing matches “${filter}”` : scope === 'pinned' ? 'Pin repositories from the list to see them here.' : undefined"
+        :hint="filter ? `Nothing matches “${filter}”` : undefined"
       />
       <div v-else class="card list">
         <RepoRow v-for="repo in repos" :key="repo.id" :repo="repo" />

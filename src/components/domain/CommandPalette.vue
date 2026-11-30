@@ -39,12 +39,18 @@ const grouped = computed(() => {
 
 watch(query, () => (active.value = 0))
 
+let returnFocus: HTMLElement | null = null
+
 watch(palette.open, async (open) => {
   if (open) {
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     query.value = ''
     active.value = 0
     await nextTick()
     input.value?.focus()
+  } else {
+    returnFocus?.focus()
+    returnFocus = null
   }
 })
 
@@ -76,6 +82,9 @@ function onKey(e: KeyboardEvent) {
   } else if (e.key === 'Escape') {
     e.preventDefault()
     palette.hide()
+  } else if (e.key === 'Tab') {
+    // The input is the dialog's only focusable element; keep focus inside the modal.
+    e.preventDefault()
   }
 }
 </script>
@@ -88,7 +97,7 @@ function onKey(e: KeyboardEvent) {
       :leave-active-class="$style['palette-leave-active']"
       :leave-to-class="$style['palette-leave-to']"
     >
-      <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self="palette.hide()">
+      <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
         <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Command palette">
           <div :class="$style['input-row']">
             <OctIcon name="search" class="subtle" />
@@ -175,7 +184,7 @@ function onKey(e: KeyboardEvent) {
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 15px;
+  font-size: var(--type-body-size);
   user-select: text;
 }
 .input::placeholder {

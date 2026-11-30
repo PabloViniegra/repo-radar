@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { authCommands, openExternal, type DeviceCode } from '@/platform/tauri'
 import { fetchViewer } from '@/services/github/api'
 import { GitHubError } from '@/services/github/client'
+import { describeFailure } from '@/domain/errors'
 
 /**
  * Classic OAuth scopes. `repo` is needed to read private repos, PRs, issues
@@ -27,7 +28,7 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = await authCommands.getToken()
       status.value = token.value ? 'signed-in' : 'signed-out'
     } catch (err) {
-      error.value = String(err)
+      error.value = describeFailure("Couldn't read your saved session from the system keychain", err instanceof Error ? err.message : String(err), 'Connect GitHub again below.')
       status.value = 'signed-out'
     }
   }
@@ -44,7 +45,10 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = candidate
       status.value = 'signed-in'
     } catch (err) {
-      error.value = err instanceof GitHubError && err.kind === 'auth' ? 'Invalid token' : String(err)
+      error.value =
+        err instanceof GitHubError && err.kind === 'auth'
+          ? 'GitHub rejected this token. Check that it is complete, not expired, and has the access listed below.'
+          : describeFailure("Couldn't connect with this token", err instanceof Error ? err.message : String(err), 'Check your connection and try again.')
     }
   }
 
@@ -58,7 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
       polling.value = true
       schedulePoll(clientId, device.value.interval)
     } catch (err) {
-      error.value = String(err)
+      error.value = describeFailure("Couldn't start sign-in with GitHub", err instanceof Error ? err.message : String(err), 'Check the client ID and your connection, then try again.')
     }
   }
 
@@ -85,14 +89,14 @@ export const useAuthStore = defineStore('auth', () => {
 
           return
         case 'expired':
-          error.value = 'The code expired — start again'
+          error.value = 'The code expired before it was entered. Start again to get a new one.'
           break
         case 'denied':
-          error.value = 'Authorization was denied'
+          error.value = 'Access was denied on GitHub. Start again and choose Authorize to connect.'
           break
       }
     } catch (err) {
-      error.value = String(err)
+      error.value = describeFailure('Sign-in with GitHub stopped', err instanceof Error ? err.message : String(err), 'Start again.')
     }
 
     cancelDeviceFlow()

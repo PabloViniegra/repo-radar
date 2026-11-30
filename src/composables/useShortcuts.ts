@@ -69,10 +69,16 @@ export function useShortcuts(): void {
       case 'g':
         pendingG = setTimeout(() => (pendingG = null), 1000)
         break
-      case '/':
+      case '/': {
         e.preventDefault()
-        palette.show()
+        const filter = document.querySelector<HTMLInputElement>('main [data-filter]')
+
+        if (filter) filter.focus()
+        else palette.show()
+
         break
+      }
+
       case 'r':
         dashboard.sync()
         break

@@ -19,7 +19,7 @@ const message = computed(() =>
 <template>
   <div :class="$style.banner" role="alert">
     <OctIcon name="alert" />
-    <span class="truncate">{{ message }}</span>
+    <span>{{ message }}</span>
     <AppButton size="sm" variant="ghost" @click="$emit('retry')">Retry</AppButton>
   </div>
 </template>

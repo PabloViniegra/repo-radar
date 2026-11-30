@@ -16,7 +16,14 @@ const text = computed(() => {
 
   if (dashboard.syncing && !dashboard.loaded) return 'Syncing…'
 
-  return dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Not synced'
+  const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Not synced'
+  const err = dashboard.error
+
+  if (!err) return when
+
+  if (err.kind === 'rate-limit') return err.resetAt ? `Rate limited · until ${clockTime(err.resetAt)}` : 'Rate limited'
+
+  return `${err.kind === 'offline' ? 'Offline' : 'Sync failed'} · ${when}`
 })
 
 const tooltip = computed(() => {
@@ -48,7 +55,7 @@ const tooltip = computed(() => {
     @click="dashboard.sync()"
   >
     <OctIcon :name="failed ? 'alert' : 'sync'" :class="{ [$style.spin]: dashboard.syncing }" />
-    <span class="t-caption" aria-live="polite">{{ text }}</span>
+    <span class="t-caption">{{ text }}</span>
   </button>
 </template>
 

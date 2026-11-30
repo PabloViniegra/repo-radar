@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
@@ -10,7 +10,9 @@ import { openExternal } from '@/platform/tauri'
 const now = useNow()
 
 const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number }>(), { limit: 6 })
-const visible = computed(() => props.items.slice(0, props.limit))
+const expanded = ref(false)
+const hidden = computed(() => Math.max(0, props.items.length - props.limit))
+const visible = computed(() => (expanded.value ? props.items : props.items.slice(0, props.limit)))
 const tick = computed(() => now.value)
 </script>
 
@@ -32,13 +34,15 @@ const tick = computed(() => now.value)
         @click="openExternal(item.url)"
         @keydown.enter="openExternal(item.url)"
       >
-        <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" :label="item.title" />
+        <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" />
         <RepoName :class="$style.repo" :full="item.repo" strong />
         <span :class="$style.title">{{ item.title }}</span>
         <span class="truncate muted t-body-sm" :class="$style.detail" :title="item.detail">{{ item.detail !== item.repo ? item.detail : '' }}</span>
         <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
       </div>
-      <p v-if="items.length > limit" class="t-caption subtle" :class="$style.more">+{{ items.length - limit }} more</p>
+      <button v-if="hidden" type="button" class="t-body-sm" :class="$style.more" :aria-expanded="expanded" @click="expanded = !expanded">
+        {{ expanded ? 'Show fewer' : `Show ${hidden} more` }}
+      </button>
     </div>
   </div>
 </template>
@@ -54,8 +58,8 @@ const tick = computed(() => now.value)
   color: var(--color-state-open);
 }
 .repo {
-  width: 200px;
-  flex-shrink: 0;
+  flex: 0 1 240px;
+  min-width: 140px;
 }
 .title {
   white-space: nowrap;
@@ -67,7 +71,20 @@ const tick = computed(() => now.value)
   white-space: nowrap;
 }
 .more {
+  width: 100%;
   padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: left;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out);
+}
+.more:hover {
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
 }
 .c-closed {
   color: var(--color-state-closed);

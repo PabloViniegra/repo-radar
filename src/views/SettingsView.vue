@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -21,16 +22,19 @@ const themes: { id: ThemePref; label: string }[] = [
 
 const shortcuts: [string[], string][] = [
   [[isMac ? '⌘' : 'Ctrl', 'K'], 'Command palette'],
-  [['/'], 'Search'],
+  [['/'], 'Filter the list, or search'],
   [['R'], 'Refresh'],
   [['G', 'O'], 'Go to Overview'],
   [['G', 'P'], 'Go to Pull requests'],
   [['G', 'A'], 'Go to Actions'],
   [['G', 'I'], 'Go to Issues'],
   [['G', 'S'], 'Go to Settings'],
-  [['J', 'K'], 'Move through lists'],
-  [['↵'], 'Open on GitHub'],
+  [['J'], 'Next item in a list'],
+  [['K'], 'Previous item in a list'],
+  [['↵'], 'Open on GitHub (also O)'],
 ]
+
+const confirmingSignOut = ref(false)
 
 async function signOut() {
   await auth.signOut()
@@ -52,7 +56,12 @@ async function signOut() {
             <p class="t-body-sm muted">@{{ dashboard.viewer.login }}</p>
           </div>
         </div>
-        <AppButton variant="danger" icon="sign-out" @click="signOut">Sign out</AppButton>
+        <div v-if="confirmingSignOut" :class="$style.confirm">
+          <span class="t-body-sm muted">Removes your token from the keychain.</span>
+          <AppButton variant="ghost" @click="confirmingSignOut = false">Cancel</AppButton>
+          <AppButton variant="danger" icon="sign-out" @click="signOut">Sign out</AppButton>
+        </div>
+        <AppButton v-else variant="secondary" icon="sign-out" @click="confirmingSignOut = true">Sign out…</AppButton>
       </div>
       <p v-if="dashboard.rateLimit" class="t-caption subtle">
         API quota: {{ dashboard.rateLimit.remaining }} / {{ dashboard.rateLimit.limit }} · resets at
@@ -167,6 +176,11 @@ async function signOut() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .keys {
   display: inline-flex;

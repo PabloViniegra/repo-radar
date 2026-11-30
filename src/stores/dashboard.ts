@@ -4,6 +4,7 @@ import { fetchDashboard, fetchWorkflowRuns } from '@/services/github/api'
 import { GitHubError } from '@/services/github/client'
 import type { Issue, PullRequest, RateLimit, Repo, SyncError, Viewer, WorkflowRun } from '@/domain/types'
 import { isFailing, repoHealth } from '@/domain/state'
+import { describeFailure } from '@/domain/errors'
 import { buildAttention } from '@/domain/attention'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
 import { actionsCandidates, sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
@@ -133,12 +134,12 @@ export const useDashboardStore = defineStore('dashboard', () => {
       lastSyncedAt.value = new Date().toISOString()
       error.value = null
     } catch (err) {
-      if (err instanceof GitHubError) {
+      if (err instanceof GitHubError && err.kind !== 'other') {
         error.value = { kind: err.kind, message: err.message, resetAt: err.resetAt }
 
         if (err.kind === 'auth') auth.markExpired()
       } else {
-        error.value = { kind: 'other', message: err instanceof Error ? err.message : String(err) }
+        error.value = { kind: 'other', message: describeFailure("Couldn't sync with GitHub", err instanceof Error ? err.message : String(err), 'Retry now or wait for the next sync.') }
       }
     } finally {
       syncing.value = false

@@ -395,7 +395,7 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 │ Pull reqs 7│  ✕ acme/api      CI failing on main · 12m                │
 │ Reviews  2 │  ◉ acme/web #142 Review requested · 1h                   │
 │ Actions  3 │                                                         │
-│ Issues  14 │  [Open PRs 7] [Failing 3] [Reviews 2] [Issues 14]        │
+│ Issues  14 │  [PRs 7] [Failing runs 3] [Review req 2] [Issues 14]     │
 │ ────────── │                                                         │
 │ Pinned     │  Repositories                     [Filter…] [Sort ▾]    │
 │ ● web      │  ● acme/web    TS   ⇄ 2  ✕  ◎ 4   main · 3h             │
@@ -465,7 +465,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.
 - **StatusDot** — 8px. `pending` pulses.
-- **Card / SummaryTile** — the tile has a `label-caps` label and a `display` value. The value is colored only when it is semantic and greater than zero (for example, Failing > 0 → `state-closed`).
+- **Card / SummaryTile** — the tile has a `label-caps` label and a `display` value. The value is colored only when it is semantic and greater than zero (for example, Failing runs > 0 → `state-closed`). Each tile links to the list it counts, including the tab (`/actions?tab=failing`); a tile that totals several lists links to the page that holds them.
 - **Tabs** — Vercel underline tabs. The active tab has `text` and a 2px bottom indicator; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`).
 - **Skeleton** — shimmers from `surface-subtle` to `surface-muted` and matches the final row shape. Lists never use generic spinners.
@@ -484,7 +484,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 **Data states.** Every data-backed view designs all of these: first load (skeleton rows), loaded, empty (24px Octicon in `text-subtle` + one line), refreshing (content stays, the sync icon spins, no layout shift) and error (an inline banner on `state-closed-container` with a Retry button; a rate limit shows its reset time). When offline, a 32px banner under the titlebar on `state-pending-container` reads "Offline — showing data from 14:32".
 
-**Keyboard.** `⌘K` palette · `r` refresh · `/` focus search · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open.
+**Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open.
 
 ## Do's and Don'ts
 

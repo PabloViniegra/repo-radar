@@ -130,12 +130,16 @@ async function submitToken() {
 }
 .error {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-state-closed-container);
   color: var(--color-state-closed);
+}
+.error > :first-child {
+  flex-shrink: 0;
+  margin-top: 3px;
 }
 .field {
   display: flex;
@@ -174,8 +178,8 @@ async function submitToken() {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-subtle);
-  font-size: 28px;
-  line-height: 40px;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-line);
   letter-spacing: 0.08em;
 }
 .code:hover {

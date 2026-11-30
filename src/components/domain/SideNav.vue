@@ -30,7 +30,7 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
       <RouterLink v-for="item in items" :key="item.to" :to="item.to" :class="$style['nav-item']" active-class="" :exact-active-class="$style['nav-item--active']" :title="item.label">
         <OctIcon :name="item.icon" />
         <span class="truncate" :class="$style.label">{{ item.label }}</span>
-        <CounterPill v-if="item.count !== undefined && dashboard.loaded" :class="$style.count" :value="item.count" :state="item.state" />
+        <CounterPill v-if="item.count !== undefined && dashboard.loaded" :class="[$style.count, { [$style['count--alert']]: item.state && item.count }]" :value="item.count" :state="item.state" />
       </RouterLink>
     </div>
 
@@ -130,8 +130,16 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
     display: none;
   }
   .nav-item {
+    position: relative;
     justify-content: center;
     padding: 0;
+  }
+  /* stateful counts (failing runs) stay visible as a corner badge so the glance survives a narrow window */
+  .count--alert {
+    display: inline-flex;
+    position: absolute;
+    top: -4px;
+    right: -2px;
   }
 }
 </style>
