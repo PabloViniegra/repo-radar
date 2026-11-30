@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import OctIcon from '@/components/ui/OctIcon.vue'
+import { OAUTH_SCOPES, useAuthStore } from '@/stores/auth'
+import { useSettingsStore } from '@/stores/settings'
+import { openExternal } from '@/platform/tauri'
+
+const auth = useAuthStore()
+const settings = useSettingsStore()
+
+const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
+const pat = ref('')
+const copied = ref(false)
+const busy = ref(false)
+
+const PAT_URL =
+  'https://github.com/settings/tokens/new?description=Repo%20Radar&scopes=repo,read:org'
+
+async function copyCode() {
+  if (!auth.device) return
+  await navigator.clipboard.writeText(auth.device.user_code)
+  copied.value = true
+  setTimeout(() => (copied.value = false), 1500)
+}
+
+async function submitToken() {
+  busy.value = true
+  await auth.signInWithToken(pat.value)
+  busy.value = false
+}
+</script>
+
+<template>
+  <div :class="$style.auth">
+    <div class="card" :class="$style.panel">
+      <div :class="$style.head">
+        <span :class="$style.mark" aria-hidden="true" />
+        <h1 class="t-headline-md">Connect GitHub</h1>
+        <p class="t-body-sm muted">
+          Repo Radar reads your repositories, pull requests, issues and Actions runs. Your token stays in the system keychain.
+        </p>
+      </div>
+
+      <p v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
+        <OctIcon name="alert" :size="14" /> {{ auth.error }}
+      </p>
+
+      <!-- Device flow -->
+      <template v-if="mode === 'device'">
+        <div v-if="auth.device" :class="$style.device">
+          <p class="t-body-sm muted">Enter this code on github.com</p>
+          <button class="t-mono selectable" :class="$style.code" :title="copied ? 'Copied' : 'Copy code'" @click="copyCode">
+            {{ auth.device.user_code }}
+            <OctIcon :name="copied ? 'check' : 'copy'" :size="16" />
+          </button>
+          <div :class="$style['row-actions']">
+            <AppButton variant="secondary" icon="link-external" @click="openExternal(auth.device.verification_uri)">
+              Open github.com/login/device
+            </AppButton>
+            <AppButton variant="ghost" @click="auth.cancelDeviceFlow()">Cancel</AppButton>
+          </div>
+          <p class="t-caption subtle" :class="$style.waiting"><span :class="$style.pulse" /> Waiting for authorization…</p>
+        </div>
+        <template v-else>
+          <label :class="$style.field">
+            <span class="t-caption muted">OAuth App client ID</span>
+            <input v-model.trim="settings.clientId" class="t-mono" :class="$style.input" placeholder="Ov23li…" spellcheck="false" />
+          </label>
+          <AppButton variant="primary" size="lg" icon="mark-github" :disabled="!settings.clientId" @click="auth.startDeviceFlow(settings.clientId)">
+            Continue with GitHub
+          </AppButton>
+          <p class="t-caption subtle">Requested scopes: <span class="t-mono">{{ OAUTH_SCOPES }}</span></p>
+        </template>
+        <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Use a personal access token instead</button>
+      </template>
+
+      <!-- Personal access token -->
+      <template v-else>
+        <form :class="$style.token" @submit.prevent="submitToken">
+          <label :class="$style.field">
+            <span class="t-caption muted">Personal access token</span>
+            <input v-model="pat" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false" />
+          </label>
+          <AppButton type="submit" variant="primary" size="lg" :disabled="!pat.trim() || busy">
+            {{ busy ? 'Verifying…' : 'Connect' }}
+          </AppButton>
+        </form>
+        <p class="t-caption subtle">
+          Classic token with <span class="t-mono">repo</span> and <span class="t-mono">read:org</span>, or a fine-grained token with read access to
+          Actions, Commit statuses, Issues, Metadata and Pull requests.
+        </p>
+        <div :class="$style.links">
+          <button class="t-body-sm" :class="$style.switch" @click="openExternal(PAT_URL)">Create a token on GitHub</button>
+          <button class="t-body-sm" :class="$style.switch" @click="mode = 'device'">Use device flow instead</button>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+
+<style module>
+.auth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 400px;
+  padding: var(--space-8) var(--space-6);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.mark {
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-text);
+  background: radial-gradient(circle, var(--color-text) 0 3px, transparent 3.5px);
+}
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-state-closed-container);
+  color: var(--color-state-closed);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.input {
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  user-select: text;
+  transition: border-color var(--motion-fast) var(--motion-ease-out);
+}
+.input:hover,
+.input:focus {
+  border-color: var(--color-border-strong);
+}
+.token {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.device {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-subtle);
+  font-size: 28px;
+  line-height: 40px;
+  letter-spacing: 0.08em;
+}
+.code:hover {
+  border-color: var(--color-border-strong);
+}
+.row-actions,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.links {
+  justify-content: space-between;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-state-pending);
+  animation: pulse var(--motion-pulse) ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+.switch {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.switch:hover {
+  color: var(--color-text);
+}
+</style>

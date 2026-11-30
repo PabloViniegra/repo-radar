@@ -1,0 +1,109 @@
+import { defineStore } from 'pinia'
+import { computed, ref, watch, watchEffect } from 'vue'
+
+export type ThemePref = 'system' | 'dark' | 'light'
+
+interface PersistedSettings {
+  theme: ThemePref
+  pollMinutes: number
+  actionsRepoLimit: number
+  showArchived: boolean
+  showForks: boolean
+  notifications: boolean
+  pinned: string[]
+  clientId: string
+}
+
+const KEY = 'repo-radar:settings'
+
+const defaults: PersistedSettings = {
+  theme: 'system',
+  pollMinutes: 5,
+  actionsRepoLimit: 15,
+  showArchived: false,
+  showForks: true,
+  notifications: true,
+  pinned: [],
+  clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
+}
+
+function load(): PersistedSettings {
+  try {
+    const raw = localStorage.getItem(KEY)
+    return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<PersistedSettings>) } : { ...defaults }
+  } catch {
+    return { ...defaults }
+  }
+}
+
+export const useSettingsStore = defineStore('settings', () => {
+  const initial = load()
+
+  const theme = ref<ThemePref>(initial.theme)
+  const pollMinutes = ref(initial.pollMinutes)
+  const actionsRepoLimit = ref(initial.actionsRepoLimit)
+  const showArchived = ref(initial.showArchived)
+  const showForks = ref(initial.showForks)
+  const notifications = ref(initial.notifications)
+  const pinned = ref<string[]>(initial.pinned)
+  const clientId = ref(initial.clientId)
+
+  // OS theme tracking
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  const systemDark = ref(media.matches)
+  media.addEventListener('change', (e) => (systemDark.value = e.matches))
+
+  const resolvedTheme = computed<'dark' | 'light'>(() =>
+    theme.value === 'system' ? (systemDark.value ? 'dark' : 'light') : theme.value,
+  )
+
+  watchEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme.value
+  })
+
+  watch(
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, pinned, clientId],
+    () => {
+      const data: PersistedSettings = {
+        theme: theme.value,
+        pollMinutes: pollMinutes.value,
+        actionsRepoLimit: actionsRepoLimit.value,
+        showArchived: showArchived.value,
+        showForks: showForks.value,
+        notifications: notifications.value,
+        pinned: pinned.value,
+        clientId: clientId.value,
+      }
+      try {
+        localStorage.setItem(KEY, JSON.stringify(data))
+      } catch {
+        /* storage unavailable — settings stay in memory */
+      }
+    },
+    { deep: true },
+  )
+
+  function isPinned(nameWithOwner: string): boolean {
+    return pinned.value.includes(nameWithOwner)
+  }
+
+  function togglePin(nameWithOwner: string): void {
+    pinned.value = isPinned(nameWithOwner)
+      ? pinned.value.filter((p) => p !== nameWithOwner)
+      : [...pinned.value, nameWithOwner]
+  }
+
+  return {
+    theme,
+    resolvedTheme,
+    pollMinutes,
+    actionsRepoLimit,
+    showArchived,
+    showForks,
+    notifications,
+    pinned,
+    clientId,
+    isPinned,
+    togglePin,
+  }
+})

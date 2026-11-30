@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import OctIcon from '@/components/ui/OctIcon.vue'
+import StatusDot from '@/components/ui/StatusDot.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
+import RepoName from './RepoName.vue'
+import type { Repo } from '@/domain/types'
+import { ciMeta } from '@/domain/state'
+import { absoluteTime, relativeTime } from '@/domain/time'
+import { useNow } from '@/composables/useNow'
+import { openExternal } from '@/platform/tauri'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useSettingsStore } from '@/stores/settings'
+
+const now = useNow()
+
+const props = defineProps<{ repo: Repo }>()
+const dashboard = useDashboardStore()
+const settings = useSettingsStore()
+
+const health = computed(() => dashboard.healthById.get(props.repo.id))
+const ci = computed(() => ciMeta(props.repo.ci))
+const pinned = computed(() => settings.isPinned(props.repo.nameWithOwner))
+const pushed = computed(() => {
+  void now.value
+  return relativeTime(props.repo.pushedAt)
+})
+</script>
+
+<template>
+  <div
+    class="row" :class="[$style['repo-row'], { flash: dashboard.changed.has(repo.id) }]"
+    data-row
+    tabindex="0"
+    role="link"
+    :aria-label="`${repo.nameWithOwner}, ${health?.label}`"
+    @click="openExternal(repo.url)"
+    @keydown.enter="openExternal(repo.url)"
+  >
+    <StatusDot :state="health?.state ?? 'draft'" :pulse="health?.pulse" :label="health?.label" />
+
+    <div :class="$style.name">
+      <RepoName :full="repo.nameWithOwner" strong />
+      <OctIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Private" />
+      <OctIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archived" />
+    </div>
+
+    <span class="t-body-sm muted" :class="$style.lang">
+      <template v-if="repo.language">
+        <span :class="$style['lang-dot']" :style="{ background: repo.language.color ?? 'var(--color-text-subtle)' }" />
+        {{ repo.language.name }}
+      </template>
+    </span>
+
+    <button
+      :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
+      :title="`${repo.openPrs} open pull requests`"
+      @click.stop="openExternal(`${repo.url}/pulls`)"
+    >
+      <OctIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
+    </button>
+
+    <span :class="$style.ci">
+      <button v-if="ci" :class="$style['ci-btn']" @click.stop="openExternal(`${repo.url}/actions`)">
+        <StatusBadge :meta="ci" compact />
+      </button>
+      <span v-else class="subtle" title="No checks on the default branch">—</span>
+    </span>
+
+    <button
+      :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
+      :title="`${repo.openIssues} open issues`"
+      @click.stop="openExternal(`${repo.url}/issues`)"
+    >
+      <OctIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
+    </button>
+
+    <span class="t-body-sm subtle truncate" :class="$style.meta" :title="absoluteTime(repo.pushedAt)">
+      <span v-if="repo.defaultBranch" class="t-mono" :class="$style.branch">{{ repo.defaultBranch }}</span>
+      · {{ pushed }}
+    </span>
+
+    <button
+      :class="[$style.pin, { [$style['pin--on']]: pinned }]"
+      :aria-label="pinned ? 'Unpin repository' : 'Pin repository'"
+      :aria-pressed="pinned"
+      :title="pinned ? 'Unpin' : 'Pin to sidebar'"
+      @click.stop="settings.togglePin(repo.nameWithOwner)"
+    >
+      <OctIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />
+    </button>
+  </div>
+</template>
+
+<style module>
+.repo-row {
+  display: grid;
+  grid-template-columns: 8px minmax(180px, 2fr) 110px 52px 28px 52px minmax(120px, 1fr) 28px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.lang {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+.metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--type-body-sm-size);
+  font-variant-numeric: tabular-nums;
+}
+.metric:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.metric--zero {
+  color: var(--color-text-subtle);
+}
+.ci,
+.ci-btn {
+  display: inline-flex;
+  justify-content: center;
+}
+.ci-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.meta {
+  text-align: right;
+}
+.branch {
+  font-size: var(--type-caption-size);
+}
+.pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease-out);
+}
+.repo-row:hover .pin,
+.repo-row:focus-visible .pin,
+.pin--on,
+.pin:focus-visible {
+  opacity: 1;
+}
+.pin:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+</style>

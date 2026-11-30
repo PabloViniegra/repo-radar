@@ -1,0 +1,124 @@
+/** Normalised domain models used by the UI (decoupled from GitHub's raw shapes). */
+
+export type CiState = 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED' | null
+
+export interface Actor {
+  login: string
+  avatarUrl: string
+}
+
+export interface Label {
+  name: string
+  color: string // hex without '#'
+}
+
+export interface Viewer extends Actor {
+  name: string | null
+}
+
+export interface Repo {
+  id: string
+  name: string
+  owner: string
+  nameWithOwner: string
+  url: string
+  description: string | null
+  isPrivate: boolean
+  isArchived: boolean
+  isFork: boolean
+  pushedAt: string | null
+  stargazerCount: number
+  language: { name: string; color: string | null } | null
+  defaultBranch: string | null
+  ci: CiState
+  openPrs: number
+  openIssues: number
+}
+
+export type ReviewDecision = 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
+
+export interface PullRequest {
+  id: string
+  number: number
+  title: string
+  url: string
+  isDraft: boolean
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  createdAt: string
+  updatedAt: string
+  repo: string
+  author: Actor | null
+  labels: Label[]
+  reviewDecision: ReviewDecision
+  ci: CiState
+  comments: number
+}
+
+export interface Issue {
+  id: string
+  number: number
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED'
+  stateReason: 'COMPLETED' | 'NOT_PLANNED' | 'REOPENED' | 'DUPLICATE' | null
+  createdAt: string
+  updatedAt: string
+  repo: string
+  author: Actor | null
+  labels: Label[]
+  assignees: Actor[]
+  comments: number
+}
+
+export type RunStatus =
+  | 'queued'
+  | 'in_progress'
+  | 'completed'
+  | 'waiting'
+  | 'requested'
+  | 'pending'
+  | 'action_required'
+
+export interface WorkflowRun {
+  id: number
+  name: string
+  title: string
+  runNumber: number
+  repo: string
+  url: string
+  status: RunStatus
+  conclusion: string | null
+  branch: string
+  sha: string
+  event: string
+  createdAt: string
+  updatedAt: string
+  startedAt: string | null
+  isDefaultBranch: boolean
+}
+
+export interface RateLimit {
+  remaining: number
+  limit: number
+  resetAt: string
+}
+
+export type SyncErrorKind = 'auth' | 'rate-limit' | 'offline' | 'other'
+
+export interface SyncError {
+  kind: SyncErrorKind
+  message: string
+  resetAt?: string
+}
+
+export interface DashboardSnapshot {
+  viewer: Viewer
+  repos: Repo[]
+  reviewRequested: PullRequest[]
+  myPrs: PullRequest[]
+  assignedPrs: PullRequest[]
+  assignedIssues: Issue[]
+  myIssues: Issue[]
+  repoIssues: Issue[]
+  rateLimit: RateLimit | null
+}

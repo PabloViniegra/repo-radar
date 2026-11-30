@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import TabBar from '@/components/ui/TabBar.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorBanner from '@/components/ui/ErrorBanner.vue'
+import IssueRow from '@/components/domain/IssueRow.vue'
+import { useDashboardStore } from '@/stores/dashboard'
+
+type Tab = 'assigned' | 'mine' | 'repos'
+const dashboard = useDashboardStore()
+const tab = ref<Tab>('assigned')
+
+const tabs = computed(() => [
+  { id: 'assigned' as const, label: 'Assigned to me', count: dashboard.assignedIssues.length },
+  { id: 'mine' as const, label: 'Created by me', count: dashboard.myIssues.length },
+  { id: 'repos' as const, label: 'In my repositories', count: dashboard.repoIssues.length },
+])
+
+const list = computed(() => {
+  const source = { assigned: dashboard.assignedIssues, mine: dashboard.myIssues, repos: dashboard.repoIssues }[tab.value]
+  return [...source].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+})
+</script>
+
+<template>
+  <div class="page">
+    <header class="page-header"><h1 class="t-headline-lg">Issues</h1></header>
+    <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
+    <TabBar v-model="tab" :tabs="tabs" />
+    <SkeletonRows v-if="!dashboard.loaded" />
+    <EmptyState v-else-if="!list.length" icon="issue-opened" title="No open issues" />
+    <div v-else class="card list">
+      <IssueRow v-for="issue in list" :key="issue.id" :issue="issue" />
+    </div>
+  </div>
+</template>

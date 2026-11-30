@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import OctIcon from '@/components/ui/OctIcon.vue'
+import KbdKey from '@/components/ui/KbdKey.vue'
+import UserAvatar from '@/components/ui/UserAvatar.vue'
+import SyncIndicator from './SyncIndicator.vue'
+import { appWindow, isMac } from '@/platform/tauri'
+import { usePalette } from '@/composables/usePalette'
+import { useAuthStore } from '@/stores/auth'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useSettingsStore } from '@/stores/settings'
+
+const auth = useAuthStore()
+const dashboard = useDashboardStore()
+const settings = useSettingsStore()
+const palette = usePalette()
+
+const signedIn = computed(() => auth.status === 'signed-in')
+const themeIcon = computed(() => (settings.resolvedTheme === 'dark' ? 'moon' : 'sun'))
+
+function cycleTheme() {
+  settings.theme = settings.resolvedTheme === 'dark' ? 'light' : 'dark'
+}
+</script>
+
+<template>
+  <header :class="[$style.titlebar, { [$style['titlebar--mac']]: isMac }]" data-tauri-drag-region>
+    <div :class="$style.brand" data-tauri-drag-region>
+      <span :class="$style['brand-mark']" aria-hidden="true" />
+      <span class="t-title" data-tauri-drag-region>Repo Radar</span>
+    </div>
+
+    <button v-if="signedIn" :class="$style.search" @click="palette.show()">
+      <OctIcon name="search" />
+      <span class="truncate">Search repos, pull requests, issues…</span>
+      <KbdKey>{{ isMac ? '⌘' : 'Ctrl' }} K</KbdKey>
+    </button>
+    <div v-else class="search-spacer" data-tauri-drag-region />
+
+    <div :class="$style.actions">
+      <SyncIndicator v-if="signedIn" />
+      <button :class="$style['icon-btn']" :aria-label="`Switch to ${settings.resolvedTheme === 'dark' ? 'light' : 'dark'} theme`" :title="'Toggle theme'" @click="cycleTheme">
+        <OctIcon :name="themeIcon" />
+      </button>
+      <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
+
+      <div v-if="!isMac" :class="$style['window-controls']">
+        <button :class="$style.wc" aria-label="Minimize" @click="appWindow.minimize()">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" /></svg>
+        </button>
+        <button :class="$style.wc" aria-label="Maximize" @click="appWindow.toggleMaximize()">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" /></svg>
+        </button>
+        <button :class="[$style.wc, $style['wc--close']]" aria-label="Close" @click="appWindow.close()">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+</template>
+
+<style module>
+.titlebar {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(280px, 520px) minmax(200px, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--size-titlebar);
+  padding-left: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text-muted);
+}
+/* leave room for native traffic lights (titleBarStyle: Overlay) */
+.titlebar--mac {
+  padding-left: 84px;
+  padding-right: var(--space-3);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+.brand-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--color-text);
+  background: radial-gradient(circle, var(--color-text) 0 2px, transparent 2.5px);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-subtle);
+  font-size: var(--type-body-sm-size);
+  text-align: left;
+  transition: border-color var(--motion-fast) var(--motion-ease-out);
+}
+.search:hover {
+  border-color: var(--color-border-strong);
+}
+.search > span {
+  flex: 1;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  height: 100%;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-subtle);
+}
+.icon-btn:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+}
+.window-controls {
+  display: flex;
+  height: 100%;
+  margin-left: var(--space-2);
+}
+.wc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.wc:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+}
+.wc--close:hover {
+  background: var(--color-state-closed);
+  color: var(--color-on-danger);
+}
+</style>

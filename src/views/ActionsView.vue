@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import TabBar from '@/components/ui/TabBar.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorBanner from '@/components/ui/ErrorBanner.vue'
+import WorkflowRunRow from '@/components/domain/WorkflowRunRow.vue'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useSettingsStore } from '@/stores/settings'
+
+type Tab = 'failing' | 'active' | 'recent'
+const dashboard = useDashboardStore()
+const settings = useSettingsStore()
+const tab = ref<Tab>(dashboard.failingRuns.length ? 'failing' : 'recent')
+
+const tabs = computed(() => [
+  { id: 'failing' as const, label: 'Failing', count: dashboard.failingRuns.length, state: 'closed' as const },
+  { id: 'active' as const, label: 'In progress', count: dashboard.activeRuns.length, state: 'pending' as const },
+  { id: 'recent' as const, label: 'Recent', count: dashboard.recentRuns.length },
+])
+
+const list = computed(
+  () => ({ failing: dashboard.failingRuns, active: dashboard.activeRuns, recent: dashboard.recentRuns })[tab.value],
+)
+</script>
+
+<template>
+  <div class="page">
+    <header class="page-header">
+      <h1 class="t-headline-lg">Actions</h1>
+      <p class="t-body-sm muted">
+        Latest runs from pinned repositories and the {{ settings.actionsRepoLimit }} most recently pushed ones.
+      </p>
+    </header>
+    <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
+    <TabBar v-model="tab" :tabs="tabs" />
+    <SkeletonRows v-if="!dashboard.loaded" />
+    <EmptyState
+      v-else-if="!list.length"
+      :icon="tab === 'failing' ? 'check-circle' : 'play'"
+      :positive="tab === 'failing'"
+      :title="tab === 'failing' ? 'All clear' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
+      :hint="tab === 'failing' ? 'The latest run of every workflow is passing.' : undefined"
+    />
+    <div v-else class="card list">
+      <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
+    </div>
+  </div>
+</template>

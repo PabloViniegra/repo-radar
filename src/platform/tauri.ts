@@ -1,0 +1,53 @@
+/** Thin wrappers around Tauri APIs so components never import plugins directly. */
+import { invoke } from '@tauri-apps/api/core'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { openUrl } from '@tauri-apps/plugin-opener'
+import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
+
+export const isMac = /Mac/i.test(navigator.userAgent)
+
+export function openExternal(url: string): void {
+  openUrl(url).catch((err) => console.error('[opener]', err))
+}
+
+export const appWindow = {
+  minimize: () => getCurrentWindow().minimize(),
+  toggleMaximize: () => getCurrentWindow().toggleMaximize(),
+  close: () => getCurrentWindow().close(),
+}
+
+export async function notify(title: string, body: string): Promise<void> {
+  try {
+    let granted = await isPermissionGranted()
+    if (!granted) granted = (await requestPermission()) === 'granted'
+    if (granted) sendNotification({ title, body })
+  } catch (err) {
+    console.warn('[notification]', err)
+  }
+}
+
+/* ---------- Auth commands (src-tauri/src/auth.rs) ---------- */
+
+export interface DeviceCode {
+  device_code: string
+  user_code: string
+  verification_uri: string
+  expires_in: number
+  interval: number
+}
+
+export type PollResult =
+  | { status: 'pending' }
+  | { status: 'slow_down'; interval: number }
+  | { status: 'success' }
+  | { status: 'expired' }
+  | { status: 'denied' }
+
+export const authCommands = {
+  getToken: () => invoke<string | null>('auth_get_token'),
+  setToken: (token: string) => invoke<void>('auth_set_token', { token }),
+  logout: () => invoke<void>('auth_logout'),
+  deviceStart: (clientId: string, scope: string) => invoke<DeviceCode>('auth_device_start', { clientId, scope }),
+  devicePoll: (clientId: string, deviceCode: string) =>
+    invoke<PollResult>('auth_device_poll', { clientId, deviceCode }),
+}

@@ -1,0 +1,90 @@
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDashboardStore } from '@/stores/dashboard'
+import { usePalette } from './usePalette'
+
+const GO_TARGETS: Record<string, string> = {
+  o: '/',
+  p: '/pulls',
+  a: '/actions',
+  i: '/issues',
+  s: '/settings',
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+}
+
+/** Move focus between rows marked with `data-row` inside <main>. */
+function moveRow(delta: number): void {
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('main [data-row]'))
+  if (!rows.length) return
+  const current = rows.indexOf(document.activeElement as HTMLElement)
+  const next = current === -1 ? (delta > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, current + delta))
+  rows[next].focus()
+  rows[next].scrollIntoView({ block: 'nearest' })
+}
+
+/** DESIGN.md › Components › Keyboard. */
+export function useShortcuts(): void {
+  const router = useRouter()
+  const dashboard = useDashboardStore()
+  const palette = usePalette()
+  let pendingG: ReturnType<typeof setTimeout> | null = null
+
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      palette.toggle()
+      return
+    }
+    if (palette.open.value || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+
+    if (pendingG) {
+      clearTimeout(pendingG)
+      pendingG = null
+      const target = GO_TARGETS[e.key]
+      if (target) {
+        e.preventDefault()
+        router.push(target)
+      }
+      return
+    }
+
+    switch (e.key) {
+      case 'g':
+        pendingG = setTimeout(() => (pendingG = null), 1000)
+        break
+      case '/':
+        e.preventDefault()
+        palette.show()
+        break
+      case 'r':
+        dashboard.sync()
+        break
+      case 'j':
+      case 'ArrowDown':
+        if (e.key === 'j' || (document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
+          e.preventDefault()
+          moveRow(1)
+        }
+        break
+      case 'k':
+      case 'ArrowUp':
+        if (e.key === 'k' || (document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
+          e.preventDefault()
+          moveRow(-1)
+        }
+        break
+      case 'o':
+        if ((document.activeElement as HTMLElement | null)?.dataset.row !== undefined) {
+          ;(document.activeElement as HTMLElement).click()
+        }
+        break
+    }
+  }
+
+  onMounted(() => window.addEventListener('keydown', onKey))
+  onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+}

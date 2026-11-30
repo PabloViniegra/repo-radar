@@ -1,0 +1,18 @@
+mod auth;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .invoke_handler(tauri::generate_handler![
+            auth::auth_device_start,
+            auth::auth_device_poll,
+            auth::auth_get_token,
+            auth::auth_set_token,
+            auth::auth_logout,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Repo Radar");
+}

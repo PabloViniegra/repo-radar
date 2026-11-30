@@ -1,0 +1,80 @@
+import { isFailing, type UiState } from './state'
+import { daysSince } from './time'
+import type { PullRequest, Repo } from './types'
+
+export interface AttentionItem {
+  id: string
+  state: UiState
+  icon: string
+  repo: string
+  title: string
+  detail: string
+  url: string
+  at: string
+  severity: number
+}
+
+export const STALE_PR_DAYS = 7
+
+interface AttentionInput {
+  failingRepos: Repo[]
+  reviewRequested: PullRequest[]
+  myPrs: PullRequest[]
+}
+
+function prDetail(pr: PullRequest): string {
+  return `${pr.title} #${pr.number}`
+}
+
+function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
+  const base = { repo: pr.repo, detail: prDetail(pr), at: pr.updatedAt }
+  if (isFailing(pr.ci)) {
+    return { ...base, id: `prci:${pr.id}`, state: 'closed', icon: 'x-circle-fill', title: 'Checks failing on your PR', url: `${pr.url}/checks`, severity: 1.5 }
+  }
+  if (pr.reviewDecision === 'CHANGES_REQUESTED') {
+    return { ...base, id: `cr:${pr.id}`, state: 'closed', icon: 'file-diff', title: 'Changes requested', url: pr.url, severity: 2 }
+  }
+  const idle = daysSince(pr.updatedAt, reference)
+  if (!pr.isDraft && idle > STALE_PR_DAYS) {
+    return { ...base, id: `stale:${pr.id}`, state: 'draft', icon: 'clock', title: `Idle for ${Math.floor(idle)} days`, url: pr.url, severity: 3 }
+  }
+  return null
+}
+
+/** "Needs attention" ranking, in DESIGN.md › AttentionList severity order. */
+export function buildAttention(input: AttentionInput, reference = Date.now()): AttentionItem[] {
+  const items: AttentionItem[] = []
+
+  for (const repo of input.failingRepos) {
+    items.push({
+      id: `ci:${repo.id}`,
+      state: 'closed',
+      icon: 'x-circle-fill',
+      repo: repo.nameWithOwner,
+      title: `CI failing on ${repo.defaultBranch ?? 'default branch'}`,
+      detail: repo.nameWithOwner,
+      url: `${repo.url}/actions`,
+      at: repo.pushedAt ?? '',
+      severity: 0,
+    })
+  }
+  for (const pr of input.reviewRequested) {
+    items.push({
+      id: `rr:${pr.id}`,
+      state: 'pending',
+      icon: 'eye',
+      repo: pr.repo,
+      title: 'Review requested',
+      detail: prDetail(pr),
+      url: pr.url,
+      at: pr.updatedAt,
+      severity: 1,
+    })
+  }
+  for (const pr of input.myPrs) {
+    const item = myPrItem(pr, reference)
+    if (item) items.push(item)
+  }
+
+  return items.sort((a, b) => a.severity - b.severity || b.at.localeCompare(a.at))
+}

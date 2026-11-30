@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import OctIcon from '@/components/ui/OctIcon.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
+import LabelChip from '@/components/domain/LabelChip.vue'
+import UserAvatar from '@/components/ui/UserAvatar.vue'
+import RepoName from './RepoName.vue'
+import type { PullRequest } from '@/domain/types'
+import { ciMeta, prMeta, reviewMeta } from '@/domain/state'
+import { absoluteTime, relativeTime } from '@/domain/time'
+import { useNow } from '@/composables/useNow'
+import { openExternal } from '@/platform/tauri'
+import { useDashboardStore } from '@/stores/dashboard'
+
+const now = useNow()
+
+const props = defineProps<{ pr: PullRequest }>()
+const dashboard = useDashboardStore()
+
+const state = computed(() => prMeta(props.pr))
+const ci = computed(() => ciMeta(props.pr.ci))
+const review = computed(() => reviewMeta(props.pr.reviewDecision))
+const updated = computed(() => {
+  void now.value
+  return relativeTime(props.pr.updatedAt)
+})
+</script>
+
+<template>
+  <div
+    class="row" :class="[$style['pr-row'], { flash: dashboard.changed.has(pr.id) }]"
+    data-row
+    tabindex="0"
+    role="link"
+    @click="openExternal(pr.url)"
+    @keydown.enter="openExternal(pr.url)"
+  >
+    <StatusBadge :meta="state" compact />
+
+    <div :class="$style.main">
+      <div :class="$style['title-line']">
+        <span class="truncate" :class="[$style.title, { [$style.draft]: pr.isDraft }]" :title="pr.title">{{ pr.title }}</span>
+        <span class="subtle t-body-sm">#{{ pr.number }}</span>
+      </div>
+      <div class="t-body-sm" :class="$style['sub-line']">
+        <RepoName :full="pr.repo" />
+        <LabelChip v-for="label in pr.labels.slice(0, 3)" :key="label.name" :name="label.name" :color="label.color" />
+      </div>
+    </div>
+
+    <div :class="$style.signals">
+      <StatusBadge v-if="ci" :meta="ci" compact />
+      <StatusBadge v-if="review && review.state !== 'pending'" :meta="review" />
+      <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} comments`">
+        <OctIcon name="comment" :size="14" />{{ pr.comments }}
+      </span>
+    </div>
+
+    <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
+    <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
+  </div>
+</template>
+
+<style module>
+.pr-row {
+  min-height: 56px;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.title-line,
+.sub-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.title {
+  font-weight: var(--type-body-medium-weight);
+}
+.title.draft {
+  color: var(--color-text-muted);
+}
+.signals {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.time {
+  width: 64px;
+  text-align: right;
+  white-space: nowrap;
+}
+</style>
