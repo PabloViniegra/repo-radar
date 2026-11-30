@@ -86,3 +86,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
 
   return items.sort((a, b) => a.severity - b.severity || b.at.localeCompare(a.at))
 }
+
+export function attentionCounterState(items: AttentionItem[]): UiState | undefined {
+  return items.some((i) => i.state === 'closed') ? 'closed' : items[0]?.state
+}

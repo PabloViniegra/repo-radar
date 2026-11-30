@@ -441,7 +441,7 @@ Motion is functional and short. Only opacity and transform are animated (scale �
 - `pulse` — the status dot for running CI (opacity 1 → 0.4, looping).
 - `tooltip` — 400ms delay before showing.
 
-When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing. With `prefers-reduced-motion`, pulses, spins and flashes are disabled and state changes happen instantly.
+When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing. Each completed sync sends one radar ping from the titlebar brand mark (a ring scaling 1 → 2.6 while fading out, 900ms, `fast` easing); on sync error the mark turns `state-closed` and stays still. The "All clear" icon pings once when it appears. Pings never loop. With `prefers-reduced-motion`, pulses, spins, pings and flashes are disabled and state changes happen instantly.
 
 ## Voice & Content Strategy
 
@@ -465,7 +465,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.
 - **StatusDot** — 8px. `pending` pulses.
-- **Card / SummaryTile** — the tile has a `label-caps` label and a `display` value. The value is colored only when it is semantic and greater than zero (for example, Failing runs > 0 → `state-closed`). Each tile links to the list it counts, including the tab (`/actions?tab=failing`); a tile that totals several lists links to the page that holds them.
+- **Card / SummaryTile** — the tile has a `label-caps` label and a `display` value. Tiles sit side by side inside one card, separated by 1px `border` dividers, never as separate cards. A zero value renders in `text-subtle` so non-zero totals lead; a non-zero value is colored only when it is semantic (for example, Failing runs > 0 → `state-closed`). Each tile links to the list it counts, including the tab (`/actions?tab=failing`); a tile that totals several lists links to the page that holds them.
 - **Tabs** — Vercel underline tabs. The active tab has `text` and a 2px bottom indicator; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`).
 - **Skeleton** — shimmers from `surface-subtle` to `surface-muted` and matches the final row shape. Lists never use generic spinners.
@@ -477,7 +477,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **PullRequestRow** — state icon · title (`body-medium`; `text-muted` if draft) · `#number` (`text-subtle`) · repo · labels · CI badge · review decision · author avatar · relative time.
 - **WorkflowRunRow** — status icon · workflow name · branch chip (`mono`) · 7-char SHA · event · duration (`mono`, tabular) · relative time. Failed runs carry the 2px `state-closed` left edge.
 - **IssueRow** — state icon · title · `#number` · labels · assignee avatars (at most 3 stacked) · comment count · relative time.
-- **AttentionList** — "Needs attention", up to 6 items sorted by severity: failing CI on the default branch > review requested > changes requested on my PR > my PR idle for 7+ days. The empty state is `check-circle` in `state-open` with "All clear".
+- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-closed`), up to 6 items sorted by severity: failing CI on the default branch > review requested > changes requested on my PR > my PR idle for 7+ days. The empty state is `check-circle` in `state-open` with "All clear".
 - **CommandPalette** — `⌘K` / `Ctrl+K`. Groups: Navigation, Repositories, Pull requests, Issues. Fuzzy filter; ↑/↓ moves, Enter opens, Esc closes.
 - **SyncIndicator** — `sync` icon plus "2m ago". It spins while syncing. On error it shows `alert` in `state-closed`, with the reason in a tooltip.
 - **AuthScreen** — a centered 400px card offering GitHub OAuth Device Flow (the user code is shown in large `mono` with a copy button) or a personal access token as an alternative.

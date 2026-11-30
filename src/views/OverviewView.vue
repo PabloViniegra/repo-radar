@@ -4,11 +4,13 @@ import OctIcon from '@/components/ui/OctIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import CounterPill from '@/components/ui/CounterPill.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import AttentionList from '@/components/domain/AttentionList.vue'
 import SummaryTile from '@/components/domain/SummaryTile.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
 import { useDashboardStore } from '@/stores/dashboard'
+import { attentionCounterState } from '@/domain/attention'
 
 const dashboard = useDashboardStore()
 
@@ -38,6 +40,8 @@ const repos = computed(() => {
 
   return dashboard.sortRepos(list, sort.value)
 })
+
+const attentionState = computed(() => attentionCounterState(dashboard.attention))
 </script>
 
 <template>
@@ -52,12 +56,17 @@ const repos = computed(() => {
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
 
     <section class="section">
-      <div class="section-header"><h2 class="t-headline-md">Needs attention</h2></div>
+      <div class="section-header">
+        <h2 class="t-headline-md" :class="$style.heading">
+          Needs attention
+          <CounterPill v-if="dashboard.loaded" :value="dashboard.attention.length" :state="attentionState" />
+        </h2>
+      </div>
       <SkeletonRows v-if="!dashboard.loaded" :rows="3" />
       <AttentionList v-else :items="dashboard.attention" />
     </section>
 
-    <section class="section" :class="$style.tiles">
+    <section class="section card" :class="$style.readout" aria-label="Totals">
       <SummaryTile label="PRs involving you" :value="dashboard.openPrCount" to="/pulls" />
       <SummaryTile label="Failing runs" :value="dashboard.failingRuns.length" state="closed" to="/actions?tab=failing" />
       <SummaryTile label="Review requests" :value="dashboard.reviewRequested.length" state="pending" to="/pulls?tab=review" />
@@ -109,10 +118,18 @@ const repos = computed(() => {
 </template>
 
 <style module>
-.tiles {
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.readout {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
+  overflow: hidden;
+}
+.readout > * + * {
+  border-left: 1px solid var(--color-border);
 }
 .controls {
   display: flex;
@@ -135,6 +152,12 @@ const repos = computed(() => {
   color: var(--color-text-muted);
   font-size: var(--type-body-sm-size);
   font-weight: var(--type-body-medium-weight);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out);
+}
+.segmented button:hover {
+  color: var(--color-text);
 }
 .segmented button.on {
   background: var(--color-surface);

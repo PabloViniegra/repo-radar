@@ -6,9 +6,9 @@ defineProps<{ label: string; value: number; to: string; state?: UiState }>()
 </script>
 
 <template>
-  <RouterLink :to="to" class="card" :class="$style.tile">
+  <RouterLink :to="to" :class="$style.tile">
     <span class="t-label-caps muted">{{ label }}</span>
-    <span class="t-display" :class="state && value > 0 ? $style[`v-${state}`] : null">{{ value }}</span>
+    <span class="t-display" :class="value === 0 ? $style.zero : state ? $style[`v-${state}`] : null">{{ value }}</span>
   </RouterLink>
 </template>
 
@@ -16,14 +16,24 @@ defineProps<{ label: string; value: number; to: string; state?: UiState }>()
 .tile {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
   color: var(--color-text);
   text-decoration: none;
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
 }
 .tile:hover {
-  border-color: var(--color-border-strong);
+  background: var(--color-surface-subtle);
+}
+.tile:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.tile .t-display {
+  transition: color var(--motion-base) var(--motion-ease-out);
+}
+.zero {
+  color: var(--color-text-subtle);
 }
 .v-closed {
   color: var(--color-state-closed);

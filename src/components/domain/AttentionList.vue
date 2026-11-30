@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
+import RadarPing from '@/components/ui/RadarPing.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
 import { absoluteTime, relativeTime } from '@/domain/time'
@@ -19,7 +20,10 @@ const tick = computed(() => now.value)
 <template>
   <div class="card">
     <div v-if="!visible.length" :class="$style.clear">
-      <OctIcon name="check-circle" :size="16" :class="$style.ok" />
+      <span :class="$style.ok">
+        <OctIcon name="check-circle" :size="16" />
+        <RadarPing trigger="clear" />
+      </span>
       <span class="t-title">All clear</span>
       <span class="t-body-sm muted">No failing CI, pending reviews or stalled PRs.</span>
     </div>
@@ -55,10 +59,12 @@ const tick = computed(() => now.value)
   padding: var(--space-4);
 }
 .ok {
+  position: relative;
+  display: inline-flex;
   color: var(--color-state-open);
 }
 .repo {
-  flex: 0 1 240px;
+  flex: 0 1 340px;
   min-width: 140px;
 }
 .title {
