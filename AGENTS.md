@@ -95,3 +95,13 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 - No comments that restate code; comment only a non-obvious reason.
 - Only `VITE_GITHUB_CLIENT_ID` is read from the environment. It is public by design; never put secrets in `VITE_*` variables because they are bundled into the app.
 - Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`…).
+
+<!-- graphify:start -->
+## Graphify
+
+- Global agent instructions take precedence over this generated guidance.
+- Use Graphify for cross-file relationship or impact questions when an existing graph is available. Direct reads are appropriate for known files and small scoped edits.
+- From the repository root, use `python -m graphify query "<question>" --budget 800`, `path`, `explain`, or `affected` as appropriate.
+- If the graph is missing, stale, or unhelpful, use direct search. Do not repeat an unavailable-graph check within the same task.
+- Build, update, or install Graphify only when requested or when graph maintenance is part of the task.
+<!-- graphify:end -->
