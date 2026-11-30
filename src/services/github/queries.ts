@@ -1,8 +1,9 @@
 import type { RunStatus } from '@/domain/types'
 
 /**
- * One GraphQL round-trip fetches repos (with default-branch CI rollup) and every
- * search the dashboard needs. Cost is a handful of points out of 5,000/hour.
+ * Repos and searches are fetched in separate, smaller queries: one query with 100 repos
+ * plus every search exceeds GitHub's ~10s GraphQL timeout and fails with a 502 that has
+ * no CORS headers. Cost is still a handful of points out of 5,000/hour.
  */
 
 const REPO_FIELDS = /* GraphQL */ `
@@ -65,8 +66,8 @@ const ISSUE_FIELDS = /* GraphQL */ `
   }
 `
 
-export const DASHBOARD_QUERY = /* GraphQL */ `
-  query Dashboard($repoCount: Int!) {
+export const REPO_IDS_QUERY = /* GraphQL */ `
+  query RepoIds($repoCount: Int!) {
     viewer {
       login
       name
@@ -77,9 +78,21 @@ export const DASHBOARD_QUERY = /* GraphQL */ `
         ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
         affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
       ) {
-        nodes { ...RepoFields }
+        nodes { id }
       }
     }
+  }
+`
+
+export const REPOS_QUERY = /* GraphQL */ `
+  query Repos($ids: [ID!]!) {
+    nodes(ids: $ids) { ...RepoFields }
+  }
+  ${REPO_FIELDS}
+`
+
+export const SEARCH_QUERY = /* GraphQL */ `
+  query Searches {
     reviewRequested: search(query: "is:pr is:open archived:false review-requested:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
     }
@@ -100,7 +113,6 @@ export const DASHBOARD_QUERY = /* GraphQL */ `
     }
     rateLimit { remaining limit resetAt }
   }
-  ${REPO_FIELDS}
   ${PR_FIELDS}
   ${ISSUE_FIELDS}
 `
@@ -167,13 +179,20 @@ export interface RawIssue {
 /** Search nodes can be empty objects when the type doesn't match the fragment. */
 type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] } | null
 
-export interface DashboardResponse {
+export interface RepoIdsResponse {
   viewer: {
     login: string
     name: string | null
     avatarUrl: string
-    repositories: { nodes: (RawRepo | null)[] }
+    repositories: { nodes: ({ id: string } | null)[] }
   }
+}
+
+export interface ReposResponse {
+  nodes: (RawRepo | Record<string, never> | null)[]
+}
+
+export interface SearchResponse {
   reviewRequested: SearchConn<RawPr>
   myPrs: SearchConn<RawPr>
   assignedPrs: SearchConn<RawPr>

@@ -75,7 +75,7 @@ interface GraphQLResponse<T> {
   errors?: { type?: string; message: string }[]
 }
 
-type GraphQLVariables = Record<string, string | number | boolean | null>
+type GraphQLVariables = Record<string, string | number | boolean | null | string[]>
 
 export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}): Promise<T> {
   const res = await request(

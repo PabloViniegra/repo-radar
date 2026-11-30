@@ -1,11 +1,15 @@
 import { GitHubError, graphql, mapLimit, rest } from './client'
 import {
-  DASHBOARD_QUERY,
-  type DashboardResponse,
+  REPO_IDS_QUERY,
+  REPOS_QUERY,
+  SEARCH_QUERY,
   type RawIssue,
   type RawPr,
   type RawRepo,
   type RawWorkflowRuns,
+  type RepoIdsResponse,
+  type ReposResponse,
+  type SearchResponse,
 } from './queries'
 import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, Viewer, WorkflowRun } from '@/domain/types'
 
@@ -81,12 +85,33 @@ export async function fetchViewer(token: string): Promise<Viewer> {
   return { login: data.login, name: data.name, avatarUrl: data.avatar_url }
 }
 
+const REPO_BATCH = 25
+
+async function fetchRepos(token: string, ids: string[]): Promise<RawRepo[]> {
+  const batches: string[][] = []
+
+  for (let i = 0; i < ids.length; i += REPO_BATCH) batches.push(ids.slice(i, i + REPO_BATCH))
+
+  const results = await mapLimit(batches, 4, (batch) => graphql<ReposResponse>(token, REPOS_QUERY, { ids: batch }))
+
+  return results.flatMap((r) => r.nodes.filter(isNode<RawRepo>))
+}
+
 export async function fetchDashboard(token: string, repoCount = 100): Promise<DashboardSnapshot> {
-  const d = await graphql<DashboardResponse>(token, DASHBOARD_QUERY, { repoCount: Math.min(repoCount, 100) })
+  const [{ viewer, repos }, d] = await Promise.all([
+    graphql<RepoIdsResponse>(token, REPO_IDS_QUERY, { repoCount: Math.min(repoCount, 100) }).then(async (r) => ({
+      viewer: r.viewer,
+      repos: await fetchRepos(
+        token,
+        r.viewer.repositories.nodes.flatMap((n) => (n ? [n.id] : [])),
+      ),
+    })),
+    graphql<SearchResponse>(token, SEARCH_QUERY),
+  ])
 
   return {
-    viewer: { login: d.viewer.login, name: d.viewer.name, avatarUrl: d.viewer.avatarUrl },
-    repos: d.viewer.repositories.nodes.filter((r): r is RawRepo => !!r).map(mapRepo),
+    viewer: { login: viewer.login, name: viewer.name, avatarUrl: viewer.avatarUrl },
+    repos: repos.map(mapRepo),
     reviewRequested: (d.reviewRequested?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     myPrs: (d.myPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedPrs: (d.assignedPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
