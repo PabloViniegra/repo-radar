@@ -9,11 +9,11 @@ const item = (id: string, state: UiState): AttentionItem => ({
 
 describe('attentionCounterState', () => {
   it('is closed when any item is closed, even behind a pending one', () => {
-    expect(attentionCounterState([item('a', 'pending'), item('b', 'closed')])).toBe('closed')
+    expect(attentionCounterState([item('a', 'caution'), item('b', 'alert')])).toBe('alert')
   })
 
   it('takes the first item state otherwise', () => {
-    expect(attentionCounterState([item('a', 'pending'), item('b', 'draft')])).toBe('pending')
+    expect(attentionCounterState([item('a', 'caution'), item('b', 'idle')])).toBe('caution')
   })
 
   it('is undefined for an empty list', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import CommandPaletteModal from './CommandPaletteModal.vue'
 import { usePalette } from '@/composables/usePalette'
@@ -89,7 +89,7 @@ function onKey(e: KeyboardEvent) {
 <template>
   <CommandPaletteModal v-model="open">
     <div :class="$style['input-row']">
-      <OctIcon name="search" class="subtle" />
+      <AppIcon name="search" class="subtle" />
       <input
         v-model="query"
         :class="$style.input"
@@ -111,7 +111,7 @@ function onKey(e: KeyboardEvent) {
     <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty" role="status">Sin resultados para «{{ query }}»</p>
     <div id="palette-list" ref="listEl" :class="$style.results" role="listbox" aria-label="Resultados">
       <div v-for="[group, entries] in grouped" :key="group" :class="$style.group" role="group" :aria-label="GROUP_LABELS[group]">
-        <p class="t-label-caps subtle" :class="$style['group-title']" aria-hidden="true">{{ GROUP_LABELS[group] }}</p>
+        <p class="t-caption subtle" :class="$style['group-title']" aria-hidden="true">{{ GROUP_LABELS[group] }}</p>
         <div
           v-for="{ cmd, index } in entries"
           :id="`cmd-${index}`"
@@ -122,7 +122,7 @@ function onKey(e: KeyboardEvent) {
           @mousemove="active = index"
           @click="execute(cmd)"
         >
-          <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
+          <AppIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
           <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
           <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
         </div>
@@ -177,7 +177,7 @@ function onKey(e: KeyboardEvent) {
   border-radius: var(--radius-md);
 }
 .item[aria-selected='true'] {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .label {
   flex: 1;

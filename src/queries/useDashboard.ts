@@ -63,12 +63,6 @@ function createDashboard() {
 
   const failingRepos = computed(() => visibleRepos.value.filter((r) => isFailing(r.ci)))
 
-  const pinnedRepos = computed(() =>
-    settings.pinned
-      .map((name) => repos.value.find((r) => r.nameWithOwner === name))
-      .filter((r): r is Repo => !!r),
-  )
-
   const failingRuns = computed(() => selectFailingRuns(runs.value))
   const activeRuns = computed(() => selectActiveRuns(runs.value))
   const recentRuns = computed(() => selectRecentRuns(runs.value))
@@ -114,7 +108,6 @@ function createDashboard() {
     visibleRepos,
     healthById,
     failingRepos,
-    pinnedRepos,
     failingRuns,
     activeRuns,
     recentRuns,

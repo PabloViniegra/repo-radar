@@ -1,7 +1,14 @@
 <script setup lang="ts" generic="T extends string">
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { killAnimations, slideThumb } from '@/animations'
+
 const props = defineProps<{ options: { id: T; label: string }[]; label: string; keyshortcuts?: string }>()
 
 const model = defineModel<T>({ required: true })
+
+const group = useTemplateRef<HTMLElement>('group')
+const thumb = useTemplateRef<HTMLElement>('thumb')
+let observer: ResizeObserver | undefined
 
 const STEP = new Map([
   ['ArrowRight', 1],
@@ -21,10 +28,36 @@ function onKeydown(e: KeyboardEvent, index: number) {
   const group = e.currentTarget instanceof HTMLElement ? e.currentTarget.parentElement : null
   group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
 }
+
+function place(instant: boolean) {
+  const index = props.options.findIndex((o) => o.id === model.value)
+  const option = group.value?.querySelectorAll<HTMLElement>('[role="radio"]')[index]
+
+  if (!thumb.value || !option) return
+  thumb.value.style.visibility = 'visible'
+  slideThumb(thumb.value, option.offsetLeft, option.offsetWidth, instant)
+}
+
+watch(model, () => place(false), { flush: 'post' })
+
+onMounted(() => {
+  place(true)
+
+  observer = new ResizeObserver(() => place(true))
+
+  if (group.value) observer.observe(group.value)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+
+  if (thumb.value) killAnimations(thumb.value)
+})
 </script>
 
 <template>
-  <div :class="$style.segmented" role="radiogroup" :aria-label="label" :aria-keyshortcuts="keyshortcuts">
+  <div ref="group" :class="$style.segmented" role="radiogroup" :aria-label="label" :aria-keyshortcuts="keyshortcuts">
+    <span ref="thumb" :class="$style.thumb" aria-hidden="true" />
     <button
       v-for="(o, i) in options"
       :key="o.id"
@@ -43,37 +76,40 @@ function onKeydown(e: KeyboardEvent, index: number) {
 
 <style module>
 .segmented {
+  position: relative;
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  height: 34px;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
+}
+.thumb {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  visibility: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
 }
 .option {
-  height: 26px;
-  padding: 0 var(--space-3);
+  position: relative;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: var(--type-body-sm-size);
   font-weight: var(--type-body-medium-weight);
   white-space: nowrap;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-out),
-    color var(--motion-fast) var(--motion-ease-out);
+  transition: color var(--motion-fast) var(--motion-ease-out);
 }
-.option:hover {
-  background: var(--color-surface-muted);
+.option:hover,
+.option.on {
   color: var(--color-text);
 }
 .option:focus-visible {
   outline-offset: 0;
-}
-.option.on {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-border-strong);
 }
 </style>

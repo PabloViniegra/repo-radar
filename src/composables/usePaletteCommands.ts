@@ -1,3 +1,4 @@
+import type { IconName } from '@/domain/icons'
 import { computed, type ComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { issueMeta, prMeta, type UiState } from '@/domain/state'
@@ -14,7 +15,7 @@ export interface Command {
   group: CommandGroup
   label: string
   hint?: string
-  icon: string
+  icon: IconName
   state?: UiState
   run: () => void
 }

@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import DialRing from '@/components/ui/DialRing.vue'
+import type { Dial } from '@/domain/dials'
+
+defineProps<{ dials: Dial[] }>()
+
+defineEmits<{ showFailing: [] }>()
+</script>
+
+<template>
+  <nav :class="$style.dials" aria-label="Totales">
+    <component
+      :is="d.to ? RouterLink : 'button'"
+      v-for="d in dials"
+      :key="d.id"
+      v-bind="d.to ? { to: d.to } : { type: 'button', onClick: () => $emit('showFailing') }"
+      :aria-label="d.label"
+      :class="[$style.dial, { [$style.lead]: d.lead }]"
+    >
+      <DialRing :value="d.value" :fill="d.fill" :state="d.value ? d.state : undefined" />
+      <span :class="$style.text">
+        <span class="t-title truncate">{{ d.title }}</span>
+        <span class="t-body-sm muted truncate">{{ d.caption }}</span>
+      </span>
+    </component>
+  </nav>
+</template>
+
+<style module>
+.dials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+@container content (max-width: 820px) {
+  .dials {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dial {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
+}
+.dial:hover,
+.lead {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+</style>

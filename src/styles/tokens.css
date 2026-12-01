@@ -1,30 +1,30 @@
 /*
  * Design tokens from the DESIGN.md front matter. Names mirror its keys:
  * colors.<theme>.<key> → --color-<key>, typography.<name> → --type-<name>-*,
- * spacing → --space-* / --size-*, rounded → --radius-*, motion → --motion-*.
+ * spacing → --space-* / --size-*, rounded → --radius-*, motion → --motion-*;
+ * shadows follow DESIGN.md › Elevation & Depth.
  * Keep this file and DESIGN.md in sync; components consume only these properties.
  */
 
 :root {
-  --font-sans: 'Geist Variable', 'Geist', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', -apple-system, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --type-display-size: 32px;
-  --type-display-line: 40px;
-  --type-display-weight: 600;
-  --type-display-tracking: -0.04em;
-  --type-headline-lg-size: 24px;
+  --type-display-size: 24px;
+  --type-display-line: 28px;
+  --type-display-weight: 500;
+  --type-display-tracking: -0.02em;
+  --type-headline-lg-size: 26px;
   --type-headline-lg-line: 32px;
-  --type-headline-lg-weight: 600;
-  --type-headline-lg-tracking: -0.03em;
+  --type-headline-lg-weight: 300;
+  --type-headline-lg-tracking: -0.02em;
   --type-headline-md-size: 18px;
-  --type-headline-md-line: 28px;
-  --type-headline-md-weight: 600;
-  --type-headline-md-tracking: -0.02em;
+  --type-headline-md-line: 24px;
+  --type-headline-md-weight: 500;
+  --type-headline-md-tracking: -0.01em;
   --type-title-size: 14px;
   --type-title-line: 20px;
-  --type-title-weight: 600;
-  --type-title-tracking: -0.01em;
+  --type-title-weight: 500;
   --type-body-size: 14px;
   --type-body-line: 20px;
   --type-body-weight: 400;
@@ -34,14 +34,10 @@
   --type-caption-size: 12px;
   --type-caption-line: 16px;
   --type-caption-weight: 500;
-  --type-label-caps-size: 11px;
-  --type-label-caps-line: 16px;
-  --type-label-caps-weight: 500;
-  --type-label-caps-tracking: 0.06em;
-  --type-mono-size: 13px;
-  --type-mono-line: 18px;
-  --type-mono-sm-size: 11px;
-  --type-mono-sm-line: 16px;
+  --type-mono-size: 12px;
+  --type-mono-line: 16px;
+  --type-mono-sm-size: 10px;
+  --type-mono-sm-line: 14px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -53,16 +49,17 @@
   --space-10: 40px;
   --space-12: 48px;
   --size-titlebar: 44px;
-  --size-sidebar: 240px;
-  --size-sidebar-collapsed: 56px;
-  --size-row: 44px;
+  --size-rail: 76px;
+  --size-rail-button: 44px;
+  --size-row: 50px;
   --size-workflow-row: 56px;
+  --size-dial: 76px;
   --size-content-max: 1200px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -85,70 +82,75 @@
   --motion-shimmer: 1400ms;
   --motion-shimmer-ease: linear;
 
-  --shadow-popover: 0 4px 12px rgb(0 0 0 / 0.12);
-  --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.24);
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.28);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.4);
   --backdrop: rgb(0 0 0 / 0.5);
-  --color-on-danger: #ffffff;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-primary: #ededed;
-  --color-on-primary: #0a0a0a;
-  --color-background: #0a0a0a;
-  --color-surface: #111111;
-  --color-surface-subtle: #171717;
-  --color-surface-muted: #1f1f1f;
-  --color-border: #262626;
-  --color-border-strong: #3a3a3a;
-  --color-text: #ededed;
-  --color-text-muted: #a1a1a1;
-  --color-text-subtle: #8a8a8a;
-  --color-focus: #3b82f6;
-  --color-tooltip: #ededed;
-  --color-on-tooltip: #0a0a0a;
+  --color-primary: #ece9e2;
+  --color-on-primary: #1a1a19;
+  --color-signal: #e86a2c;
+  --color-on-signal: #1a1a19;
+  --color-background: #1a1a19;
+  --color-surface: #222221;
+  --color-surface-raised: #2a2a28;
+  --color-surface-sunken: #151514;
+  --color-border: #30302d;
+  --color-border-strong: #42423e;
+  --color-text: #ece9e2;
+  --color-text-muted: #a09d95;
+  --color-text-subtle: #94918a;
+  --color-focus: #ece9e2;
+  --color-tooltip: #ece9e2;
+  --color-on-tooltip: #1a1a19;
 
-  --color-state-open: #3fb950;
-  --color-state-open-container: #3fb9501f;
-  --color-state-merged: #a371f7;
-  --color-state-merged-container: #a371f71f;
-  --color-state-closed: #f85149;
-  --color-state-closed-container: #f851491f;
-  --color-state-pending: #d29922;
-  --color-state-pending-container: #d299221f;
-  --color-state-draft: #8b949e;
-  --color-state-draft-container: #8b949e1f;
-  --color-state-info: #58a6ff;
-  --color-state-info-container: #58a6ff1f;
+  --color-state-alert: #f66a54;
+  --color-state-alert-container: #f66a5424;
+  --color-state-caution: #e8a93b;
+  --color-state-caution-container: #e8a93b21;
+  --color-state-ok: #86c065;
+  --color-state-ok-container: #86c0651f;
+  --color-state-done: #a3aeba;
+  --color-state-done-container: #a3aeba1f;
+  --color-state-idle: #94918a;
+  --color-state-idle-container: #94918a1a;
+
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sunken: inset 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-primary: #171717;
-  --color-on-primary: #ffffff;
-  --color-background: #fafafa;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f5f5f5;
-  --color-surface-muted: #ededed;
-  --color-border: #e5e5e5;
-  --color-border-strong: #d4d4d4;
-  --color-text: #171717;
-  --color-text-muted: #666666;
-  --color-text-subtle: #6f6f6f;
-  --color-focus: #2563eb;
-  --color-tooltip: #171717;
-  --color-on-tooltip: #ffffff;
+  --color-primary: #1e1e1c;
+  --color-on-primary: #f7f6f3;
+  --color-signal: #db5f22;
+  --color-on-signal: #1a1a19;
+  --color-background: #eceae5;
+  --color-surface: #f7f6f3;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #e2e0da;
+  --color-border: #dad7d0;
+  --color-border-strong: #c6c2ba;
+  --color-text: #1e1e1c;
+  --color-text-muted: #625f58;
+  --color-text-subtle: #6b6862;
+  --color-focus: #1e1e1c;
+  --color-tooltip: #1e1e1c;
+  --color-on-tooltip: #f7f6f3;
 
-  --color-state-open: #156c2e;
-  --color-state-open-container: #156c2e1a;
-  --color-state-merged: #7040c6;
-  --color-state-merged-container: #7040c61a;
-  --color-state-closed: #b61e2a;
-  --color-state-closed-container: #b61e2a1a;
-  --color-state-pending: #825600;
-  --color-state-pending-container: #8256001a;
-  --color-state-draft: #59626d;
-  --color-state-draft-container: #59626d1a;
-  --color-state-info: #075bbc;
-  --color-state-info-container: #075bbc1a;
+  --color-state-alert: #be2f25;
+  --color-state-alert-container: #be2f251a;
+  --color-state-caution: #8a5a00;
+  --color-state-caution-container: #8a5a001a;
+  --color-state-ok: #3b7526;
+  --color-state-ok-container: #3b75261a;
+  --color-state-done: #4e5f70;
+  --color-state-done-container: #4e5f701a;
+  --color-state-idle: #6b6862;
+  --color-state-idle-container: #6b68621a;
+
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255), 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-sunken: inset 0 1px 3px rgb(0 0 0 / 0.1);
 }

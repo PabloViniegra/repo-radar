@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import LabelChip from '@/components/domain/LabelChip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -40,7 +40,7 @@ const updated = computed(() => {
       </div>
 
       <span v-if="issue.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${issue.comments} ${issue.comments === 1 ? 'comentario' : 'comentarios'}`">
-        <OctIcon name="comment" :size="14" />{{ issue.comments }}
+        <AppIcon name="comment" :size="14" />{{ issue.comments }}
       </span>
 
       <div :class="$style.assignees">
@@ -57,10 +57,10 @@ const updated = computed(() => {
   min-height: 56px;
 }
 .issue-row:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .issue-row:has(.link:focus-visible) {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .link {
   display: flex;
@@ -74,7 +74,7 @@ const updated = computed(() => {
 }
 .link:focus-visible {
   outline-offset: -2px;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
 }
 .main {
   display: flex;

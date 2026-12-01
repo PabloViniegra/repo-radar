@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import type { Interaction } from 'eve/vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { describeInteraction, describeInteractionOutcome, interactionPhase, type InteractionAnswer } from '@/domain/eve'
 import { openExternal } from '@/platform/tauri'
 
@@ -64,12 +64,12 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
     :aria-labelledby="titleId"
   >
     <header :class="$style.header">
-      <OctIcon :name="meta.icon" :size="14" :class="isActionable ? $style['icon-open'] : 'subtle'" />
+      <AppIcon :name="meta.icon" :size="14" :class="isActionable ? $style['icon-open'] : 'subtle'" />
       <span :id="titleId" class="t-caption truncate" :class="$style.title">{{ interaction.request.title ?? meta.title }}</span>
-      <span v-if="isActionable" class="t-caption" :class="[$style.pill, $style['pill-pending']]">Pendiente</span>
-      <span v-else-if="phase === 'queued'" class="t-caption" :class="[$style.pill, $style['pill-draft']]">En cola</span>
+      <span v-if="isActionable" class="t-caption" :class="[$style.pill, $style['pill-caution']]">Pendiente</span>
+      <span v-else-if="phase === 'queued'" class="t-caption" :class="[$style.pill, $style['pill-idle']]">En cola</span>
       <span v-else class="t-caption" :class="[$style.pill, $style[`pill-${outcome.tone}`]]">
-        <OctIcon :name="outcome.icon" :size="12" />
+        <AppIcon :name="outcome.icon" :size="12" />
         {{ outcome.label }}
       </span>
     </header>
@@ -123,18 +123,15 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 .card--open {
-  border-color: color-mix(in srgb, var(--color-state-pending) 55%, var(--color-border));
-  background: color-mix(in srgb, var(--color-state-pending-container) 60%, var(--color-surface-subtle));
-  box-shadow: inset 3px 0 0 var(--color-state-pending);
+  background: var(--color-state-caution-container);
 }
 .card--quiet {
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .header {
   display: flex;
@@ -142,7 +139,7 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
   gap: var(--space-2);
 }
 .icon-open {
-  color: var(--color-state-pending);
+  color: var(--color-state-caution);
 }
 .title {
   flex: 1;
@@ -156,21 +153,21 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
   border-radius: var(--radius-full);
   white-space: nowrap;
 }
-.pill-pending {
-  background: var(--color-state-pending-container);
-  color: var(--color-state-pending);
+.pill-caution {
+  background: var(--color-state-caution-container);
+  color: var(--color-state-caution);
 }
-.pill-open {
-  background: var(--color-state-open-container);
-  color: var(--color-state-open);
+.pill-ok {
+  background: var(--color-state-ok-container);
+  color: var(--color-state-ok);
 }
-.pill-closed {
-  background: var(--color-state-closed-container);
-  color: var(--color-state-closed);
+.pill-alert {
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
 }
-.pill-draft {
-  background: var(--color-state-draft-container);
-  color: var(--color-state-draft);
+.pill-idle {
+  background: var(--color-state-idle-container);
+  color: var(--color-state-idle);
 }
 .prompt {
   color: var(--color-text);
@@ -197,8 +194,7 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
 }
 .code {
   padding: 2px 6px;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-surface-sunken);
 }
 </style>

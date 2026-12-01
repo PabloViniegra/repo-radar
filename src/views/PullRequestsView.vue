@@ -14,7 +14,7 @@ const dashboard = useDashboard()
 const tab = useRouteTab<Tab>(['review', 'mine', 'assigned'], () => (dashboard.reviewRequested.length ? 'review' : 'mine'), () => dashboard.loaded)
 
 const tabs = computed(() => [
-  { id: 'review' as const, label: 'Revisión pendiente', count: dashboard.reviewRequested.length, state: 'pending' as const },
+  { id: 'review' as const, label: 'Revisión pendiente', count: dashboard.reviewRequested.length, state: 'caution' as const },
   { id: 'mine' as const, label: 'Creados por mí', count: dashboard.myPrs.length },
   { id: 'assigned' as const, label: 'Asignados', count: dashboard.assignedPrs.length },
 ])
@@ -43,7 +43,7 @@ const empty = computed(
     <div v-if="dashboard.loaded || !dashboard.snapshotError" id="pulls-panel" role="tabpanel" :aria-labelledby="`pulls-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.loaded" />
       <EmptyState v-else-if="!list.length" icon="git-pull-request" :title="empty.title" :hint="empty.hint" />
-      <div v-else class="card list">
+      <div v-else class="panel list">
         <PullRequestRow v-for="pr in list" :key="pr.id" :pr="pr" />
       </div>
     </div>

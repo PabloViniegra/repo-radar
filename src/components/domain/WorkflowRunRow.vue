@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
 import type { WorkflowRun } from '@/domain/types'
@@ -57,7 +57,7 @@ const timing = computed(() => {
       title="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'run', run })"
     >
-      <OctIcon name="sparkle-fill" :size="14" />
+      <AppIcon name="sparkle-fill" :size="14" />
     </button>
   </div>
 </template>
@@ -65,16 +65,15 @@ const timing = computed(() => {
 <style module>
 .run-row {
   --size-row: var(--size-workflow-row);
-  box-shadow: inset 0 0 0 transparent;
 }
 .run-row--failed {
-  box-shadow: inset 2px 0 0 var(--color-state-closed);
+  background: var(--color-surface-raised);
 }
 .run-row:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .run-row:has(.link:focus-visible) {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .link {
   display: flex;
@@ -88,7 +87,7 @@ const timing = computed(() => {
 }
 .link:focus-visible {
   outline-offset: -2px;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
 }
 .main {
   display: flex;
@@ -117,8 +116,7 @@ const timing = computed(() => {
   max-width: 160px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
+  background: var(--color-background);
   font-size: var(--type-caption-size);
 }
 .sha {
@@ -153,7 +151,7 @@ const timing = computed(() => {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
   opacity: 0;
@@ -165,7 +163,7 @@ const timing = computed(() => {
   opacity: 1;
 }
 .ask:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 </style>

@@ -77,7 +77,7 @@ const sampleAttention: AttentionItem = {
   url: 'https://github.com/pablo/repo-radar/actions/runs/99',
   at: '2026-11-30T09:55:00Z',
   icon: 'x-circle',
-  state: 'closed',
+  state: 'alert',
 }
 
 describe('normalizeEveUrl', () => {
@@ -136,10 +136,10 @@ describe('context helpers', () => {
 
 describe('describeToolState', () => {
   it('maps streaming, completed, and failed states to semantic tones and icons', () => {
-    expect(describeToolState('streaming')).toEqual({ label: 'Preparando…', tone: 'pending', icon: 'sync', active: true })
-    expect(describeToolState('running')).toEqual({ label: 'Ejecutando…', tone: 'pending', icon: 'sync', active: true })
-    expect(describeToolState('completed')).toEqual({ label: 'Completado', tone: 'open', icon: 'check-circle', active: false })
-    expect(describeToolState('failed')).toEqual({ label: 'Error', tone: 'closed', icon: 'x-circle', active: false })
+    expect(describeToolState('streaming')).toEqual({ label: 'Preparando…', tone: 'caution', icon: 'sync', active: true })
+    expect(describeToolState('running')).toEqual({ label: 'Ejecutando…', tone: 'caution', icon: 'sync', active: true })
+    expect(describeToolState('completed')).toEqual({ label: 'Completado', tone: 'ok', icon: 'check-circle', active: false })
+    expect(describeToolState('failed')).toEqual({ label: 'Error', tone: 'alert', icon: 'x-circle', active: false })
   })
 })
 
@@ -193,14 +193,14 @@ describe('describeInteraction', () => {
 
 describe('describeInteractionOutcome', () => {
   it('words an accepted outcome by kind and maps negative and abandoned endings to their tones', () => {
-    expect(describeInteractionOutcome('approval', 'accepted')).toEqual({ label: 'Aprobado', tone: 'open', icon: 'check-circle' })
+    expect(describeInteractionOutcome('approval', 'accepted')).toEqual({ label: 'Aprobado', tone: 'ok', icon: 'check-circle' })
     expect(describeInteractionOutcome('sign-in', 'accepted').label).toBe('Conectado')
     expect(describeInteractionOutcome('question', 'accepted').label).toBe('Respondida')
-    expect(describeInteractionOutcome('approval', 'declined').tone).toBe('closed')
-    expect(describeInteractionOutcome('approval', 'failed')).toMatchObject({ label: 'Falló', tone: 'closed' })
+    expect(describeInteractionOutcome('approval', 'declined').tone).toBe('alert')
+    expect(describeInteractionOutcome('approval', 'failed')).toMatchObject({ label: 'Falló', tone: 'alert' })
     expect(describeInteractionOutcome('approval', 'invalid').label).toBe('Falló')
-    expect(describeInteractionOutcome('approval', 'expired')).toMatchObject({ label: 'Caducada', tone: 'draft', icon: 'clock' })
-    expect(describeInteractionOutcome('approval', 'withdrawn')).toMatchObject({ label: 'Cancelada', tone: 'draft' })
+    expect(describeInteractionOutcome('approval', 'expired')).toMatchObject({ label: 'Caducada', tone: 'idle', icon: 'clock' })
+    expect(describeInteractionOutcome('approval', 'withdrawn')).toMatchObject({ label: 'Cancelada', tone: 'idle' })
     expect(describeInteractionOutcome('approval', undefined).label).toBe('Resuelta')
   })
 })

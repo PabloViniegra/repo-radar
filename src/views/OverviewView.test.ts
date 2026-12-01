@@ -37,6 +37,10 @@ it('abre los repositorios con CI fallando y limpia la búsqueda anterior', async
     addEventListener() {},
     removeEventListener() {},
   }))
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    disconnect() {}
+  })
 
   const queryClient = new QueryClient()
   queryClient.setQueryData<DashboardSnapshot>(githubKeys.dashboard(), {
@@ -79,8 +83,8 @@ it('abre los repositorios con CI fallando y limpia la búsqueda anterior', async
     filter.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
 
-    const total = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('1 repo con CI fallando'))
-    expect(total).toBeDefined()
+    const total = root.querySelector<HTMLButtonElement>('button[aria-label="1 repo con CI fallando"]')
+    expect(total).not.toBeNull()
     total?.click()
     await nextTick()
     await nextTick()

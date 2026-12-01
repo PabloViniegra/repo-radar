@@ -40,8 +40,8 @@ onBeforeUnmount(() => {
   height: 18px;
   margin: 0;
   border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   transition: background-color var(--motion-fast) var(--motion-ease-out);
 }
 .track:checked {
@@ -55,6 +55,7 @@ onBeforeUnmount(() => {
   height: 14px;
   border-radius: var(--radius-full);
   background: var(--color-text-muted);
+  box-shadow: var(--shadow-raised);
   pointer-events: none;
 }
 .track:checked + .knob {

@@ -21,7 +21,7 @@ Hard constraints:
 - GSAP for all animation, through the engine in `src/animations/`.
 - TypeScript ~5.8 in strict mode, Vite 7.
 - CSS Modules (`<style module>`) on top of design tokens in `src/styles/tokens.css`.
-- `@primer/octicons` icons, Geist / Geist Mono fonts.
+- `@phosphor-icons/core` icons through `AppIcon` (names in `src/domain/icons.ts`, glyph map in `src/components/ui/icons.ts`), Hanken Grotesk / Geist Mono fonts.
 
 ## Commands
 
@@ -79,7 +79,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 - Composables start with `use`, return refs/computed and clean up timers, listeners and watchers.
 - Pinia stores use the setup syntax; async actions handle loading, success and error.
 - Presentational components have no store access or side effects; containers own data.
-- `v-html` only for trusted bundled content (octicon SVGs), never for GitHub data.
+- `v-html` only for trusted bundled content (Phosphor SVGs), never for GitHub data.
 - **Components must stay at or under 250 lines.** Extract logic to `src/domain/` or a composable, or split into child components, before crossing it.
 
 ## Data fetching rules
@@ -94,7 +94,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 - GSAP is mandatory for animation. Import only from `@/animations`; do not import `gsap` elsewhere or write CSS keyframes/transitions for motion beyond simple hover/focus feedback (colour, or the opacity of a control revealed on hover/focus).
 - Durations and easings come from the `--motion-*` tokens via `duration(token)` / `ease(token)`; add a token (in `tokens.css` and `DESIGN.md`) instead of hard-coding timings.
-- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `killAnimations` on unmount. Row flashes go through `v-flash`, button press feedback through `v-press`, and `useSpin` spins an icon that must finish its turn when stopped. Add new presets to `engine.ts`.
+- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `slideThumb` for the `SegmentedControl` thumb, `arcTo` for dial arcs, `killAnimations` on unmount. Row flashes go through `v-flash`, button press feedback through `v-press`, and `useSpin` spins an icon that must finish its turn when stopped. Add new presets to `engine.ts`.
 - Keyboard-summoned surfaces used all day (command palette, agent drawer) open and close without animation.
 - Component motion: `useAnimation(templateRef, (el, reduced) => …, source?)` runs inside a scoped `gsap.matchMedia`, re-runs when the element, `source` or the motion preference changes, and reverts on unmount. Skip or shorten motion when `reduced` is true.
 - `<Transition v-bind="transitionHooks(enter, leave)">` for enter/leave, `v-flash="changed"` for row change flashes; both skip motion under `prefers-reduced-motion`.
@@ -103,7 +103,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 - Component styles use `<style module>` and `$style`. Class names are kebab-case, accessed as `$style.row` or `$style['row-meta']`.
 - Use `:global(...)` instead of `:deep(...)` to reach global classes from a module.
-- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `selectable`, `card`, `list`, `row`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
+- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `selectable`, `panel`, `list`, `row`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
 - Consume tokens only: `--color-*`, `--type-*`, `--space-*`, `--size-*`, `--radius-*`, `--motion-*`, `--shadow-*`. No raw hex/rgb colours or ad-hoc font sizes in components.
 - `tokens.css` mirrors the `DESIGN.md` front matter; change both together.
 - Respect `prefers-reduced-motion` and keep visible focus states.

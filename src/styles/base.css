@@ -73,11 +73,10 @@ input {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
 ::selection {
-  background: var(--color-state-info-container);
+  background: color-mix(in srgb, var(--color-primary) 24%, transparent);
 }
 
 /* thin overlay-style scrollbars */
@@ -123,7 +122,6 @@ input {
   font-size: var(--type-title-size);
   line-height: var(--type-title-line);
   font-weight: var(--type-title-weight);
-  letter-spacing: var(--type-title-tracking);
 }
 .t-body-sm {
   font-size: var(--type-body-sm-size);
@@ -133,13 +131,6 @@ input {
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line);
   font-weight: var(--type-caption-weight);
-}
-.t-label-caps {
-  font-size: var(--type-label-caps-size);
-  line-height: var(--type-label-caps-line);
-  font-weight: var(--type-label-caps-weight);
-  letter-spacing: var(--type-label-caps-tracking);
-  text-transform: uppercase;
 }
 .t-mono {
   font-family: var(--font-mono);
@@ -172,10 +163,10 @@ input {
   margin-bottom: var(--space-6);
 }
 
-.card {
+.panel {
+  padding: var(--space-2);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
 }
 
 .list {
@@ -191,16 +182,16 @@ input {
   align-items: center;
   gap: var(--space-3);
   min-height: var(--size-row);
-  padding: 0 var(--space-3);
+  padding: 0 14px;
+  border-radius: var(--radius-lg);
   transition: background-color var(--motion-fast) var(--motion-ease-out);
 }
 .row[data-row]:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .row[data-row]:focus-visible {
   outline-offset: -2px;
-  background: var(--color-surface-muted);
-  border-radius: 0;
+  background: var(--color-surface-raised);
 }
 
 .section + .section {

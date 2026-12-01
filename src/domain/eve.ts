@@ -1,3 +1,4 @@
+import type { IconName } from './icons'
 import type { AttentionItem } from './attention'
 import type { PullRequest, Repo, WorkflowRun } from './types'
 
@@ -15,12 +16,12 @@ export type AgentContext =
   | { kind: 'run'; run: WorkflowRun }
   | { kind: 'attention'; item: AttentionItem }
 
-export type ToolTone = 'pending' | 'open' | 'closed' | 'draft'
+export type ToolTone = 'caution' | 'ok' | 'alert' | 'idle'
 
 export interface ToolStateMeta {
   label: string
   tone: ToolTone
-  icon: string
+  icon: IconName
   active: boolean
 }
 
@@ -41,14 +42,14 @@ export interface InteractionPhaseInput {
 
 export interface InteractionMeta {
   title: string
-  icon: string
+  icon: IconName
   waitingLabel: string
 }
 
 export interface InteractionOutcomeMeta {
   label: string
   tone: ToolTone
-  icon: string
+  icon: IconName
 }
 
 export type ActivityPhase = 'idle' | 'resuming' | 'thinking' | 'reasoning' | 'tool' | 'waiting' | 'writing'
@@ -235,25 +236,25 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
 export function describeToolState(state: string): ToolStateMeta {
   switch (state) {
     case 'streaming':
-      return { label: 'Preparando…', tone: 'pending', icon: 'sync', active: true }
+      return { label: 'Preparando…', tone: 'caution', icon: 'sync', active: true }
     case 'pending':
     case 'running':
     case 'queued':
-      return { label: 'Ejecutando…', tone: 'pending', icon: 'sync', active: true }
+      return { label: 'Ejecutando…', tone: 'caution', icon: 'sync', active: true }
     case 'waiting':
     case 'awaiting-input':
-      return { label: 'Requiere acción', tone: 'pending', icon: 'shield', active: true }
+      return { label: 'Requiere acción', tone: 'caution', icon: 'shield', active: true }
     case 'completed':
     case 'succeeded':
     case 'done':
-      return { label: 'Completado', tone: 'open', icon: 'check-circle', active: false }
+      return { label: 'Completado', tone: 'ok', icon: 'check-circle', active: false }
     case 'failed':
     case 'error':
     case 'cancelled':
     case 'denied':
-      return { label: 'Error', tone: 'closed', icon: 'x-circle', active: false }
+      return { label: 'Error', tone: 'alert', icon: 'x-circle', active: false }
     default:
-      return { label: state, tone: 'draft', icon: 'dot-fill', active: false }
+      return { label: state, tone: 'idle', icon: 'dot-fill', active: false }
   }
 }
 
@@ -327,23 +328,23 @@ export function interactionPhase(input: InteractionPhaseInput): InteractionPhase
 export function describeInteractionOutcome(kind: string, outcome: string | undefined): InteractionOutcomeMeta {
   switch (outcome) {
     case 'accepted':
-      if (kind === 'sign-in') return { label: 'Conectado', tone: 'open', icon: 'check-circle' }
+      if (kind === 'sign-in') return { label: 'Conectado', tone: 'ok', icon: 'check-circle' }
 
-      if (kind === 'question') return { label: 'Respondida', tone: 'open', icon: 'check-circle' }
+      if (kind === 'question') return { label: 'Respondida', tone: 'ok', icon: 'check-circle' }
 
-      return { label: 'Aprobado', tone: 'open', icon: 'check-circle' }
+      return { label: 'Aprobado', tone: 'ok', icon: 'check-circle' }
     case 'declined':
-      return { label: 'Rechazado', tone: 'closed', icon: 'x-circle' }
+      return { label: 'Rechazado', tone: 'alert', icon: 'x-circle' }
     case 'failed':
     case 'invalid':
-      return { label: 'Falló', tone: 'closed', icon: 'x-circle' }
+      return { label: 'Falló', tone: 'alert', icon: 'x-circle' }
     case 'expired':
-      return { label: 'Caducada', tone: 'draft', icon: 'clock' }
+      return { label: 'Caducada', tone: 'idle', icon: 'clock' }
     case 'withdrawn':
     case 'interrupted':
     case 'abandoned':
-      return { label: 'Cancelada', tone: 'draft', icon: 'skip' }
+      return { label: 'Cancelada', tone: 'idle', icon: 'skip' }
     default:
-      return { label: 'Resuelta', tone: 'draft', icon: 'dot-fill' }
+      return { label: 'Resuelta', tone: 'idle', icon: 'dot-fill' }
   }
 }

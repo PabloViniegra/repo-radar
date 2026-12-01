@@ -1,27 +1,39 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { labelStyle } from '@/domain/color'
-import { useSettingsStore } from '@/stores/settings'
+import { labelSwatch } from '@/domain/color'
 
 const props = defineProps<{ name: string; color: string }>()
-const settings = useSettingsStore()
-const style = computed(() => labelStyle(props.color, settings.resolvedTheme))
+
+const swatch = computed(() => labelSwatch(props.color))
 </script>
 
 <template>
-  <span class="truncate" :class="$style.label" :style="style" :title="name">{{ name }}</span>
+  <span :class="$style.label" :title="name">
+    <span :class="$style.swatch" :style="swatch ? { background: swatch } : undefined" aria-hidden="true" />
+    <span class="truncate">{{ name }}</span>
+  </span>
 </template>
 
 <style module>
 .label {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   max-width: 140px;
   height: 20px;
   padding: 0 var(--space-2);
-  border: 1px solid;
   border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   font-size: var(--type-caption-size);
-  line-height: var(--type-body-sm-line);
-  font-weight: var(--type-body-medium-weight);
+  line-height: var(--type-caption-line);
+  font-weight: var(--type-caption-weight);
+}
+.swatch {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-state-idle);
 }
 </style>

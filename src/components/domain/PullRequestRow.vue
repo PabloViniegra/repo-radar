@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import LabelChip from '@/components/domain/LabelChip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -49,9 +49,9 @@ const updated = computed(() => {
 
       <div :class="$style.signals">
         <StatusBadge v-if="ci" :meta="ci" compact />
-        <StatusBadge v-if="review && review.state !== 'pending'" :meta="review" />
+        <StatusBadge v-if="review && pr.reviewDecision !== 'REVIEW_REQUIRED'" :meta="review" />
         <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
-          <OctIcon name="comment" :size="14" />{{ pr.comments }}
+          <AppIcon name="comment" :size="14" />{{ pr.comments }}
         </span>
       </div>
 
@@ -64,7 +64,7 @@ const updated = computed(() => {
       title="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'pr', pr })"
     >
-      <OctIcon name="sparkle-fill" :size="14" />
+      <AppIcon name="sparkle-fill" :size="14" />
     </button>
   </div>
 </template>
@@ -74,10 +74,10 @@ const updated = computed(() => {
   min-height: 56px;
 }
 .pr-row:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .pr-row:has(.link:focus-visible) {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .link {
   display: flex;
@@ -91,7 +91,7 @@ const updated = computed(() => {
 }
 .link:focus-visible {
   outline-offset: -2px;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
 }
 .main {
   display: flex;
@@ -140,7 +140,7 @@ const updated = computed(() => {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
   opacity: 0;
@@ -152,7 +152,7 @@ const updated = computed(() => {
   opacity: 1;
 }
 .ask:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 </style>

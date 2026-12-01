@@ -2,7 +2,7 @@
 import { ref, useTemplateRef } from 'vue'
 import { pulse, useAnimation } from '@/animations'
 import AppButton from '@/components/ui/AppButton.vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { OAUTH_SCOPES, useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { openExternal } from '@/platform/tauri'
@@ -39,7 +39,7 @@ async function submitToken() {
 
 <template>
   <div :class="$style.auth">
-    <div class="card" :class="$style.panel">
+    <div class="panel" :class="$style.panel">
       <div :class="$style.head">
         <span :class="$style.mark" aria-hidden="true" />
         <h1 class="t-headline-md">Conectar con GitHub</h1>
@@ -49,14 +49,14 @@ async function submitToken() {
       </div>
 
       <p v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
-        <OctIcon name="alert" :size="14" /> {{ auth.error }}
+        <AppIcon name="alert" :size="14" /> {{ auth.error }}
       </p>
       <template v-if="mode === 'device'">
         <div v-if="auth.device" :class="$style.device">
           <p class="t-body-sm muted">Introduce este código en github.com</p>
           <button class="t-mono selectable" :class="$style.code" :title="copied ? 'Copiado' : 'Copiar código'" @click="copyCode">
             {{ auth.device.user_code }}
-            <OctIcon :name="copied ? 'check' : 'copy'" :size="16" />
+            <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
           </button>
           <div :class="$style['row-actions']">
             <AppButton variant="secondary" icon="link-external" @click="openExternal(auth.device.verification_uri)">
@@ -135,10 +135,9 @@ async function submitToken() {
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--color-state-closed) 40%, transparent);
-  border-radius: var(--radius-md);
-  background: var(--color-state-closed-container);
-  color: var(--color-state-closed);
+  border-radius: var(--radius-lg);
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
 }
 .error > :first-child {
   flex-shrink: 0;
@@ -152,15 +151,11 @@ async function submitToken() {
 .input {
   height: 36px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   user-select: text;
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
-}
-.input:hover,
-.input:focus {
-  border-color: var(--color-border-strong);
 }
 .token {
   display: flex;
@@ -178,15 +173,15 @@ async function submitToken() {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   font-size: var(--type-display-size);
   line-height: var(--type-display-line);
   letter-spacing: 0.08em;
 }
 .code:hover {
-  border-color: var(--color-border-strong);
+  color: var(--color-primary);
 }
 .row-actions,
 .links {
@@ -206,7 +201,7 @@ async function submitToken() {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--color-state-pending);
+  background: var(--color-state-caution);
 }
 .switch {
   align-self: flex-start;

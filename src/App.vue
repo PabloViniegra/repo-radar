@@ -7,7 +7,7 @@ import AgentDrawer from '@/components/domain/AgentDrawer.vue'
 import CommandPalette from '@/components/domain/CommandPalette.vue'
 import ShortcutHelp from '@/components/domain/ShortcutHelp.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import AuthView from '@/views/AuthView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { provideDashboard } from '@/queries/useDashboard'
@@ -33,7 +33,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
 
     <SessionScope v-else>
       <div v-if="offline" class="t-body-sm" :class="$style.offline" role="status">
-        <OctIcon name="cloud-offline" :size="14" />
+        <AppIcon name="cloud-offline" :size="14" />
         {{ dashboard.lastSyncedAt ? `Sin conexión. Mostrando datos de las ${clockTime(dashboard.lastSyncedAt)}` : 'Sin conexión.' }}
       </div>
       <div :class="[$style.body, $style.shell]">
@@ -96,8 +96,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
   gap: var(--space-2);
   height: 32px;
   flex-shrink: 0;
-  background: var(--color-state-pending-container);
-  color: var(--color-state-pending);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--color-state-caution-container);
+  color: var(--color-state-caution);
 }
 </style>

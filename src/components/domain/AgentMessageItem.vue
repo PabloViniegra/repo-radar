@@ -30,7 +30,7 @@ function partKey(part: EveMessagePart, idx: number): string {
 <template>
   <article :class="[$style.item, message.role === 'user' ? $style['item--user'] : $style['item--assistant']]">
     <header :class="$style.meta">
-      <span class="t-label-caps subtle">{{ message.role === 'user' ? 'Tú' : 'Eve' }}</span>
+      <span class="t-caption subtle">{{ message.role === 'user' ? 'Tú' : 'Eve' }}</span>
       <span v-if="message.metadata?.status === 'submitted'" class="t-caption subtle">enviando…</span>
       <span v-else-if="message.metadata?.status === 'streaming'" class="t-caption" :class="$style.live">en directo</span>
       <span v-else-if="message.metadata?.status === 'failed'" class="t-caption" :class="$style.err">error</span>
@@ -75,10 +75,9 @@ function partKey(part: EveMessagePart, idx: number): string {
   gap: var(--space-1);
   padding: var(--space-3);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
 }
 .item--user {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
   margin-left: var(--space-5);
 }
 .item--assistant {
@@ -100,9 +99,9 @@ function partKey(part: EveMessagePart, idx: number): string {
   word-break: break-word;
 }
 .live {
-  color: var(--color-state-info);
+  color: var(--color-text-muted);
 }
 .err {
-  color: var(--color-state-closed);
+  color: var(--color-state-alert);
 }
 </style>

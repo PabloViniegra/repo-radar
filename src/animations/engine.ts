@@ -96,7 +96,7 @@ export function flash(el: Element): gsap.core.Tween {
 
   return gsap.fromTo(
     el,
-    { backgroundColor: cssVar('--color-surface-muted', el) },
+    { backgroundColor: cssVar('--color-surface-raised', el) },
     { backgroundColor: 'transparent', duration: duration('flash'), ease: ease('flash-ease'), clearProps: 'backgroundColor,transition' },
   )
 }
@@ -129,6 +129,18 @@ export function slideTo(target: gsap.TweenTarget, x: number, instant = false): g
   const seconds = instant || prefersReducedMotion() ? 0 : duration('fast')
 
   return gsap.to(target, { x, duration: seconds, ease: ease('ease-out'), overwrite: true })
+}
+
+export function slideThumb(target: gsap.TweenTarget, x: number, width: number, instant = false): gsap.core.Tween {
+  const seconds = instant || prefersReducedMotion() ? 0 : duration('base')
+
+  return gsap.to(target, { x, width, duration: seconds, ease: ease('ease-out'), overwrite: true })
+}
+
+export function arcTo(target: gsap.TweenTarget, offset: number, instant = false): gsap.core.Tween {
+  const seconds = instant || prefersReducedMotion() ? 0 : duration('base')
+
+  return gsap.to(target, { strokeDashoffset: offset, duration: seconds, ease: ease('ease-out'), overwrite: true })
 }
 
 export function fadeOut(target: gsap.TweenTarget): gsap.core.Tween {

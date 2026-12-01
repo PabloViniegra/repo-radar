@@ -26,24 +26,26 @@ useAnimation(dot, (el, reduced) => {
 .dot {
   display: inline-block;
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: var(--radius-full);
-  background: var(--color-state-draft);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sunken);
 }
-.dot--open {
-  background: var(--color-state-open);
+.dot--ok {
+  background: var(--color-state-ok);
+  box-shadow: none;
 }
-.dot--merged {
-  background: var(--color-state-merged);
+.dot--done {
+  background: var(--color-state-done);
+  box-shadow: none;
 }
-.dot--closed {
-  background: var(--color-state-closed);
+.dot--alert {
+  background: var(--color-state-alert);
+  box-shadow: 0 0 0 3px var(--color-state-alert-container);
 }
-.dot--pending {
-  background: var(--color-state-pending);
-}
-.dot--info {
-  background: var(--color-state-info);
+.dot--caution {
+  background: var(--color-state-caution);
+  box-shadow: none;
 }
 </style>

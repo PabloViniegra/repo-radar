@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { IconName } from '@/domain/icons'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import KbdKey from '@/components/ui/KbdKey.vue'
@@ -10,7 +11,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import AttentionList from '@/components/domain/AttentionList.vue'
-import AttentionCounts, { type AttentionCount } from '@/components/domain/AttentionCounts.vue'
+import DialRow from '@/components/domain/DialRow.vue'
 import RepoNameFilter from '@/components/domain/RepoNameFilter.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
 import { useDashboard } from '@/queries/useDashboard'
@@ -18,6 +19,7 @@ import { useOverviewStore } from '@/stores/overview'
 import { useSettingsStore } from '@/stores/settings'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { attentionCounterState } from '@/domain/attention'
+import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
 
 const REPO_LIMIT = 12
@@ -32,6 +34,7 @@ const showAll = ref(false)
 
 const scopes: { id: RepoScope; label: string }[] = [
   { id: 'all', label: 'Todos' },
+  { id: 'pinned', label: 'Fijados' },
   { id: 'mine', label: 'Mi cuenta' },
   { id: 'failing', label: 'Con fallos' },
 ]
@@ -43,7 +46,7 @@ const sorts: { value: RepoSort; label: string }[] = [
 ]
 
 const repos = computed(() =>
-  dashboard.sortRepos(filterRepos(dashboard.visibleRepos, { scope: scope.value, text: filter.value, owner: dashboard.viewer?.login }), sort.value),
+  dashboard.sortRepos(filterRepos(dashboard.visibleRepos, { scope: scope.value, text: filter.value, owner: dashboard.viewer?.login, pinned: settings.pinned }), sort.value),
 )
 
 const shownRepos = computed(() => (showAll.value || filter.value ? repos.value : repos.value.slice(0, REPO_LIMIT)))
@@ -55,20 +58,15 @@ const scopeAnnouncement = ref('')
 
 const attentionState = computed(() => attentionCounterState(dashboard.attention))
 
-const counts = computed<AttentionCount[]>(() => {
-  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
-  const ci = dashboard.failingRepos.length
-  const reviews = dashboard.reviewRequested.length
-  const prs = dashboard.openPrCount
-  const issues = dashboard.assignedIssues.length
-
-  return [
-    { id: 'ci', value: ci, label: plural(ci, 'repo con CI fallando', 'repos con CI fallando'), state: 'closed' },
-    { id: 'reviews', value: reviews, label: plural(reviews, 'revisión pendiente', 'revisiones pendientes'), to: '/pulls?tab=review', state: 'pending' },
-    { id: 'prs', value: prs, label: plural(prs, 'PR tuyo o asignado', 'PRs tuyos o asignados'), to: '/pulls' },
-    { id: 'issues', value: issues, label: plural(issues, 'issue asignado', 'issues asignados'), to: '/issues?tab=assigned' },
-  ]
-})
+const dials = computed(() =>
+  buildDials({
+    repoCount: dashboard.visibleRepos.length,
+    failingRepos: dashboard.failingRepos,
+    reviewRequested: dashboard.reviewRequested,
+    openPrCount: dashboard.openPrCount,
+    assignedIssues: dashboard.assignedIssues,
+  }),
+)
 
 const announcement = computed(() => {
   if (!dashboard.loaded) return ''
@@ -79,10 +77,12 @@ const announcement = computed(() => {
   return n ? `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención` : 'Todo en orden'
 })
 
-const empty = computed(() => {
+const empty = computed<{ icon: IconName; positive: boolean; title: string; hint?: string }>(() => {
   if (filter.value) return { icon: 'filter', positive: false, title: `Nada coincide con «${filter.value}»` }
 
   if (scope.value === 'failing') return { icon: 'check-circle', positive: true, title: 'Sin repositorios con fallos' }
+
+  if (scope.value === 'pinned') return { icon: 'pin', positive: false, title: 'Sin repositorios fijados', hint: 'Fija un repositorio desde su fila para tenerlo siempre a mano.' }
 
   if (scope.value === 'mine') return { icon: 'repo', positive: false, title: 'Sin repositorios en tu cuenta' }
 
@@ -116,6 +116,8 @@ watch(scope, (next) => {
 
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline' && !failedFirstLoad" :error="dashboard.error" @retry="dashboard.sync()" />
 
+    <DialRow v-if="dashboard.loaded" :class="$style.dials" :dials="dials" @show-failing="showFailingRepos" />
+
     <section class="section">
       <div class="section-header">
         <h2 class="t-headline-md" :class="$style.heading">
@@ -130,7 +132,6 @@ watch(scope, (next) => {
       </EmptyState>
       <SkeletonRows v-else-if="!dashboard.loaded" :rows="3" />
       <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
-      <AttentionCounts v-if="dashboard.loaded" :class="$style.counts" :counts="counts" @show-failing="showFailingRepos" />
     </section>
 
     <section v-if="!failedFirstLoad" class="section">
@@ -153,7 +154,7 @@ watch(scope, (next) => {
       <EmptyState v-else-if="!repos.length" :icon="empty.icon" :positive="empty.positive" :title="empty.title" :hint="empty.hint">
         <AppButton v-if="filter" size="sm" variant="ghost" @click="filter = ''">Limpiar filtro</AppButton>
       </EmptyState>
-      <div v-else class="card list" :data-defer-rows="shownRepos.length > 50 || undefined">
+      <div v-else class="panel list" :data-defer-rows="shownRepos.length > 50 || undefined">
         <RepoRow v-for="repo in shownRepos" :key="repo.id" :repo="repo" />
         <button v-if="hiddenRepos || showAll" type="button" class="t-body-sm" :class="$style.more" :aria-expanded="showAll" @click="showAll = !showAll">
           {{ showAll ? 'Ver menos' : `Ver ${hiddenRepos} más` }}
@@ -177,8 +178,8 @@ watch(scope, (next) => {
   align-items: center;
   gap: var(--space-1);
 }
-.counts {
-  margin-top: var(--space-3);
+.dials {
+  margin-bottom: var(--space-8);
 }
 .sr-only {
   position: absolute;
@@ -212,6 +213,6 @@ watch(scope, (next) => {
 }
 .more:hover {
   color: var(--color-text);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 </style>

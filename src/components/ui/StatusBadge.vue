@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import OctIcon from './OctIcon.vue'
+import AppIcon from './AppIcon.vue'
 import type { StateMeta } from '@/domain/state'
 
 withDefaults(defineProps<{ meta: StateMeta; compact?: boolean; text?: string }>(), { compact: false })
 </script>
 
 <template>
-  <span
+  <AppIcon
     v-if="compact"
-    :class="[$style['badge-icon'], $style[`s-${meta.state}`]]"
+    :class="[$style.compact, $style[`s-${meta.state}`]]"
+    :name="meta.icon"
+    :size="16"
+    :label="text ?? meta.label"
     :title="text ?? meta.label"
-  >
-    <OctIcon :name="meta.icon" :size="16" :label="text ?? meta.label" />
-  </span>
+  />
   <span v-else :class="[$style.badge, $style[`s-${meta.state}`]]">
-    <OctIcon :name="meta.icon" :size="14" />
+    <AppIcon :name="meta.icon" :size="14" />
     <span>{{ text ?? meta.label }}</span>
   </span>
 </template>
@@ -25,9 +26,8 @@ withDefaults(defineProps<{ meta: StateMeta; compact?: boolean; text?: string }>(
   align-items: center;
   gap: var(--space-1);
   height: 22px;
-  padding: 0 var(--space-2);
+  padding: 0 10px;
   border-radius: var(--radius-full);
-  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
   background: var(--c-bg);
   color: var(--c);
   font-size: var(--type-caption-size);
@@ -35,32 +35,28 @@ withDefaults(defineProps<{ meta: StateMeta; compact?: boolean; text?: string }>(
   font-weight: var(--type-body-medium-weight);
   white-space: nowrap;
 }
-.badge-icon {
-  display: inline-flex;
+.compact {
+  flex-shrink: 0;
   color: var(--c);
 }
-.s-open {
-  --c: var(--color-state-open);
-  --c-bg: var(--color-state-open-container);
+.s-ok {
+  --c: var(--color-state-ok);
+  --c-bg: var(--color-state-ok-container);
 }
-.s-merged {
-  --c: var(--color-state-merged);
-  --c-bg: var(--color-state-merged-container);
+.s-done {
+  --c: var(--color-state-done);
+  --c-bg: var(--color-state-done-container);
 }
-.s-closed {
-  --c: var(--color-state-closed);
-  --c-bg: var(--color-state-closed-container);
+.s-alert {
+  --c: var(--color-state-alert);
+  --c-bg: var(--color-state-alert-container);
 }
-.s-pending {
-  --c: var(--color-state-pending);
-  --c-bg: var(--color-state-pending-container);
+.s-caution {
+  --c: var(--color-state-caution);
+  --c-bg: var(--color-state-caution-container);
 }
-.s-draft {
-  --c: var(--color-state-draft);
-  --c-bg: var(--color-state-draft-container);
-}
-.s-info {
-  --c: var(--color-state-info);
-  --c-bg: var(--color-state-info-container);
+.s-idle {
+  --c: var(--color-state-idle);
+  --c-bg: var(--color-state-idle-container);
 }
 </style>

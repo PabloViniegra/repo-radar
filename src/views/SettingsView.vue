@@ -41,7 +41,7 @@ async function signOut() {
   <div class="page" :class="$style.settings">
     <header class="page-header"><h1 class="t-headline-lg">Ajustes</h1></header>
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Cuenta</h2>
       <div :class="$style.setting">
         <div v-if="dashboard.viewer" :class="$style.account">
@@ -66,7 +66,7 @@ async function signOut() {
 
     <EveSettingsSection />
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Apariencia</h2>
       <div :class="$style.setting">
         <span>Tema</span>
@@ -74,7 +74,7 @@ async function signOut() {
       </div>
     </section>
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Sincronización</h2>
       <label :class="$style.setting">
         <span>Actualizar cada</span>
@@ -97,7 +97,7 @@ async function signOut() {
       </label>
     </section>
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Notificaciones</h2>
       <label :class="$style.setting">
         <span>
@@ -108,16 +108,16 @@ async function signOut() {
       </label>
     </section>
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Repositorios fijados</h2>
-      <p v-if="!settings.pinned.length" class="t-body-sm muted">Fija repositorios desde la lista de Resumen para tenerlos en la barra lateral.</p>
+      <p v-if="!settings.pinned.length" class="t-body-sm muted">Fija repositorios desde la lista de Resumen para verlos en el filtro Fijados.</p>
       <div v-for="name in settings.pinned" :key="name" :class="$style.setting">
         <RepoName :full="name" />
         <AppButton size="sm" variant="ghost" icon="x" label="Desfijar" icon-only @click="settings.togglePin(name)" />
       </div>
     </section>
 
-    <section class="card" :class="$style.group">
+    <section class="panel" :class="$style.group">
       <h2 class="t-title">Atajos de teclado</h2>
       <label :class="$style.setting">
         <span>
@@ -127,7 +127,7 @@ async function signOut() {
         <ToggleSwitch v-model="settings.characterShortcuts" />
       </label>
       <div v-for="g in shortcuts" :key="g.title" :class="$style['shortcut-group']">
-        <h3 class="t-label-caps subtle">{{ g.title }}</h3>
+        <h3 class="t-caption subtle">{{ g.title }}</h3>
         <div v-for="s in g.shortcuts" :key="s.label" :class="[$style.setting, $style.shortcut]">
           <span class="muted">{{ s.label }}</span>
           <span :class="$style.keys"><KbdKey v-for="k in s.keys" :key="k">{{ k }}</KbdKey></span>

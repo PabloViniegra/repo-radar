@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { fadeOut, popoverIn, transitionHooks } from '@/animations'
 import { computePopoverPosition, findTypeaheadIndex, resolveListboxKey } from '@/domain/listbox'
-import OctIcon from './OctIcon.vue'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{ options: { value: T; label: string }[]; label?: string; disabled?: boolean }>()
 const model = defineModel<T>({ required: true })
@@ -152,11 +152,11 @@ onBeforeUnmount(() => {
   <button
     ref="triggerEl" type="button" role="combobox" aria-haspopup="listbox"
     :aria-expanded="open" :aria-controls="`${uid}-listbox`" :aria-activedescendant="activeOptionId"
-    :aria-label="label" :disabled="disabled" :class="[$style.trigger, { [$style.open]: open }]"
+    :aria-label="label" :disabled="disabled" :class="$style.trigger"
     @click="open ? closeMenu() : openMenu()" @keydown="onKeydown"
   >
     <span class="truncate">{{ selectedLabel }}</span>
-    <OctIcon name="chevron-down" :size="14" :class="$style.chevron" />
+    <AppIcon name="chevron-down" :size="14" :class="$style.chevron" />
   </button>
 
   <Teleport to="body">
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
           @mousedown.prevent @mousemove="activeIndex = index" @click="selectIndex(index)"
         >
           <span class="truncate">{{ option.label }}</span>
-          <OctIcon v-if="option.value === model" name="check" :size="14" :class="$style.check" />
+          <AppIcon v-if="option.value === model" name="check" :size="14" :class="$style.check" />
         </div>
       </div>
     </Transition>
@@ -182,22 +182,16 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  height: 32px;
+  height: 34px;
   padding: 0 var(--space-2) 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   color: var(--color-text);
   font-size: var(--type-body-sm-size);
   line-height: var(--type-body-sm-line);
   white-space: nowrap;
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
-}
-.trigger:hover:not(:disabled),
-.trigger.open,
-.trigger:focus-visible {
-  border-color: var(--color-border-strong);
-  border-radius: var(--radius-md);
 }
 .trigger:disabled {
   opacity: 0.45;
@@ -211,9 +205,8 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
   color: var(--color-text);
   box-shadow: var(--shadow-popover);
 }
@@ -223,8 +216,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--space-3);
   height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
   color: var(--color-text-muted);
   font-size: var(--type-body-sm-size);
   line-height: var(--type-body-sm-line);
@@ -232,15 +225,12 @@ onBeforeUnmount(() => {
   transition: background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
 }
 .option.active {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 .option.selected {
   color: var(--color-text);
   font-weight: var(--type-body-medium-weight);
-}
-.option.selected.active {
-  background: var(--color-surface-muted);
 }
 .check {
   color: var(--color-text);

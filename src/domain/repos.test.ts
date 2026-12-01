@@ -32,22 +32,26 @@ const names = (list: Repo[]) => list.map((r) => r.nameWithOwner)
 
 describe('filterRepos', () => {
   it('keeps only failing CI in the failing scope', () => {
-    expect(names(filterRepos(repos, { scope: 'failing', text: '', owner: 'me' }))).toEqual(['me/radar', 'org/api'])
+    expect(names(filterRepos(repos, { scope: 'failing', text: '', owner: 'me', pinned: [] }))).toEqual(['me/radar', 'org/api'])
+  })
+
+  it('keeps only pinned repos in the pinned scope', () => {
+    expect(names(filterRepos(repos, { scope: 'pinned', text: '', owner: 'me', pinned: ['org/api'] }))).toEqual(['org/api'])
   })
 
   it('keeps only repos owned by the viewer in the mine scope', () => {
-    expect(names(filterRepos(repos, { scope: 'mine', text: '', owner: 'me' }))).toEqual(['me/radar', 'me/notes'])
+    expect(names(filterRepos(repos, { scope: 'mine', text: '', owner: 'me', pinned: [] }))).toEqual(['me/radar', 'me/notes'])
   })
 
   it('matches the text against the visible owner/name only, case-insensitively', () => {
-    expect(names(filterRepos(repos, { scope: 'all', text: ' RADAR ', owner: 'me' }))).toEqual(['me/radar'])
-    expect(filterRepos(repos, { scope: 'all', text: 'dashboard', owner: 'me' })).toEqual([])
-    expect(names(filterRepos(repos, { scope: 'failing', text: 'api', owner: 'me' }))).toEqual(['org/api'])
+    expect(names(filterRepos(repos, { scope: 'all', text: ' RADAR ', owner: 'me', pinned: [] }))).toEqual(['me/radar'])
+    expect(filterRepos(repos, { scope: 'all', text: 'dashboard', owner: 'me', pinned: [] })).toEqual([])
+    expect(names(filterRepos(repos, { scope: 'failing', text: 'api', owner: 'me', pinned: [] }))).toEqual(['org/api'])
   })
 })
 
 describe('nextScope', () => {
   it('cycles through every scope and wraps around', () => {
-    expect([nextScope('all'), nextScope('mine'), nextScope('failing')]).toEqual(['mine', 'failing', 'all'])
+    expect([nextScope('all'), nextScope('pinned'), nextScope('mine'), nextScope('failing')]).toEqual(['pinned', 'mine', 'failing', 'all'])
   })
 })

@@ -7,10 +7,9 @@
   display: inline-flex;
   align-items: center;
   height: 18px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--color-border);
+  padding: 0 5px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--type-mono-sm-size);

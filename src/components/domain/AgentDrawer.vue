@@ -81,8 +81,7 @@ onBeforeUnmount(() => {
   min-width: 320px;
   flex-shrink: 0;
   height: 100%;
-  border-left: 1px solid var(--color-border);
-  background: var(--color-background);
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
@@ -28,15 +28,15 @@ function label(item: AttentionItem): string {
 </script>
 
 <template>
-  <div class="card">
+  <div class="panel">
     <div v-if="!visible.length && staleSince" :class="$style.clear">
-      <OctIcon name="check-circle" :size="16" class="subtle" />
+      <AppIcon name="check-circle" :size="16" class="subtle" />
       <span class="t-title">Nada pendiente a las {{ clockTime(staleSince) }}</span>
       <span class="t-body-sm muted">La última sincronización falló; puede haber cambios sin ver.</span>
     </div>
     <div v-else-if="!visible.length" :class="$style.clear">
       <span :class="$style.ok">
-        <OctIcon name="check-circle" :size="16" />
+        <AppIcon name="check-circle" :size="16" />
         <RadarPing trigger="clear" />
       </span>
       <span class="t-title">Todo en orden</span>
@@ -45,7 +45,7 @@ function label(item: AttentionItem): string {
     <div v-else class="list">
       <div v-for="item in visible" :key="item.id" class="row" :class="$style['att-row']">
         <a :href="item.url" data-row :class="$style.link" :aria-label="label(item)" @click.prevent="openExternal(item.url)">
-          <OctIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
+          <AppIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
           <RepoName :class="$style.repo" :full="item.repo" strong />
           <span :class="[$style.title, hasSubject(item) && 't-body-sm muted']">{{ item.title }}</span>
           <span v-if="hasSubject(item)" class="truncate t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
@@ -57,7 +57,7 @@ function label(item: AttentionItem): string {
           title="Preguntar a Eve"
           @click="agent.askAbout({ kind: 'attention', item })"
         >
-          <OctIcon name="sparkle-fill" :size="14" />
+          <AppIcon name="sparkle-fill" :size="14" />
         </button>
       </div>
       <button v-if="hidden" type="button" class="t-body-sm" :class="$style.more" :aria-expanded="expanded" @click="expanded = !expanded">
@@ -77,13 +77,13 @@ function label(item: AttentionItem): string {
 .ok {
   position: relative;
   display: inline-flex;
-  color: var(--color-state-open);
+  color: var(--color-state-ok);
 }
 .att-row:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .att-row:has(.link:focus-visible) {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .link {
   display: flex;
@@ -97,7 +97,7 @@ function label(item: AttentionItem): string {
 }
 .link:focus-visible {
   outline-offset: -2px;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
 }
 .repo {
   flex: 0 1 220px;
@@ -132,19 +132,19 @@ function label(item: AttentionItem): string {
 }
 .more:hover {
   color: var(--color-text);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
-.c-closed {
-  color: var(--color-state-closed);
+.c-alert {
+  color: var(--color-state-alert);
 }
-.c-pending {
-  color: var(--color-state-pending);
+.c-caution {
+  color: var(--color-state-caution);
 }
-.c-draft {
-  color: var(--color-state-draft);
+.c-idle {
+  color: var(--color-state-idle);
 }
-.c-open {
-  color: var(--color-state-open);
+.c-ok {
+  color: var(--color-state-ok);
 }
 .ask {
   display: inline-flex;
@@ -153,7 +153,7 @@ function label(item: AttentionItem): string {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
   opacity: 0;
@@ -165,7 +165,7 @@ function label(item: AttentionItem): string {
   opacity: 1;
 }
 .ask:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 @container content (max-width: 640px) {

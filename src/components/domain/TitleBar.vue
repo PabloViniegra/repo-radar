@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
-import RadarPing from '@/components/ui/RadarPing.vue'
-import SyncIndicator from './SyncIndicator.vue'
 import appIcon from '@/assets/app-icon.png'
 import { appWindow, isMac } from '@/platform/tauri'
 import { usePalette } from '@/composables/usePalette'
@@ -13,12 +11,14 @@ import { useAgentStore } from '@/stores/agent'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStatus } from '@/composables/useSyncStatus'
 
 const auth = useAuthStore()
 const agent = useAgentStore()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const palette = usePalette()
+const { failed: syncFailed, text: syncText, tooltip: syncTooltip } = useSyncStatus()
 
 const signedIn = computed(() => auth.status === 'signed-in')
 const themeIcon = computed(() => (settings.resolvedTheme === 'dark' ? 'moon' : 'sun'))
@@ -31,22 +31,19 @@ function cycleTheme() {
 <template>
   <header :class="[$style.titlebar, { [$style['titlebar--mac']]: isMac }]" data-tauri-drag-region>
     <div :class="$style.brand" data-tauri-drag-region>
-      <span :class="[$style['brand-mark'], { [$style['brand-mark--error']]: dashboard.error }]" aria-hidden="true">
-        <img :src="appIcon" alt="" :class="$style['brand-icon']" />
-        <RadarPing :trigger="dashboard.error ? null : dashboard.lastSyncedAt" />
-      </span>
+      <img :src="appIcon" alt="" aria-hidden="true" :class="$style['brand-icon']" />
       <span class="t-title" data-tauri-drag-region>Repo Radar</span>
     </div>
 
     <button v-if="signedIn" :class="$style.search" @click="palette.show()">
-      <OctIcon name="search" />
+      <AppIcon name="search" />
       <span class="truncate" :class="$style['search-label']">Buscar repositorios, pull requests, issues…</span>
       <KbdKey>{{ isMac ? '⌘' : 'Ctrl' }} K</KbdKey>
     </button>
     <div v-else class="search-spacer" data-tauri-drag-region />
 
     <div :class="$style.actions">
-      <SyncIndicator v-if="signedIn" />
+      <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" :title="syncTooltip">{{ syncText }}</span>
       <button
         v-if="signedIn"
         :class="[$style['icon-btn'], $style['agent-btn'], { [$style['icon-btn--active']]: agent.open }]"
@@ -55,11 +52,11 @@ function cycleTheme() {
         :title="`Agente Eve (${isMac ? '⌘J' : 'Ctrl+J'})`"
         @click="agent.toggle()"
       >
-        <OctIcon name="sparkle-fill" />
-        <StatusDot v-if="agent.busy" state="pending" pulse :class="$style['agent-dot']" />
+        <AppIcon name="sparkle-fill" />
+        <StatusDot v-if="agent.busy" state="caution" pulse :class="$style['agent-dot']" />
       </button>
       <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" :title="'Cambiar tema'" @click="cycleTheme">
-        <OctIcon :name="themeIcon" />
+        <AppIcon :name="themeIcon" />
       </button>
       <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
 
@@ -86,7 +83,6 @@ function cycleTheme() {
   gap: var(--space-4);
   height: var(--size-titlebar);
   padding-left: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
   background: var(--color-background);
   color: var(--color-text-muted);
 }
@@ -101,38 +97,34 @@ function cycleTheme() {
   gap: var(--space-2);
   color: var(--color-text);
 }
-.brand-mark {
-  position: relative;
-  display: flex;
+.brand-icon {
   width: 20px;
   height: 20px;
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
 }
-.brand-mark--error {
-  color: var(--color-state-closed);
-  box-shadow: 0 0 0 1.5px var(--color-state-closed);
+.synced {
+  color: var(--color-text-subtle);
+  white-space: nowrap;
 }
-.brand-icon {
-  width: 100%;
-  height: 100%;
+.synced--error {
+  color: var(--color-state-alert);
 }
 .search {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 30px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   color: var(--color-text-subtle);
   font-size: var(--type-body-sm-size);
   text-align: left;
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
+  transition: color var(--motion-fast) var(--motion-ease-out);
 }
 .search:hover {
-  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
 }
 .search-label {
   flex: 1;
@@ -151,16 +143,16 @@ function cycleTheme() {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
 }
 .icon-btn:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
   color: var(--color-text);
 }
 .icon-btn--active {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
   color: var(--color-text);
 }
 .agent-btn {
@@ -173,25 +165,26 @@ function cycleTheme() {
 }
 .window-controls {
   display: flex;
-  height: 100%;
-  margin-left: var(--space-2);
+  gap: var(--space-1);
+  margin: 0 var(--space-3) 0 var(--space-2);
 }
 .wc {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 100%;
+  width: 28px;
+  height: 28px;
   border: 0;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-muted);
 }
 .wc:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
   color: var(--color-text);
 }
 .wc--close:hover {
-  background: var(--color-state-closed);
-  color: var(--color-on-danger);
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
 }
 </style>

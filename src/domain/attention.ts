@@ -1,3 +1,4 @@
+import type { IconName } from './icons'
 import { isFailing, type UiState } from './state'
 import { daysSince } from './time'
 import type { PullRequest, Repo } from './types'
@@ -5,7 +6,7 @@ import type { PullRequest, Repo } from './types'
 export interface AttentionItem {
   id: string
   state: UiState
-  icon: string
+  icon: IconName
   repo: string
   title: string
   detail: string
@@ -30,17 +31,17 @@ function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
   const base = { repo: pr.repo, detail: prDetail(pr), at: pr.updatedAt }
 
   if (isFailing(pr.ci)) {
-    return { ...base, id: `prci:${pr.id}`, state: 'closed', icon: 'x-circle-fill', title: 'Fallan comprobaciones en tu PR', url: `${pr.url}/checks`, severity: 1.5 }
+    return { ...base, id: `prci:${pr.id}`, state: 'alert', icon: 'x-circle-fill', title: 'Fallan comprobaciones en tu PR', url: `${pr.url}/checks`, severity: 1.5 }
   }
 
   if (pr.reviewDecision === 'CHANGES_REQUESTED') {
-    return { ...base, id: `cr:${pr.id}`, state: 'closed', icon: 'file-diff', title: 'Cambios solicitados', url: pr.url, severity: 2 }
+    return { ...base, id: `cr:${pr.id}`, state: 'caution', icon: 'file-diff', title: 'Cambios solicitados', url: pr.url, severity: 2 }
   }
 
   const idle = daysSince(pr.updatedAt, reference)
 
   if (!pr.isDraft && idle > STALE_PR_DAYS) {
-    return { ...base, id: `stale:${pr.id}`, state: 'draft', icon: 'clock', title: `Sin actividad desde hace ${Math.floor(idle)} días`, url: pr.url, severity: 3 }
+    return { ...base, id: `stale:${pr.id}`, state: 'idle', icon: 'clock', title: `Sin actividad desde hace ${Math.floor(idle)} días`, url: pr.url, severity: 3 }
   }
 
   return null
@@ -53,7 +54,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
   for (const repo of input.failingRepos) {
     items.push({
       id: `ci:${repo.id}`,
-      state: 'closed',
+      state: 'alert',
       icon: 'x-circle-fill',
       repo: repo.nameWithOwner,
       title: `CI fallando en ${repo.defaultBranch ?? 'la rama principal'}`,
@@ -68,7 +69,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
   for (const pr of input.reviewRequested) {
     items.push({
       id: `rr:${pr.id}`,
-      state: 'pending',
+      state: 'caution',
       icon: 'eye',
       repo: pr.repo,
       title: 'Revisión pendiente',
@@ -89,5 +90,5 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
 }
 
 export function attentionCounterState(items: AttentionItem[]): UiState | undefined {
-  return items.some((i) => i.state === 'closed') ? 'closed' : items[0]?.state
+  return items.some((i) => i.state === 'alert') ? 'alert' : items[0]?.state
 }

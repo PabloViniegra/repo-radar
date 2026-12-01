@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import type { IconName } from '@/domain/icons'
 import { vPress } from '@/animations'
-import OctIcon from './OctIcon.vue'
+import AppIcon from './AppIcon.vue'
 
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'signal'
     size?: 'sm' | 'md' | 'lg'
-    icon?: string
+    icon?: IconName
     /** Accessible label; required for icon-only buttons. */
     label?: string
     iconOnly?: boolean
@@ -26,7 +27,7 @@ withDefaults(
     :aria-label="label"
     :title="iconOnly ? label : undefined"
   >
-    <OctIcon v-if="icon" :name="icon" :size="size === 'lg' ? 18 : 16" />
+    <AppIcon v-if="icon" :name="icon" :size="size === 'lg' ? 18 : 16" />
     <span v-if="!iconOnly && $slots.default"><slot /></span>
   </button>
 </template>
@@ -37,13 +38,12 @@ withDefaults(
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--radius-full);
   font-weight: var(--type-body-medium-weight);
   white-space: nowrap;
   transition:
     background-color var(--motion-fast) var(--motion-ease-out),
-    border-color var(--motion-fast) var(--motion-ease-out),
     color var(--motion-fast) var(--motion-ease-out),
     opacity var(--motion-fast) var(--motion-ease-out);
 }
@@ -52,16 +52,19 @@ withDefaults(
 }
 .btn--sm {
   height: 28px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-size: var(--type-body-sm-size);
 }
 .btn--md {
   height: 32px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
 }
 .btn--lg {
   height: 40px;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-5);
+}
+.btn--ghost.btn--md {
+  padding: 0 var(--space-3);
 }
 .btn--icon {
   padding: 0;
@@ -76,41 +79,48 @@ withDefaults(
   opacity: 0.9;
 }
 .btn--secondary {
-  background: var(--color-surface);
-  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
   color: var(--color-text);
 }
 .btn--secondary:hover {
-  background: var(--color-surface-subtle);
-  border-color: var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, var(--color-text));
+}
+.btn--signal {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+}
+.btn--signal:hover {
+  opacity: 0.9;
 }
 .btn--ghost {
   background: transparent;
   color: var(--color-text-muted);
 }
 .btn--ghost:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
   color: var(--color-text);
 }
 .btn--danger {
   background: transparent;
-  color: var(--color-state-closed);
+  color: var(--color-state-alert);
 }
 .btn--danger:hover {
-  background: var(--color-state-closed-container);
+  background: var(--color-state-alert-container);
 }
-.btn--primary:active {
+.btn--primary:active,
+.btn--signal:active {
   opacity: 0.8;
 }
-.btn--secondary:active,
 .btn--ghost:active {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 /* an inverted fill at half opacity reads as muddy grey; disabled drops to a flat neutral instead */
 .btn--primary:disabled,
-.btn--secondary:disabled {
-  background: var(--color-surface-subtle);
-  border-color: var(--color-border);
+.btn--secondary:disabled,
+.btn--signal:disabled {
+  background: var(--color-surface-raised);
+  box-shadow: none;
   color: var(--color-text-subtle);
 }
 .btn--ghost:disabled,

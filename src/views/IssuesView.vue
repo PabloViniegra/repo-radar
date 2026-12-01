@@ -34,7 +34,7 @@ const list = computed(() => {
     <div v-if="dashboard.loaded || !dashboard.snapshotError" id="issues-panel" role="tabpanel" :aria-labelledby="`issues-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.loaded" />
       <EmptyState v-else-if="!list.length" icon="issue-opened" title="No hay issues abiertos" />
-      <div v-else class="card list">
+      <div v-else class="panel list">
         <IssueRow v-for="issue in list" :key="issue.id" :issue="issue" />
       </div>
     </div>

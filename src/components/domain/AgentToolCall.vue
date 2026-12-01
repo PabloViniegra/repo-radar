@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import type { EveToolPart } from 'eve/vue'
 import { spin, useAnimation } from '@/animations'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import type { InteractionAnswer } from '@/domain/eve'
 import AgentInteractionCard from './AgentInteractionCard.vue'
 import { describeToolState } from '@/domain/eve'
@@ -58,10 +58,10 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
 
 <template>
   <div :class="[$style.tool, $style[`tone-${meta.tone}`]]">
-    <details :class="$style.details" :open="meta.active || meta.tone === 'closed'">
+    <details :class="$style.details" :open="meta.active || meta.tone === 'alert'">
       <summary :class="$style.summary">
         <span ref="iconWrap" :class="[$style.icon, $style[`icon-${meta.tone}`]]">
-          <OctIcon :name="meta.icon" :size="14" />
+          <AppIcon :name="meta.icon" :size="14" />
         </span>
         <span class="t-mono truncate" :class="$style.name">{{ part.label || part.name }}</span>
         <span class="t-caption" :class="[$style.pill, $style[`pill-${meta.tone}`]]">{{ meta.label }}</span>
@@ -69,12 +69,12 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
 
       <div v-if="hasDetails" :class="$style.body">
         <div v-if="inputPreview" :class="$style.section">
-          <span class="t-label-caps subtle">Parámetros</span>
+          <span class="t-caption subtle">Parámetros</span>
           <pre class="t-mono selectable" :class="$style.pre">{{ inputPreview }}</pre>
         </div>
 
         <div v-if="outputPreview" :class="$style.section">
-          <span class="t-label-caps subtle">Resultado</span>
+          <span class="t-caption subtle">Resultado</span>
           <pre class="t-mono selectable" :class="$style.pre">{{ outputPreview }}</pre>
         </div>
 
@@ -100,16 +100,15 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
   gap: var(--space-2);
 }
 .details {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
   overflow: hidden;
 }
-.tone-pending .details {
-  border-color: color-mix(in srgb, var(--color-state-pending) 45%, var(--color-border));
+.tone-caution .details {
+  background: var(--color-state-caution-container);
 }
-.tone-closed .details {
-  border-color: color-mix(in srgb, var(--color-state-closed) 45%, var(--color-border));
+.tone-alert .details {
+  background: var(--color-state-alert-container);
 }
 .summary {
   display: flex;
@@ -124,17 +123,17 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
   align-items: center;
   justify-content: center;
 }
-.icon-pending {
-  color: var(--color-state-pending);
+.icon-caution {
+  color: var(--color-state-caution);
 }
-.icon-open {
-  color: var(--color-state-open);
+.icon-ok {
+  color: var(--color-state-ok);
 }
-.icon-closed {
-  color: var(--color-state-closed);
+.icon-alert {
+  color: var(--color-state-alert);
 }
-.icon-draft {
-  color: var(--color-state-draft);
+.icon-idle {
+  color: var(--color-state-idle);
 }
 .name {
   flex: 1;
@@ -146,21 +145,21 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
   border-radius: var(--radius-full);
   white-space: nowrap;
 }
-.pill-pending {
-  background: var(--color-state-pending-container);
-  color: var(--color-state-pending);
+.pill-caution {
+  background: var(--color-state-caution-container);
+  color: var(--color-state-caution);
 }
-.pill-open {
-  background: var(--color-state-open-container);
-  color: var(--color-state-open);
+.pill-ok {
+  background: var(--color-state-ok-container);
+  color: var(--color-state-ok);
 }
-.pill-closed {
-  background: var(--color-state-closed-container);
-  color: var(--color-state-closed);
+.pill-alert {
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
 }
-.pill-draft {
-  background: var(--color-state-draft-container);
-  color: var(--color-state-draft);
+.pill-idle {
+  background: var(--color-state-idle-container);
+  color: var(--color-state-idle);
 }
 .body {
   display: flex;
@@ -189,6 +188,6 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
   color: var(--color-text-muted);
 }
 .err {
-  color: var(--color-state-closed);
+  color: var(--color-state-alert);
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from './OctIcon.vue'
+import AppIcon from './AppIcon.vue'
 import AppButton from './AppButton.vue'
 import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
@@ -18,7 +18,7 @@ const message = computed(() =>
 
 <template>
   <div :class="$style.banner" role="alert">
-    <OctIcon name="alert" />
+    <AppIcon name="alert" />
     <span>{{ message }}</span>
     <AppButton size="sm" variant="secondary" @click="$emit('retry')">Reintentar</AppButton>
   </div>
@@ -31,10 +31,9 @@ const message = computed(() =>
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--color-state-closed) 40%, transparent);
-  border-radius: var(--radius-md);
-  background: var(--color-state-closed-container);
-  color: var(--color-state-closed);
+  border-radius: var(--radius-lg);
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
   font-size: var(--type-body-sm-size);
 }
 .banner > span {

@@ -12,7 +12,7 @@ useAnimation(root, (el, reduced) => {
 </script>
 
 <template>
-  <div ref="root" class="card list" aria-busy="true" aria-label="Cargando">
+  <div ref="root" class="panel list" aria-busy="true" aria-label="Cargando">
     <div v-for="i in rows" :key="i" class="row">
       <span :class="[$style.sk, $style['sk-dot']]"><span data-shimmer :class="$style.glow" /></span>
       <span :class="$style.sk" :style="{ width: `${140 + ((i * 53) % 120)}px` }"><span data-shimmer :class="$style.glow" /></span>
@@ -30,12 +30,12 @@ useAnimation(root, (el, reduced) => {
   border-radius: var(--radius-full);
   position: relative;
   overflow: hidden;
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .glow {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, var(--color-surface-muted) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-surface-raised) 50%, transparent 100%);
   transform: translateX(-100%);
 }
 .sk-dot {

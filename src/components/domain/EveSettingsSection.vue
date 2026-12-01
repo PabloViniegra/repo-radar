@@ -55,7 +55,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="card" :class="$style.group">
+  <section class="panel" :class="$style.group">
     <div :class="$style.head">
       <h2 class="t-title">Agente Eve</h2>
       <AppButton size="sm" variant="ghost" icon="sparkle-fill" @click="agent.show()">Abrir panel</AppButton>
@@ -85,7 +85,7 @@ onMounted(() => {
           Token Bearer / API key
         </label>
         <span v-if="agent.hasToken" class="t-caption" :class="$style.saved">
-          <StatusDot state="open" /> Guardado
+          <StatusDot state="ok" /> Guardado
         </span>
       </div>
       <p id="eve-token-hint" class="t-caption subtle">Se guarda cifrado en el llavero del sistema, nunca en localStorage.</p>
@@ -113,7 +113,7 @@ onMounted(() => {
       </AppButton>
       <span class="t-caption" role="status">
         <span v-if="health?.ok" :class="$style.ok">
-          <StatusDot state="open" />
+          <StatusDot state="ok" />
           Conectado{{ health.agentName ? ` · ${health.agentName}` : '' }}{{ health.version ? ` v${health.version}` : '' }}
         </span>
         <span v-else-if="health && !health.ok" :class="$style.err">{{ health.message }}</span>
@@ -158,23 +158,21 @@ onMounted(() => {
   min-width: 0;
   height: 32px;
   padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
   color: var(--color-text);
   font-size: var(--type-body-sm-size);
-}
-.input:focus {
-  border-color: var(--color-focus);
 }
 .saved,
 .ok {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--color-state-open);
+  color: var(--color-state-ok);
 }
 .err {
-  color: var(--color-state-closed);
+  color: var(--color-state-alert);
 }
 </style>

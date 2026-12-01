@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
   width: 640px;
   max-width: calc(100vw - 48px);
   max-height: 60vh;
-  border: 1px solid var(--color-border-strong);
+  border: 0;
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   color: var(--color-text);

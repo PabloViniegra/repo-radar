@@ -5,7 +5,7 @@ import { nextPrompt } from 'eve/events'
 import { useEveAgent } from 'eve/vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import AgentActivityBar from './AgentActivityBar.vue'
 import AgentComposer from './AgentComposer.vue'
@@ -54,7 +54,7 @@ const latestAssistantParts = computed(() => {
 })
 
 const activity = computed(() => describeActivity(eve.status.value, latestAssistantParts.value))
-const statusDot = computed(() => (eve.error.value ? 'closed' : activity.value.active ? 'pending' : 'open'))
+const statusDot = computed(() => (eve.error.value ? 'alert' : activity.value.active ? 'caution' : 'ok'))
 const contextLabel = computed(() => (agentStore.context ? formatContextLabel(agentStore.context) : null))
 
 const bannerError = computed<SyncError | null>(() =>
@@ -163,7 +163,7 @@ onBeforeUnmount(() => agentStore.setBusy(false))
 
     <div ref="feedEl" :class="$style.feed">
       <div v-if="!eve.messages.value.length" :class="$style.empty">
-        <OctIcon name="sparkle-fill" :size="20" class="subtle" />
+        <AppIcon name="sparkle-fill" :size="20" class="subtle" />
         <p class="t-title">GitHub Manager</p>
         <p class="t-body-sm muted">Pregunta sobre tus repositorios, PRs o fallos de CI, o lanza una consulta desde cualquier fila.</p>
         <div :class="$style.starters">
@@ -236,14 +236,14 @@ onBeforeUnmount(() => agentStore.setBusy(false))
 .starter {
   text-align: left;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
   color: var(--color-text-muted);
-  transition: border-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out);
+  transition: color var(--motion-fast) var(--motion-ease-out);
 }
 .starter:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
   color: var(--color-text);
 }
 </style>

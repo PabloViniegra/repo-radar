@@ -36,19 +36,21 @@ function move(step: number) {
 
 <style module>
 .tabs {
-  display: flex;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  display: inline-flex;
+  height: 34px;
   margin-bottom: var(--space-4);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
 }
 .tab {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 40px;
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-4);
   border: 0;
+  border-radius: var(--radius-full);
   background: none;
   color: var(--color-text-muted);
   font-weight: var(--type-body-medium-weight);
@@ -57,16 +59,12 @@ function move(step: number) {
 .tab:hover {
   color: var(--color-text);
 }
-.tab--active {
-  color: var(--color-text);
+.tab:focus-visible {
+  outline-offset: 0;
 }
-.tab--active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--color-text);
+.tab--active {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text);
 }
 </style>

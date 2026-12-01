@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { pulse, useAnimation } from '@/animations'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps<{
   text: string
@@ -22,7 +22,7 @@ useAnimation(
 <template>
   <details :class="$style.reasoning" :open="streaming">
     <summary :class="$style.summary">
-      <OctIcon name="sparkle-fill" :size="12" :class="streaming ? $style['icon-active'] : 'subtle'" />
+      <AppIcon name="sparkle-fill" :size="12" :class="streaming ? $style['icon-active'] : 'subtle'" />
       <span ref="labelEl" class="t-caption" :class="streaming ? $style['label-active'] : 'subtle'">
         {{ streaming ? 'Razonando…' : 'Razonamiento' }}
       </span>
@@ -44,7 +44,7 @@ useAnimation(
   list-style: none;
 }
 .icon-active {
-  color: var(--color-state-info);
+  color: var(--color-text-muted);
 }
 .label-active {
   color: var(--color-text-muted);

@@ -13,39 +13,35 @@ defineProps<{ value: number; state?: UiState }>()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
+  background: var(--color-background);
   color: var(--color-text-muted);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
-  font-weight: var(--type-body-medium-weight);
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-sm-size);
+  line-height: var(--type-mono-sm-line);
   font-variant-numeric: tabular-nums;
 }
-.counter--open {
-  background: var(--color-state-open-container);
-  color: var(--color-state-open);
+.counter--ok {
+  background: var(--color-state-ok-container);
+  color: var(--color-state-ok);
 }
-.counter--merged {
-  background: var(--color-state-merged-container);
-  color: var(--color-state-merged);
+.counter--done {
+  background: var(--color-state-done-container);
+  color: var(--color-state-done);
 }
-.counter--closed {
-  background: var(--color-state-closed-container);
-  color: var(--color-state-closed);
+.counter--alert {
+  background: var(--color-state-alert-container);
+  color: var(--color-state-alert);
 }
-.counter--pending {
-  background: var(--color-state-pending-container);
-  color: var(--color-state-pending);
+.counter--caution {
+  background: var(--color-state-caution-container);
+  color: var(--color-state-caution);
 }
-.counter--draft {
-  background: var(--color-state-draft-container);
-  color: var(--color-state-draft);
-}
-.counter--info {
-  background: var(--color-state-info-container);
-  color: var(--color-state-info);
+.counter--idle {
+  background: var(--color-state-idle-container);
+  color: var(--color-state-idle);
 }
 </style>

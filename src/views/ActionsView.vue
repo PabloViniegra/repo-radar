@@ -16,8 +16,8 @@ const settings = useSettingsStore()
 const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded)
 
 const tabs = computed(() => [
-  { id: 'failing' as const, label: 'Fallidas', count: dashboard.failingRuns.length, state: 'closed' as const },
-  { id: 'active' as const, label: 'En curso', count: dashboard.activeRuns.length, state: 'pending' as const },
+  { id: 'failing' as const, label: 'Fallidas', count: dashboard.failingRuns.length, state: 'alert' as const },
+  { id: 'active' as const, label: 'En curso', count: dashboard.activeRuns.length, state: 'caution' as const },
   { id: 'recent' as const, label: 'Recientes', count: dashboard.recentRuns.length },
 ])
 
@@ -44,7 +44,7 @@ const list = computed(
         :positive="tab === 'failing'"
         :title="tab === 'failing' ? 'Sin fallos en las ejecuciones consultadas' : tab === 'active' ? 'Nada en curso' : 'Sin ejecuciones recientes'"
       />
-      <div v-else class="card list" :data-defer-rows="list.length > 50 || undefined">
+      <div v-else class="panel list" :data-defer-rows="list.length > 50 || undefined">
         <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
       </div>
     </div>

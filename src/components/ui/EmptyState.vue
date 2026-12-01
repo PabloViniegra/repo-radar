@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import OctIcon from './OctIcon.vue'
+import type { IconName } from '@/domain/icons'
+import AppIcon from './AppIcon.vue'
 
-withDefaults(defineProps<{ icon?: string; title: string; hint?: string; positive?: boolean }>(), {
+withDefaults(defineProps<{ icon?: IconName; title: string; hint?: string; positive?: boolean }>(), {
   icon: 'inbox',
   positive: false,
 })
 </script>
 
 <template>
-  <div class="card" :class="$style.empty">
-    <OctIcon :name="icon" :size="24" :class="positive ? $style.positive : 'subtle'" />
+  <div class="panel" :class="$style.empty">
+    <AppIcon :name="icon" :size="24" :class="positive ? $style.positive : 'subtle'" />
     <p class="t-title">{{ title }}</p>
     <p v-if="hint" class="t-body-sm muted">{{ hint }}</p>
     <slot />
@@ -26,6 +27,6 @@ withDefaults(defineProps<{ icon?: string; title: string; hint?: string; positive
   text-align: center;
 }
 .positive {
-  color: var(--color-state-open);
+  color: var(--color-state-ok);
 }
 </style>

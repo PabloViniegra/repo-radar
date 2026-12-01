@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
@@ -52,12 +52,12 @@ const pushed = computed(() => {
     class="row" :class="$style['repo-row']"
     @click="openExternal(repo.url)"
   >
-    <StatusDot :state="health?.state ?? 'draft'" :pulse="health?.pulse" :label="health?.label" />
+    <StatusDot :state="health?.state ?? 'idle'" :pulse="health?.pulse" :label="health?.label" />
 
     <a :href="repo.url" data-row :class="$style.name" :aria-label="label" @click.prevent.stop="openExternal(repo.url)">
       <RepoName :full="repo.nameWithOwner" strong />
-      <OctIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Privado" />
-      <OctIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archivado" />
+      <AppIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Privado" />
+      <AppIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archivado" />
     </a>
 
     <span class="t-body-sm muted" :class="$style.lang">
@@ -74,7 +74,7 @@ const pushed = computed(() => {
       :aria-label="`${repo.openPrs} pull requests abiertos, abrir en GitHub`"
       @click.stop="openExternal(`${repo.url}/pulls`)"
     >
-      <OctIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
+      <AppIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
     </button>
 
     <span :class="$style.ci">
@@ -91,7 +91,7 @@ const pushed = computed(() => {
       :aria-label="`${repo.openIssues} issues abiertos, abrir en GitHub`"
       @click.stop="openExternal(`${repo.url}/issues`)"
     >
-      <OctIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
+      <AppIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
     </button>
 
     <span class="t-body-sm subtle truncate" :class="$style.meta" :title="absoluteTime(repo.pushedAt)">
@@ -105,17 +105,17 @@ const pushed = computed(() => {
       title="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'repo', repo })"
     >
-      <OctIcon name="sparkle-fill" :size="14" />
+      <AppIcon name="sparkle-fill" :size="14" />
     </button>
 
     <button
       :class="[$style.pin, { [$style['pin--on']]: pinned }]"
       :aria-label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
       :aria-pressed="pinned"
-      :title="pinned ? 'Desfijar' : 'Fijar en la barra lateral'"
+      :title="pinned ? 'Desfijar' : 'Fijar (filtro Fijados)'"
       @click.stop="settings.togglePin(repo.nameWithOwner)"
     >
-      <OctIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />
+      <AppIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />
     </button>
   </div>
 </template>
@@ -126,10 +126,10 @@ const pushed = computed(() => {
   grid-template-columns: 8px minmax(180px, 2fr) 110px 52px 28px 52px minmax(120px, 1fr) 28px 28px;
 }
 .repo-row:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .repo-row:has(.name:focus-visible) {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .name {
   display: flex;
@@ -142,7 +142,7 @@ const pushed = computed(() => {
 }
 .name:focus-visible {
   outline-offset: -2px;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
 }
 .lang {
   display: flex;
@@ -164,14 +164,14 @@ const pushed = computed(() => {
   height: 24px;
   padding: 0 6px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--type-body-sm-size);
   font-variant-numeric: tabular-nums;
 }
 .metric:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 .metric--zero {
@@ -202,7 +202,7 @@ const pushed = computed(() => {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
   opacity: 0;
@@ -219,7 +219,7 @@ const pushed = computed(() => {
 }
 .pin:hover,
 .ask:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 @container content (max-width: 820px) {

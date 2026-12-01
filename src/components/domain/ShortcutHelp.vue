@@ -49,7 +49,7 @@ watch(help.open, async (open) => {
           </header>
           <p v-if="!settings.characterShortcuts" class="t-body-sm muted" :class="$style['group-title']">Los atajos sin modificador están desactivados en Ajustes.</p>
           <section v-for="g in groups" :key="g.title" :class="$style.group">
-            <h3 class="t-label-caps subtle" :class="$style['group-title']">{{ g.title }}</h3>
+            <h3 class="t-caption subtle" :class="$style['group-title']">{{ g.title }}</h3>
             <dl :class="$style.list">
               <div v-for="s in g.shortcuts" :key="s.label" :class="$style.item">
                 <dt :class="$style.keys">
@@ -82,7 +82,7 @@ watch(help.open, async (open) => {
   max-width: calc(100vw - 48px);
   max-height: 70vh;
   overflow-y: auto;
-  border: 1px solid var(--color-border-strong);
+  border: 0;
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-modal);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 
 defineProps<{ shortcutEnabled: boolean }>()
@@ -14,7 +14,7 @@ function onEscape(e: KeyboardEvent) {
 
 <template>
   <label :class="$style.filter">
-    <OctIcon name="filter" :size="14" class="subtle" />
+    <AppIcon name="filter" :size="14" class="subtle" />
     <input
       v-model="filter"
       name="repository-filter"
@@ -35,16 +35,11 @@ function onEscape(e: KeyboardEvent) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
+  height: 34px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
-}
-.filter:hover,
-.filter:focus-within {
-  border-color: var(--color-border-strong);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
 }
 .filter:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);

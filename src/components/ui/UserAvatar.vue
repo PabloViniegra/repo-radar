@@ -35,7 +35,7 @@ watch(() => props.src, () => (failed.value = false))
 .avatar {
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
   box-shadow: 0 0 0 1px var(--color-border);
 }
 .fallback {

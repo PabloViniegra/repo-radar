@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { shimmer, spin, useAnimation } from '@/animations'
-import OctIcon from '@/components/ui/OctIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import type { ActivitySummary } from '@/domain/eve'
 
 const props = defineProps<{ activity: ActivitySummary }>()
@@ -35,7 +35,7 @@ useAnimation(
   <div v-if="activity.active" :class="[$style.bar, { [$style['bar--waiting']]: isWaiting }]" role="status" aria-live="polite">
     <div :class="$style.row">
       <span ref="iconWrap" :class="[$style.icon, isWaiting ? $style['icon-waiting'] : $style['icon-active']]">
-        <OctIcon :name="isWaiting ? 'shield' : 'sync'" :size="14" />
+        <AppIcon :name="isWaiting ? 'shield' : 'sync'" :size="14" />
       </span>
       <span class="t-caption truncate" :class="$style.label">{{ activity.label }}</span>
     </div>
@@ -53,12 +53,11 @@ useAnimation(
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-raised);
 }
 .bar--waiting {
-  border-color: color-mix(in srgb, var(--color-state-pending) 45%, var(--color-border));
+  background: var(--color-state-caution-container);
 }
 .row {
   display: flex;
@@ -71,10 +70,10 @@ useAnimation(
   justify-content: center;
 }
 .icon-active {
-  color: var(--color-state-info);
+  color: var(--color-text-muted);
 }
 .icon-waiting {
-  color: var(--color-state-pending);
+  color: var(--color-state-caution);
 }
 .label {
   color: var(--color-text-muted);
@@ -90,7 +89,7 @@ useAnimation(
   border-radius: var(--radius-full);
   position: relative;
   overflow: hidden;
-  background: var(--color-surface-muted);
+  background: var(--color-surface-raised);
 }
 .glow {
   position: absolute;
