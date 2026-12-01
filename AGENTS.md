@@ -39,7 +39,7 @@ pnpm lint:design      # validate DESIGN.md
 
 Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` before considering a change done.
 
-- Tests use Vitest and live next to the code as `*.test.ts`. Prioritise pure modules in `src/domain/`; do not mock modules.
+- Tests use Vitest and live next to the code as `*.test.ts`. Tests run in Node; add `// @vitest-environment jsdom` only to files that need the DOM. Prioritise pure modules in `src/domain/`; do not mock modules.
 - Lint rules come from `.oxlintrc.json` and the vendored plugin in `tools/oxlint/anti-slop/` (provenance in its `UPSTREAM.md`). Never disable or downgrade a rule to get a pass; type assertions need a `SAFETY:` comment stating the checked invariant.
 
 ## Architecture
