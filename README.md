@@ -1,3 +1,5 @@
+<img src="src-tauri/icons/128x128.png" alt="Repo Radar icon" width="96" height="96">
+
 # Repo Radar
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
@@ -58,7 +60,7 @@ Production build:
 pnpm tauri build
 ```
 
-To regenerate the icons from your own artwork: `pnpm tauri icon app-icon.png`.
+To regenerate the icons from your own artwork: `pnpm tauri icon src-tauri/app-icon.png`.
 
 ## Connecting GitHub
 
