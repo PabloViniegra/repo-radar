@@ -479,7 +479,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 - **Button** — `button-primary` (inverted, one per view), `button-secondary` (1px `border`, hover `button-secondary-hover` + `border-strong`), `button-ghost`. Sizes are 28/32/40px; icon-only buttons are square.
 - **Input / Search** — `input`, with a 1px `border`. Focus adds `border-strong` and a focus ring. Leading `search` icon, trailing `kbd` hint.
-- **Select** (`AppSelect`) — styled like `input` with a trailing `chevron-down` Octicon instead of the native arrow. Hover adds `border-strong`.
+- **Select** (`AppSelect`) — custom `combobox` trigger styled like `input` with a trailing `chevron-down` Octicon (hover and open add `border-strong`), paired with a floating `listbox` popover on `surface` with a 1px `border`, `popover` shadow, `lg` radius, 32px options (`surface-subtle` active, `surface-muted` + `check` Octicon selected), and `base` / `exit` motion.
 - **Segmented control** (`SegmentedControl`) — a `radiogroup` on `surface-subtle`; the checked option sits on `surface` with a `border-strong` ring. Roving tabindex: Tab reaches the checked option, arrow keys and Home/End move and select. Used for scope and theme switches.
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.

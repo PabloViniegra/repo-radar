@@ -113,6 +113,14 @@ export function dialogIn(backdrop: Element): gsap.core.Timeline {
   return timeline
 }
 
+export function popoverIn(target: gsap.TweenTarget): gsap.core.Tween {
+  return gsap.fromTo(
+    target,
+    { opacity: 0, scale: 0.98, y: -4 },
+    { opacity: 1, scale: 1, y: 0, duration: duration('base'), ease: ease('ease-out'), clearProps: 'opacity,transform' },
+  )
+}
+
 export function killAnimations(target: gsap.TweenTarget) {
   gsap.killTweensOf(target)
 }

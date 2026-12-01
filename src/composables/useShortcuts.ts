@@ -16,9 +16,16 @@ const GO_TARGETS = new Map([
 ])
 
 function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const role = target.getAttribute('role')
+
   return (
-    target instanceof HTMLElement &&
-    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT' ||
+    role === 'combobox' ||
+    role === 'listbox' ||
+    target.isContentEditable
   )
 }
 

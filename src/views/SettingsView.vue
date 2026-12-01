@@ -78,14 +78,14 @@ async function signOut() {
       <h2 class="t-title">Sincronización</h2>
       <label :class="$style.setting">
         <span>Actualizar cada</span>
-        <AppSelect v-model="settings.pollMinutes" :options="pollOptions" />
+        <AppSelect v-model="settings.pollMinutes" :options="pollOptions" label="Actualizar cada" />
       </label>
       <label :class="$style.setting">
         <span>
           Repositorios revisados para Actions
           <span class="t-caption subtle" :class="$style.block">Una petición REST por repositorio en cada sincronización</span>
         </span>
-        <AppSelect v-model="settings.actionsRepoLimit" :options="actionsLimitOptions" />
+        <AppSelect v-model="settings.actionsRepoLimit" :options="actionsLimitOptions" label="Repositorios revisados para Actions" />
       </label>
       <label :class="$style.setting">
         <span>Mostrar repositorios archivados</span>
