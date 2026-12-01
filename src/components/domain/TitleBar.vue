@@ -2,16 +2,19 @@
 import { computed } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
+import StatusDot from '@/components/ui/StatusDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import SyncIndicator from './SyncIndicator.vue'
 import { appWindow, isMac } from '@/platform/tauri'
 import { usePalette } from '@/composables/usePalette'
+import { useAgentStore } from '@/stores/agent'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 
 const auth = useAuthStore()
+const agent = useAgentStore()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const palette = usePalette()
@@ -42,6 +45,17 @@ function cycleTheme() {
 
     <div :class="$style.actions">
       <SyncIndicator v-if="signedIn" />
+      <button
+        v-if="signedIn"
+        :class="[$style['icon-btn'], $style['agent-btn'], { [$style['icon-btn--active']]: agent.open }]"
+        :aria-pressed="agent.open"
+        :aria-label="agent.open ? 'Cerrar agente Eve' : 'Abrir agente Eve'"
+        :title="`Agente Eve (${isMac ? '⌘J' : 'Ctrl+J'})`"
+        @click="agent.toggle()"
+      >
+        <OctIcon name="sparkle-fill" />
+        <StatusDot v-if="agent.busy" state="pending" pulse :class="$style['agent-dot']" />
+      </button>
       <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" :title="'Cambiar tema'" @click="cycleTheme">
         <OctIcon :name="themeIcon" />
       </button>
@@ -139,6 +153,18 @@ function cycleTheme() {
 .icon-btn:hover {
   background: var(--color-surface-subtle);
   color: var(--color-text);
+}
+.icon-btn--active {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.agent-btn {
+  position: relative;
+}
+.agent-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
 }
 .window-controls {
   display: flex;

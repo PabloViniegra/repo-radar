@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch, watchEffect } from 'vue'
+import { DEFAULT_EVE_URL } from '@/domain/eve'
 
 export type ThemePref = 'system' | 'dark' | 'light'
 
@@ -12,6 +13,7 @@ interface PersistedSettings {
   notifications: boolean
   pinned: string[]
   clientId: string
+  eveUrl: string
 }
 
 const KEY = 'repo-radar:settings'
@@ -25,6 +27,7 @@ const defaults: PersistedSettings = {
   notifications: true,
   pinned: [],
   clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
+  eveUrl: DEFAULT_EVE_URL,
 }
 
 function load(): PersistedSettings {
@@ -50,6 +53,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const notifications = ref(initial.notifications)
   const pinned = ref<string[]>(initial.pinned)
   const clientId = ref(initial.clientId)
+  const eveUrl = ref(initial.eveUrl)
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   const systemDark = ref(media.matches)
   media.addEventListener('change', (e) => (systemDark.value = e.matches))
@@ -63,7 +67,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, pinned, clientId],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, pinned, clientId, eveUrl],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -74,6 +78,7 @@ export const useSettingsStore = defineStore('settings', () => {
         notifications: notifications.value,
         pinned: pinned.value,
         clientId: clientId.value,
+        eveUrl: eveUrl.value,
       }
 
       try {
@@ -105,6 +110,7 @@ export const useSettingsStore = defineStore('settings', () => {
     notifications,
     pinned,
     clientId,
+    eveUrl,
     isPinned,
     togglePin,
   }

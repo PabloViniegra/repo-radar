@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import OctIcon from '@/components/ui/OctIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
 import type { WorkflowRun } from '@/domain/types'
@@ -7,10 +8,12 @@ import { isRunActive, isRunFailed, runMeta } from '@/domain/state'
 import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
+import { useAgentStore } from '@/stores/agent'
 
 const now = useNow()
 
 const props = defineProps<{ run: WorkflowRun }>()
+const agent = useAgentStore()
 
 const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
@@ -31,9 +34,9 @@ const timing = computed(() => {
     class="row" :class="[$style['run-row'], { [$style['run-row--failed']]: failed }]"
     data-row
     tabindex="0"
-    role="link"
+    role="group"
     @click="openExternal(run.url)"
-    @keydown.enter="openExternal(run.url)"
+    @keydown.enter.self="openExternal(run.url)"
   >
     <StatusBadge :meta="meta" compact />
 
@@ -53,6 +56,14 @@ const timing = computed(() => {
     <span class="t-body-sm subtle" :class="$style.event">{{ run.event.replace(/_/g, ' ') }}</span>
     <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
     <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
+    <button
+      :class="$style.ask"
+      aria-label="Preguntar a Eve sobre esta ejecución"
+      title="Preguntar a Eve"
+      @click.stop="agent.askAbout({ kind: 'run', run })"
+    >
+      <OctIcon name="sparkle-fill" :size="14" />
+    </button>
   </div>
 </template>
 
@@ -110,5 +121,27 @@ const timing = computed(() => {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.ask {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease-out);
+}
+.run-row:hover .ask,
+.run-row:focus-visible .ask,
+.ask:focus-visible {
+  opacity: 1;
+}
+.ask:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 </style>

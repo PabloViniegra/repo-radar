@@ -110,6 +110,18 @@ export function fadeOut(target: gsap.TweenTarget): gsap.core.Tween {
   return gsap.to(target, { autoAlpha: 0, duration: duration('exit'), ease: ease('exit-ease') })
 }
 
+export function drawerIn(panel: Element): gsap.core.Tween {
+  return gsap.fromTo(
+    panel,
+    { x: 24, opacity: 0 },
+    { x: 0, opacity: 1, duration: duration('base'), ease: ease('ease-out'), clearProps: 'transform,opacity' },
+  )
+}
+
+export function drawerOut(panel: Element): gsap.core.Tween {
+  return gsap.to(panel, { x: 24, opacity: 0, duration: duration('exit'), ease: ease('exit-ease') })
+}
+
 function play(preset: Preset, el: Element, done: () => void) {
   running.get(el)?.kill()
 

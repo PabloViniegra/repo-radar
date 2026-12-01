@@ -6,6 +6,7 @@ import AppSelect from '@/components/ui/AppSelect.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
+import EveSettingsSection from '@/components/domain/EveSettingsSection.vue'
 import RepoName from '@/components/domain/RepoName.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboard } from '@/queries/useDashboard'
@@ -28,6 +29,7 @@ const actionsLimitOptions = [5, 10, 15, 25, 40].map((n) => ({ value: n, label: S
 
 const shortcuts: [string[], string][] = [
   [[isMac ? '⌘' : 'Ctrl', 'K'], 'Paleta de comandos'],
+  [[isMac ? '⌘' : 'Ctrl', 'J'], 'Abrir o cerrar agente Eve'],
   [['/'], 'Filtrar la lista o buscar'],
   [['R'], 'Actualizar'],
   [['G', 'O'], 'Ir a Resumen'],
@@ -73,6 +75,8 @@ async function signOut() {
         {{ clockTime(dashboard.rateLimit.resetAt) }}
       </p>
     </section>
+
+    <EveSettingsSection />
 
     <section class="card" :class="$style.group">
       <h2 class="t-title">Apariencia</h2>

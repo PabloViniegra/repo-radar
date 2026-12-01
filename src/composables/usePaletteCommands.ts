@@ -2,8 +2,9 @@ import { computed, type ComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { issueMeta, prMeta, type UiState } from '@/domain/state'
 import type { Issue, PullRequest } from '@/domain/types'
-import { openExternal } from '@/platform/tauri'
+import { isMac, openExternal } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
+import { useAgentStore } from '@/stores/agent'
 
 export type CommandGroup = 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
 
@@ -24,6 +25,7 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 export function usePaletteCommands(): ComputedRef<Command[]> {
   const router = useRouter()
   const dashboard = useDashboard()
+  const agent = useAgentStore()
 
   const navigation: Command[] = [
     { id: 'nav:o', group: 'Navigation', label: 'Ir a Resumen', hint: 'G O', icon: 'home', run: () => router.push('/') },
@@ -31,6 +33,7 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
     { id: 'nav:a', group: 'Navigation', label: 'Ir a Actions', hint: 'G A', icon: 'play', run: () => router.push('/actions') },
     { id: 'nav:i', group: 'Navigation', label: 'Ir a Issues', hint: 'G I', icon: 'issue-opened', run: () => router.push('/issues') },
     { id: 'nav:s', group: 'Navigation', label: 'Ir a Ajustes', hint: 'G S', icon: 'gear', run: () => router.push('/settings') },
+    { id: 'act:agent', group: 'Actions', label: 'Abrir o cerrar agente Eve', hint: isMac ? '⌘ J' : 'Ctrl J', icon: 'sparkle-fill', run: () => agent.toggle() },
     { id: 'act:sync', group: 'Actions', label: 'Actualizar ahora', hint: 'R', icon: 'sync', run: () => dashboard.sync() },
   ]
 

@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import TitleBar from '@/components/domain/TitleBar.vue'
 import SideNav from '@/components/domain/SideNav.vue'
+import AgentDrawer from '@/components/domain/AgentDrawer.vue'
 import CommandPalette from '@/components/domain/CommandPalette.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
@@ -39,6 +40,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
             <component :is="Component" />
           </RouterView>
         </main>
+        <AgentDrawer />
       </div>
       <CommandPalette />
     </SessionScope>

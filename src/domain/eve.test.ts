@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_EVE_URL,
+  buildClientContext,
+  defaultPromptForContext,
+  describeActivity,
+  describeToolState,
+  formatContextLabel,
+  normalizeEveUrl,
+} from './eve'
+import type { PullRequest, Repo, WorkflowRun } from './types'
+import type { AttentionItem } from './attention'
+
+const sampleRepo: Repo = {
+  id: 'repo-1',
+  name: 'repo-radar',
+  owner: 'pablo',
+  nameWithOwner: 'pablo/repo-radar',
+  url: 'https://github.com/pablo/repo-radar',
+  description: null,
+  isPrivate: false,
+  isArchived: false,
+  isFork: false,
+  pushedAt: '2026-11-30T10:00:00Z',
+  defaultBranch: 'main',
+  language: { name: 'TypeScript', color: '#3178c6' },
+  openPrs: 2,
+  openIssues: 5,
+  stargazerCount: 10,
+  ci: 'FAILURE',
+}
+
+const samplePr: PullRequest = {
+  id: 'pr-1',
+  number: 42,
+  title: 'Integrate Eve agent drawer',
+  url: 'https://github.com/pablo/repo-radar/pull/42',
+  repo: 'pablo/repo-radar',
+  author: { login: 'pablo', avatarUrl: 'https://avatars.githubusercontent.com/u/1' },
+  state: 'OPEN',
+  isDraft: false,
+  createdAt: '2026-11-29T10:00:00Z',
+  updatedAt: '2026-11-30T10:00:00Z',
+  reviewDecision: 'REVIEW_REQUIRED',
+  ci: 'SUCCESS',
+  labels: [],
+  comments: 3,
+}
+
+const sampleRun: WorkflowRun = {
+  id: 99,
+  repo: 'pablo/repo-radar',
+  name: 'CI',
+  title: 'fix: build',
+  branch: 'main',
+  isDefaultBranch: true,
+  sha: 'abcdef1234567',
+  event: 'push',
+  status: 'completed',
+  conclusion: 'failure',
+  url: 'https://github.com/pablo/repo-radar/actions/runs/99',
+  createdAt: '2026-11-30T09:50:00Z',
+  startedAt: '2026-11-30T09:51:00Z',
+  updatedAt: '2026-11-30T09:55:00Z',
+  runNumber: 12,
+}
+
+const sampleAttention: AttentionItem = {
+  id: 'att-1',
+  severity: 1,
+  repo: 'pablo/repo-radar',
+  title: 'CI fallando en main',
+  detail: 'CI #12',
+  url: 'https://github.com/pablo/repo-radar/actions/runs/99',
+  at: '2026-11-30T09:55:00Z',
+  icon: 'x-circle',
+  state: 'closed',
+}
+
+describe('normalizeEveUrl', () => {
+  it('accepts https URLs and strips trailing slashes', () => {
+    expect(normalizeEveUrl('  https://github-manager-eve.vercel.app///  ')).toBe(DEFAULT_EVE_URL)
+    expect(normalizeEveUrl('https://example.com/custom/')).toBe('https://example.com/custom')
+  })
+
+  it('accepts localhost http URLs for local eve dev', () => {
+    expect(normalizeEveUrl('http://localhost:2000/')).toBe('http://localhost:2000')
+    expect(normalizeEveUrl('http://127.0.0.1:2000')).toBe('http://127.0.0.1:2000')
+  })
+
+  it('rejects insecure non-local URLs and malformed input', () => {
+    expect(normalizeEveUrl('')).toBe('')
+    expect(normalizeEveUrl('http://github-manager-eve.vercel.app')).toBe('')
+    expect(normalizeEveUrl('javascript:alert(1)')).toBe('')
+    expect(normalizeEveUrl('not a url')).toBe('')
+  })
+})
+
+describe('context helpers', () => {
+  it('formats compact labels for each context kind', () => {
+    expect(formatContextLabel({ kind: 'repo', repo: sampleRepo })).toBe('pablo/repo-radar')
+    expect(formatContextLabel({ kind: 'pr', pr: samplePr })).toBe('pablo/repo-radar#42')
+    expect(formatContextLabel({ kind: 'run', run: sampleRun })).toBe('CI #12 · pablo/repo-radar')
+    expect(formatContextLabel({ kind: 'attention', item: sampleAttention })).toBe('pablo/repo-radar · CI fallando en main')
+  })
+
+  it('generates contextual Spanish prompts', () => {
+    expect(defaultPromptForContext({ kind: 'repo', repo: sampleRepo })).toContain('pablo/repo-radar')
+    expect(defaultPromptForContext({ kind: 'pr', pr: samplePr })).toContain('#42')
+    expect(defaultPromptForContext({ kind: 'run', run: sampleRun })).toContain('CI')
+    expect(defaultPromptForContext({ kind: 'attention', item: sampleAttention })).toContain('CI fallando en main')
+  })
+
+  it('builds structured clientContext payloads', () => {
+    expect(buildClientContext(null)).toBeUndefined()
+    expect(buildClientContext(null, 'pablo')).toEqual({ source: 'repo-radar', viewer: 'pablo' })
+    expect(buildClientContext({ kind: 'pr', pr: samplePr }, 'pablo')).toMatchObject({
+      source: 'repo-radar',
+      viewer: 'pablo',
+      kind: 'pull_request',
+      repo: 'pablo/repo-radar',
+      number: 42,
+      ci: 'SUCCESS',
+    })
+    expect(buildClientContext({ kind: 'run', run: sampleRun })).toMatchObject({
+      kind: 'workflow_run',
+      workflow: 'CI',
+      runNumber: 12,
+      conclusion: 'failure',
+    })
+  })
+})
+
+describe('describeToolState', () => {
+  it('maps streaming, completed, and failed states to semantic tones and icons', () => {
+    expect(describeToolState('streaming')).toEqual({ label: 'Preparando…', tone: 'pending', icon: 'sync', active: true })
+    expect(describeToolState('running')).toEqual({ label: 'Ejecutando…', tone: 'pending', icon: 'sync', active: true })
+    expect(describeToolState('completed')).toEqual({ label: 'Completado', tone: 'open', icon: 'check-circle', active: false })
+    expect(describeToolState('failed')).toEqual({ label: 'Error', tone: 'closed', icon: 'x-circle', active: false })
+  })
+})
+
+describe('describeActivity', () => {
+  it('reports resuming, thinking, reasoning, tool execution, waiting, writing, and idle', () => {
+    expect(describeActivity('resuming', [])).toEqual({ label: 'Recuperando sesión…', phase: 'resuming', active: true })
+    expect(describeActivity('busy', [])).toEqual({ label: 'Pensando…', phase: 'thinking', active: true })
+    expect(describeActivity('busy', [{ type: 'reasoning', state: 'streaming' }])).toEqual({
+      label: 'Razonando…',
+      phase: 'reasoning',
+      active: true,
+    })
+    expect(
+      describeActivity('busy', [{ type: 'tool', name: 'list_prs', label: 'Listar PRs', state: 'running' }]),
+    ).toEqual({ label: 'Ejecutando Listar PRs…', phase: 'tool', active: true })
+    expect(describeActivity('busy', [{ type: 'text', state: 'streaming' }])).toEqual({
+      label: 'Escribiendo respuesta…',
+      phase: 'writing',
+      active: true,
+    })
+    expect(describeActivity('idle', [{ type: 'interaction', status: 'open' }])).toEqual({
+      label: 'Esperando tu confirmación…',
+      phase: 'waiting',
+      active: true,
+    })
+    expect(describeActivity('idle', [])).toEqual({ label: 'Listo', phase: 'idle', active: false })
+  })
+})

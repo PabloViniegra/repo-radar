@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '@/queries/useDashboard'
+import { useAgentStore } from '@/stores/agent'
 import { usePalette } from './usePalette'
 
 const GO_TARGETS = new Map([
@@ -40,12 +41,20 @@ export function useShortcuts(): void {
   const router = useRouter()
   const dashboard = useDashboard()
   const palette = usePalette()
+  const agent = useAgentStore()
   let pendingG: ReturnType<typeof setTimeout> | null = null
 
   const onKey = (e: KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       palette.toggle()
+
+      return
+    }
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+      e.preventDefault()
+      agent.toggle()
 
       return
     }

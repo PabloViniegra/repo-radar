@@ -1,4 +1,5 @@
 mod auth;
+mod eve_proxy;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,6 +13,10 @@ pub fn run() {
             auth::auth_get_token,
             auth::auth_set_token,
             auth::auth_logout,
+            auth::eve_get_token,
+            auth::eve_set_token,
+            auth::eve_delete_token,
+            eve_proxy::eve_proxy_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Repo Radar");

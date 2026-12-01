@@ -10,6 +10,7 @@ use serde_json::Value;
 
 const KEYRING_SERVICE: &str = "dev.reporadar.desktop";
 const KEYRING_ACCOUNT: &str = "github-token";
+const KEYRING_EVE_ACCOUNT: &str = "eve-token";
 const DEVICE_CODE_URL: &str = "https://github.com/login/device/code";
 const ACCESS_TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
 const DEVICE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
@@ -52,6 +53,10 @@ pub enum PollResult {
 
 fn entry() -> Result<keyring::Entry, AuthError> {
     Ok(keyring::Entry::new(KEYRING_SERVICE, KEYRING_ACCOUNT)?)
+}
+
+fn eve_entry() -> Result<keyring::Entry, AuthError> {
+    Ok(keyring::Entry::new(KEYRING_SERVICE, KEYRING_EVE_ACCOUNT)?)
 }
 
 fn http() -> Result<reqwest::Client, AuthError> {
@@ -139,6 +144,33 @@ pub fn auth_set_token(token: String) -> Result<(), AuthError> {
 #[tauri::command]
 pub fn auth_logout() -> Result<(), AuthError> {
     match entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+#[tauri::command]
+pub fn eve_get_token() -> Result<Option<String>, AuthError> {
+    match eve_entry()?.get_password() {
+        Ok(token) => Ok(Some(token)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+#[tauri::command]
+pub fn eve_set_token(token: String) -> Result<(), AuthError> {
+    let trimmed = token.trim();
+    if trimmed.is_empty() {
+        return eve_delete_token();
+    }
+    eve_entry()?.set_password(trimmed)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn eve_delete_token() -> Result<(), AuthError> {
+    match eve_entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.into()),
     }

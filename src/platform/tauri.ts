@@ -51,3 +51,10 @@ export const authCommands = {
   devicePoll: (clientId: string, deviceCode: string) =>
     invoke<PollResult>('auth_device_poll', { clientId, deviceCode }),
 }
+
+export const eveCommands = {
+  getToken: () => invoke<string | null>('eve_get_token'),
+  setToken: (token: string) => invoke<void>('eve_set_token', { token }),
+  deleteToken: () => invoke<void>('eve_delete_token'),
+  proxyUrl: (targetUrl: string) => invoke<string>('eve_proxy_url', { targetUrl }),
+}

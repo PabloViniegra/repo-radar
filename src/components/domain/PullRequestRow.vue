@@ -11,12 +11,14 @@ import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
+import { useAgentStore } from '@/stores/agent'
 import { vFlash } from '@/animations'
 
 const now = useNow()
 
 const props = defineProps<{ pr: PullRequest }>()
 const dashboard = useDashboard()
+const agent = useAgentStore()
 
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
@@ -35,9 +37,9 @@ const updated = computed(() => {
     class="row" :class="$style['pr-row']"
     data-row
     tabindex="0"
-    role="link"
+    role="group"
     @click="openExternal(pr.url)"
-    @keydown.enter="openExternal(pr.url)"
+    @keydown.enter.self="openExternal(pr.url)"
   >
     <StatusBadge :meta="state" compact />
 
@@ -62,6 +64,14 @@ const updated = computed(() => {
 
     <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
     <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
+    <button
+      :class="$style.ask"
+      aria-label="Preguntar a Eve sobre este pull request"
+      title="Preguntar a Eve"
+      @click.stop="agent.askAbout({ kind: 'pr', pr })"
+    >
+      <OctIcon name="sparkle-fill" :size="14" />
+    </button>
   </div>
 </template>
 
@@ -108,5 +118,27 @@ const updated = computed(() => {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.ask {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease-out);
+}
+.pr-row:hover .ask,
+.pr-row:focus-visible .ask,
+.ask:focus-visible {
+  opacity: 1;
+}
+.ask:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 </style>

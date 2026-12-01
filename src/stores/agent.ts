@@ -1,0 +1,169 @@
+import type { ClientSessionState } from 'eve/client'
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
+import { eveCommands } from '@/platform/tauri'
+
+const SESSION_KEY = 'repo-radar:eve-session'
+
+interface StoredEveSession {
+  baseUrl: string
+  session: ClientSessionState
+}
+
+function loadSession(): StoredEveSession | undefined {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+
+    // SAFETY: only this store writes SESSION_KEY, serialising StoredEveSession; malformed JSON falls back to undefined in the catch.
+    return raw ? (JSON.parse(raw) as StoredEveSession) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function saveSession(entry: StoredEveSession | undefined): void {
+  try {
+    if (!entry) localStorage.removeItem(SESSION_KEY)
+    else localStorage.setItem(SESSION_KEY, JSON.stringify(entry))
+  } catch {
+    /* storage unavailable: session cursor stays in memory */
+  }
+}
+
+export const useAgentStore = defineStore('agent', () => {
+  const open = ref(false)
+  const busy = ref(false)
+  const context = ref<AgentContext | null>(null)
+  const pendingDraft = ref('')
+  const hasToken = ref(false)
+  const tokenLoaded = ref(false)
+  const tokenError = ref<string | null>(null)
+  const savedSession = ref<StoredEveSession | undefined>(loadSession())
+
+  function show(): void {
+    open.value = true
+  }
+
+  function hide(): void {
+    open.value = false
+  }
+
+  function toggle(): void {
+    open.value = !open.value
+  }
+
+  function askAbout(ctx: AgentContext, prompt?: string): void {
+    context.value = ctx
+    pendingDraft.value = prompt ?? defaultPromptForContext(ctx)
+    open.value = true
+  }
+
+  function clearContext(): void {
+    context.value = null
+  }
+
+  function consumeDraft(): string {
+    const draft = pendingDraft.value
+    pendingDraft.value = ''
+
+    return draft
+  }
+
+  function sessionFor(baseUrl: string): ClientSessionState | undefined {
+    return savedSession.value?.baseUrl === baseUrl ? savedSession.value.session : undefined
+  }
+
+  function persistSession(baseUrl: string, session: ClientSessionState | undefined): void {
+    const entry = session ? { baseUrl, session } : undefined
+    savedSession.value = entry
+    saveSession(entry)
+  }
+
+  async function readToken(): Promise<string | null> {
+    try {
+      const token = await eveCommands.getToken()
+      hasToken.value = Boolean(token)
+      tokenLoaded.value = true
+
+      return token
+    } catch {
+      return null
+    }
+  }
+
+  async function initToken(): Promise<void> {
+    if (tokenLoaded.value) return
+    await readToken()
+  }
+
+  async function saveToken(token: string): Promise<boolean> {
+    tokenError.value = null
+
+    try {
+      await eveCommands.setToken(token)
+      hasToken.value = Boolean(token.trim())
+      tokenLoaded.value = true
+
+      return true
+    } catch (err) {
+      tokenError.value = err instanceof Error ? err.message : String(err)
+
+      return false
+    }
+  }
+
+  async function clearToken(): Promise<void> {
+    tokenError.value = null
+
+    try {
+      await eveCommands.deleteToken()
+      hasToken.value = false
+      tokenLoaded.value = true
+    } catch (err) {
+      tokenError.value = err instanceof Error ? err.message : String(err)
+    }
+  }
+
+  async function resolveBaseUrl(rawUrl: string): Promise<string> {
+    const target = normalizeEveUrl(rawUrl)
+
+    if (!target) return ''
+
+    try {
+      return await eveCommands.proxyUrl(target)
+    } catch {
+      // Plain browser preview outside Tauri has no IPC proxy; fall back to direct URL.
+      return target
+    }
+  }
+
+  function setBusy(value: boolean): void {
+    busy.value = value
+  }
+
+  return {
+    open,
+    busy,
+    context,
+    pendingDraft,
+    hasToken,
+    tokenLoaded,
+    tokenError,
+    savedSession,
+    show,
+    hide,
+    toggle,
+    setBusy,
+    askAbout,
+    clearContext,
+    consumeDraft,
+    sessionFor,
+    persistSession,
+    readToken,
+    initToken,
+    saveToken,
+    clearToken,
+    resolveBaseUrl,
+  }
+})

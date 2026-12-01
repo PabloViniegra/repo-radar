@@ -11,6 +11,7 @@ import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { vFlash } from '@/animations'
+import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
 const now = useNow()
@@ -18,6 +19,7 @@ const now = useNow()
 const props = defineProps<{ repo: Repo }>()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
+const agent = useAgentStore()
 
 const health = computed(() => dashboard.healthById.get(props.repo.id))
 const ci = computed(() => ciMeta(props.repo.ci))
@@ -88,6 +90,15 @@ const pushed = computed(() => {
     </span>
 
     <button
+      :class="$style.ask"
+      aria-label="Preguntar a Eve sobre este repositorio"
+      title="Preguntar a Eve"
+      @click.stop="agent.askAbout({ kind: 'repo', repo })"
+    >
+      <OctIcon name="sparkle-fill" :size="14" />
+    </button>
+
+    <button
       :class="[$style.pin, { [$style['pin--on']]: pinned }]"
       :aria-label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
       :aria-pressed="pinned"
@@ -102,7 +113,7 @@ const pushed = computed(() => {
 <style module>
 .repo-row {
   display: grid;
-  grid-template-columns: 8px minmax(180px, 2fr) 110px 52px 28px 52px minmax(120px, 1fr) 28px;
+  grid-template-columns: 8px minmax(180px, 2fr) 110px 52px 28px 52px minmax(120px, 1fr) 28px 28px;
 }
 .name {
   display: flex;
@@ -160,7 +171,8 @@ const pushed = computed(() => {
 .branch {
   font-size: var(--type-caption-size);
 }
-.pin {
+.pin,
+.ask {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -175,11 +187,15 @@ const pushed = computed(() => {
 }
 .repo-row:hover .pin,
 .repo-row:focus-visible .pin,
+.repo-row:hover .ask,
+.repo-row:focus-visible .ask,
 .pin--on,
-.pin:focus-visible {
+.pin:focus-visible,
+.ask:focus-visible {
   opacity: 1;
 }
-.pin:hover {
+.pin:hover,
+.ask:hover {
   background: var(--color-surface-muted);
   color: var(--color-text);
 }
