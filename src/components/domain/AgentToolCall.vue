@@ -3,16 +3,19 @@ import { computed, useTemplateRef } from 'vue'
 import type { EveToolPart } from 'eve/vue'
 import { spin, useAnimation } from '@/animations'
 import OctIcon from '@/components/ui/OctIcon.vue'
+import type { InteractionAnswer } from '@/domain/eve'
 import AgentInteractionCard from './AgentInteractionCard.vue'
 import { describeToolState } from '@/domain/eve'
 
 const props = defineProps<{
   part: EveToolPart
   disabled?: boolean
+  pendingAnswer?: InteractionAnswer | null
+  activePromptId?: string | null
 }>()
 
 const emit = defineEmits<{
-  answer: [payload: { interactionId: string; optionId: string }]
+  answer: [payload: InteractionAnswer]
 }>()
 
 const iconWrap = useTemplateRef<HTMLElement>('iconWrap')
@@ -83,6 +86,8 @@ const hasDetails = computed(() => Boolean(inputPreview.value || outputPreview.va
       v-if="part.interaction"
       :interaction="part.interaction"
       :disabled="disabled"
+      :pending-answer="pendingAnswer"
+      :active-prompt-id="activePromptId"
       @answer="emit('answer', $event)"
     />
   </div>

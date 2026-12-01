@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { nextPrompt } from 'eve/events'
 import { useEveAgent } from 'eve/vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
@@ -9,7 +10,7 @@ import StatusDot from '@/components/ui/StatusDot.vue'
 import AgentActivityBar from './AgentActivityBar.vue'
 import AgentComposer from './AgentComposer.vue'
 import AgentMessageItem from './AgentMessageItem.vue'
-import { buildClientContext, describeActivity, EVE_STARTER_PROMPTS, formatContextLabel } from '@/domain/eve'
+import { buildClientContext, describeActivity, EVE_STARTER_PROMPTS, formatContextLabel, type InteractionAnswer } from '@/domain/eve'
 import type { SyncError } from '@/domain/types'
 import { buildEveHeaders } from '@/services/eve/client'
 import { useAgentStore } from '@/stores/agent'
@@ -24,6 +25,7 @@ const dashboard = useDashboard()
 const feedEl = useTemplateRef<HTMLElement>('feedEl')
 const draft = ref('')
 const focusTrigger = ref(0)
+const pendingAnswer = ref<InteractionAnswer | null>(null)
 
 const initialSession = agentStore.sessionFor(props.sessionKey)
 
@@ -36,6 +38,10 @@ const eve = useEveAgent({
 })
 
 const isBusy = computed(() => eve.status.value === 'busy' || eve.status.value === 'resuming')
+
+// `busy` also covers a submitted answer or other running work; eve only forbids answering while resuming.
+const isResuming = computed(() => eve.status.value === 'resuming')
+const activePromptId = computed(() => nextPrompt(eve.view.value)?.interactionId ?? null)
 
 const latestAssistantParts = computed(() => {
   const list = eve.messages.value
@@ -79,11 +85,14 @@ async function submit(textOverride?: string): Promise<void> {
   }
 }
 
-async function handleAnswer(payload: { interactionId: string; optionId: string }): Promise<void> {
+async function handleAnswer(payload: InteractionAnswer): Promise<void> {
+  pendingAnswer.value = payload
+
   try {
     await eve.respond([{ interactionId: payload.interactionId, optionId: payload.optionId }])
   } catch {
     /* Transport errors surface through eve.error. */
+    if (pendingAnswer.value === payload) pendingAnswer.value = null
   }
 }
 
@@ -164,7 +173,7 @@ onBeforeUnmount(() => agentStore.setBusy(false))
         </div>
       </div>
 
-      <AgentMessageItem v-for="msg in eve.messages.value" :key="msg.id" :message="msg" :disabled="isBusy" @answer="handleAnswer" />
+      <AgentMessageItem v-for="msg in eve.messages.value" :key="msg.id" :message="msg" :disabled="isResuming" :pending-answer="pendingAnswer" :active-prompt-id="activePromptId" @answer="handleAnswer" />
 
       <AgentActivityBar :activity="activity" />
     </div>

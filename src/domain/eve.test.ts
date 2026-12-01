@@ -4,6 +4,9 @@ import {
   buildClientContext,
   defaultPromptForContext,
   describeActivity,
+  describeInteraction,
+  describeInteractionOutcome,
+  interactionPhase,
   describeToolState,
   formatContextLabel,
   normalizeEveUrl,
@@ -162,6 +165,59 @@ describe('describeActivity', () => {
       phase: 'waiting',
       active: true,
     })
+    expect(describeActivity('idle', [{ type: 'interaction', status: 'open', request: { kind: 'approval' } }]).label).toBe(
+      'Esperando tu aprobación…',
+    )
+    expect(
+      describeActivity('idle', [
+        { type: 'tool', name: 'merge', label: 'Merge', state: 'waiting', interaction: { status: 'open', request: { kind: 'question' } } },
+      ]).label,
+    ).toBe('Esperando tu respuesta…')
+    expect(
+      describeActivity('idle', [
+        { type: 'interaction', status: 'open', request: { kind: 'approval' } },
+        { type: 'interaction', status: 'open', request: { kind: 'question' } },
+      ]).label,
+    ).toBe('Esperando tu aprobación…')
     expect(describeActivity('idle', [])).toEqual({ label: 'Listo', phase: 'idle', active: false })
+  })
+})
+
+describe('describeInteraction', () => {
+  it('gives each request kind its own title and icon, with a fallback for unknown kinds', () => {
+    expect(describeInteraction('approval')).toMatchObject({ title: 'Aprobación requerida', icon: 'shield' })
+    expect(describeInteraction('sign-in')).toMatchObject({ icon: 'sign-in' })
+    expect(describeInteraction('future-kind')).toMatchObject({ title: 'Confirmación requerida' })
+  })
+})
+
+describe('describeInteractionOutcome', () => {
+  it('words an accepted outcome by kind and maps negative and abandoned endings to their tones', () => {
+    expect(describeInteractionOutcome('approval', 'accepted')).toEqual({ label: 'Aprobado', tone: 'open', icon: 'check-circle' })
+    expect(describeInteractionOutcome('sign-in', 'accepted').label).toBe('Conectado')
+    expect(describeInteractionOutcome('question', 'accepted').label).toBe('Respondida')
+    expect(describeInteractionOutcome('approval', 'declined').tone).toBe('closed')
+    expect(describeInteractionOutcome('approval', 'failed')).toMatchObject({ label: 'Falló', tone: 'closed' })
+    expect(describeInteractionOutcome('approval', 'invalid').label).toBe('Falló')
+    expect(describeInteractionOutcome('approval', 'expired')).toMatchObject({ label: 'Caducada', tone: 'draft', icon: 'clock' })
+    expect(describeInteractionOutcome('approval', 'withdrawn')).toMatchObject({ label: 'Cancelada', tone: 'draft' })
+    expect(describeInteractionOutcome('approval', undefined).label).toBe('Resuelta')
+  })
+})
+
+describe('interactionPhase', () => {
+  const base = { interactionId: 'a', status: 'open', answered: false, pendingId: null, activePromptId: 'a' } as const
+
+  it('lets only the prompt at the head of the queue be answered', () => {
+    expect(interactionPhase(base)).toBe('active')
+    expect(interactionPhase({ ...base, activePromptId: 'b' })).toBe('queued')
+    expect(interactionPhase({ ...base, activePromptId: null })).toBe('active')
+  })
+
+  it('reports a submitted or locally pending answer as sending, and a decided prompt as settled', () => {
+    expect(interactionPhase({ ...base, answered: true, activePromptId: 'b' })).toBe('sending')
+    expect(interactionPhase({ ...base, pendingId: 'a' })).toBe('sending')
+    expect(interactionPhase({ ...base, pendingId: 'b' })).toBe('active')
+    expect(interactionPhase({ ...base, status: 'settled', answered: true })).toBe('settled')
   })
 })

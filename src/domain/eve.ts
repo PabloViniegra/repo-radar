@@ -24,6 +24,33 @@ export interface ToolStateMeta {
   active: boolean
 }
 
+export interface InteractionAnswer {
+  interactionId: string
+  optionId: string
+}
+
+export type InteractionPhase = 'active' | 'queued' | 'sending' | 'settled'
+
+export interface InteractionPhaseInput {
+  interactionId: string
+  status: 'open' | 'settled'
+  answered: boolean
+  pendingId: string | null
+  activePromptId: string | null
+}
+
+export interface InteractionMeta {
+  title: string
+  icon: string
+  waitingLabel: string
+}
+
+export interface InteractionOutcomeMeta {
+  label: string
+  tone: ToolTone
+  icon: string
+}
+
 export type ActivityPhase = 'idle' | 'resuming' | 'thinking' | 'reasoning' | 'tool' | 'waiting' | 'writing'
 
 export interface ActivitySummary {
@@ -36,14 +63,14 @@ export type ActivityPartInput =
   | { readonly type: 'text'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'reasoning'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'file' }
-  | { readonly type: 'interaction'; readonly status: 'open' | 'settled' }
+  | { readonly type: 'interaction'; readonly status: 'open' | 'settled'; readonly request?: { readonly kind: string } }
   | {
       readonly type: 'tool'
       readonly name: string
       readonly label: string
       readonly state: string
       readonly hidden?: true
-      readonly interaction?: { readonly status: 'open' | 'settled' }
+      readonly interaction?: { readonly status: 'open' | 'settled'; readonly request?: { readonly kind: string } }
     }
 
 /** Normalise an Eve deployment URL, rejecting unsupported schemes. */
@@ -215,7 +242,7 @@ export function describeToolState(state: string): ToolStateMeta {
       return { label: 'Ejecutando…', tone: 'pending', icon: 'sync', active: true }
     case 'waiting':
     case 'awaiting-input':
-      return { label: 'Requiere acción', tone: 'pending', icon: 'key', active: true }
+      return { label: 'Requiere acción', tone: 'pending', icon: 'shield', active: true }
     case 'completed':
     case 'succeeded':
     case 'done':
@@ -238,15 +265,14 @@ export function describeActivity(
     return { label: 'Recuperando sesión…', phase: 'resuming', active: true }
   }
 
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    const part = parts[i]
-
+  // Oldest first, matching the prompt queue that only lets the oldest open request be answered.
+  for (const part of parts) {
     if (part.type === 'interaction' && part.status === 'open') {
-      return { label: 'Esperando tu confirmación…', phase: 'waiting', active: true }
+      return { label: describeInteraction(part.request?.kind ?? '').waitingLabel, phase: 'waiting', active: true }
     }
 
     if (part.type === 'tool' && part.interaction?.status === 'open') {
-      return { label: 'Esperando tu confirmación…', phase: 'waiting', active: true }
+      return { label: describeInteraction(part.interaction.request?.kind ?? '').waitingLabel, phase: 'waiting', active: true }
     }
   }
 
@@ -271,4 +297,53 @@ export function describeActivity(
   }
 
   return { label: 'Pensando…', phase: 'thinking', active: true }
+}
+
+export function describeInteraction(kind: string): InteractionMeta {
+  switch (kind) {
+    case 'approval':
+      return { title: 'Aprobación requerida', icon: 'shield', waitingLabel: 'Esperando tu aprobación…' }
+    case 'question':
+      return { title: 'Eve te pregunta', icon: 'question', waitingLabel: 'Esperando tu respuesta…' }
+    case 'sign-in':
+      return { title: 'Inicio de sesión requerido', icon: 'sign-in', waitingLabel: 'Esperando que inicies sesión…' }
+    case 'budget':
+      return { title: 'Límite de presupuesto', icon: 'credit-card', waitingLabel: 'Esperando tu confirmación de presupuesto…' }
+    default:
+      return { title: 'Confirmación requerida', icon: 'comment-discussion', waitingLabel: 'Esperando tu confirmación…' }
+  }
+}
+
+export function interactionPhase(input: InteractionPhaseInput): InteractionPhase {
+  if (input.status === 'settled') return 'settled'
+
+  if (input.answered || input.pendingId === input.interactionId) return 'sending'
+
+  if (input.activePromptId !== null && input.activePromptId !== input.interactionId) return 'queued'
+
+  return 'active'
+}
+
+export function describeInteractionOutcome(kind: string, outcome: string | undefined): InteractionOutcomeMeta {
+  switch (outcome) {
+    case 'accepted':
+      if (kind === 'sign-in') return { label: 'Conectado', tone: 'open', icon: 'check-circle' }
+
+      if (kind === 'question') return { label: 'Respondida', tone: 'open', icon: 'check-circle' }
+
+      return { label: 'Aprobado', tone: 'open', icon: 'check-circle' }
+    case 'declined':
+      return { label: 'Rechazado', tone: 'closed', icon: 'x-circle' }
+    case 'failed':
+    case 'invalid':
+      return { label: 'Falló', tone: 'closed', icon: 'x-circle' }
+    case 'expired':
+      return { label: 'Caducada', tone: 'draft', icon: 'clock' }
+    case 'withdrawn':
+    case 'interrupted':
+    case 'abandoned':
+      return { label: 'Cancelada', tone: 'draft', icon: 'skip' }
+    default:
+      return { label: 'Resuelta', tone: 'draft', icon: 'dot-fill' }
+  }
 }

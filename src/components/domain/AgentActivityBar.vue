@@ -35,7 +35,7 @@ useAnimation(
   <div v-if="activity.active" :class="[$style.bar, { [$style['bar--waiting']]: isWaiting }]" role="status" aria-live="polite">
     <div :class="$style.row">
       <span ref="iconWrap" :class="[$style.icon, isWaiting ? $style['icon-waiting'] : $style['icon-active']]">
-        <OctIcon :name="isWaiting ? 'key' : 'sync'" :size="14" />
+        <OctIcon :name="isWaiting ? 'shield' : 'sync'" :size="14" />
       </span>
       <span class="t-caption truncate" :class="$style.label">{{ activity.label }}</span>
     </div>

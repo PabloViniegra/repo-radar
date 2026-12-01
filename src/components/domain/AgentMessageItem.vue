@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EveMessage, EveMessagePart } from 'eve/vue'
+import type { InteractionAnswer } from '@/domain/eve'
 import AgentInteractionCard from './AgentInteractionCard.vue'
 import AgentReasoningBlock from './AgentReasoningBlock.vue'
 import AgentToolCall from './AgentToolCall.vue'
@@ -7,10 +8,12 @@ import AgentToolCall from './AgentToolCall.vue'
 defineProps<{
   message: EveMessage
   disabled?: boolean
+  pendingAnswer?: InteractionAnswer | null
+  activePromptId?: string | null
 }>()
 
 const emit = defineEmits<{
-  answer: [payload: { interactionId: string; optionId: string }]
+  answer: [payload: InteractionAnswer]
 }>()
 
 function partKey(part: EveMessagePart, idx: number): string {
@@ -47,6 +50,8 @@ function partKey(part: EveMessagePart, idx: number): string {
           v-else-if="part.type === 'tool' && !part.hidden"
           :part="part"
           :disabled="disabled"
+          :pending-answer="pendingAnswer"
+          :active-prompt-id="activePromptId"
           @answer="emit('answer', $event)"
         />
 
@@ -54,6 +59,8 @@ function partKey(part: EveMessagePart, idx: number): string {
           v-else-if="part.type === 'interaction'"
           :interaction="part"
           :disabled="disabled"
+          :pending-answer="pendingAnswer"
+          :active-prompt-id="activePromptId"
           @answer="emit('answer', $event)"
         />
       </template>
