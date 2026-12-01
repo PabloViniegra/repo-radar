@@ -4,7 +4,7 @@ import OctIcon from '@/components/ui/OctIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
-import { absoluteTime, relativeTime } from '@/domain/time'
+import { absoluteTime, clockTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useAgentStore } from '@/stores/agent'
@@ -12,45 +12,50 @@ import { useAgentStore } from '@/stores/agent'
 const now = useNow()
 const agent = useAgentStore()
 
-const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number }>(), { limit: 6 })
+const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number; staleSince?: string | null }>(), { limit: 6, staleSince: null })
 const expanded = ref(false)
 const hidden = computed(() => Math.max(0, props.items.length - props.limit))
 const visible = computed(() => (expanded.value ? props.items : props.items.slice(0, props.limit)))
 const tick = computed(() => now.value)
+
+function hasSubject(item: AttentionItem): boolean {
+  return item.detail !== item.repo
+}
+
+function label(item: AttentionItem): string {
+  return `${item.title}: ${hasSubject(item) ? `${item.detail}, ` : ''}${item.repo}. Abrir en GitHub`
+}
 </script>
 
 <template>
   <div class="card">
-    <div v-if="!visible.length" :class="$style.clear">
+    <div v-if="!visible.length && staleSince" :class="$style.clear">
+      <OctIcon name="check-circle" :size="16" class="subtle" />
+      <span class="t-title">Nada pendiente a las {{ clockTime(staleSince) }}</span>
+      <span class="t-body-sm muted">La última sincronización falló; puede haber cambios sin ver.</span>
+    </div>
+    <div v-else-if="!visible.length" :class="$style.clear">
       <span :class="$style.ok">
         <OctIcon name="check-circle" :size="16" />
         <RadarPing trigger="clear" />
       </span>
       <span class="t-title">Todo en orden</span>
-      <span class="t-body-sm muted">Sin fallos de CI, revisiones pendientes ni PRs parados.</span>
+      <span class="t-body-sm muted">Sin CI fallando, revisiones pendientes, cambios solicitados ni PRs sin actividad.</span>
     </div>
     <div v-else class="list">
-      <div
-        v-for="item in visible"
-        :key="item.id"
-        class="row"
-        :class="$style['att-row']"
-        data-row
-        tabindex="0"
-        role="group"
-        @click="openExternal(item.url)"
-        @keydown.enter.self="openExternal(item.url)"
-      >
-        <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" />
-        <RepoName :class="$style.repo" :full="item.repo" strong />
-        <span :class="$style.title">{{ item.title }}</span>
-        <span class="truncate muted t-body-sm" :class="$style.detail" :title="item.detail">{{ item.detail !== item.repo ? item.detail : '' }}</span>
-        <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
+      <div v-for="item in visible" :key="item.id" class="row" :class="$style['att-row']">
+        <a :href="item.url" data-row :class="$style.link" :aria-label="label(item)" @click.prevent="openExternal(item.url)">
+          <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" />
+          <RepoName :class="$style.repo" :full="item.repo" strong />
+          <span :class="[$style.title, hasSubject(item) && 't-body-sm muted']">{{ item.title }}</span>
+          <span class="truncate t-body-medium" :class="$style.detail" :title="hasSubject(item) ? item.detail : undefined">{{ hasSubject(item) ? item.detail : '' }}</span>
+          <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
+        </a>
         <button
           :class="$style.ask"
           aria-label="Preguntar a Eve sobre este elemento"
           title="Preguntar a Eve"
-          @click.stop="agent.askAbout({ kind: 'attention', item })"
+          @click="agent.askAbout({ kind: 'attention', item })"
         >
           <OctIcon name="sparkle-fill" :size="14" />
         </button>
@@ -74,8 +79,28 @@ const tick = computed(() => now.value)
   display: inline-flex;
   color: var(--color-state-open);
 }
+.att-row:hover {
+  background: var(--color-surface-subtle);
+}
+.att-row:has(.link:focus-visible) {
+  background: var(--color-surface-muted);
+}
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  align-self: stretch;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
 .repo {
-  flex: 0 0 220px;
+  flex: 0 1 220px;
   min-width: 0;
 }
 .title {
@@ -130,7 +155,7 @@ const tick = computed(() => now.value)
   transition: opacity var(--motion-fast) var(--motion-ease-out);
 }
 .att-row:hover .ask,
-.att-row:focus-visible .ask,
+.att-row:focus-within .ask,
 .ask:focus-visible {
   opacity: 1;
 }

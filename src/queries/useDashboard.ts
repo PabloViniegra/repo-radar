@@ -39,15 +39,14 @@ function createDashboard() {
   const runs = computed(() => runsQuery.data.value?.runs ?? NO_RUNS)
   const rateLimit = computed(() => snapshot.value?.rateLimit ?? runsQuery.data.value?.rateLimit ?? null)
 
-  const loaded = computed(() => snapshot.value !== undefined && runsQuery.data.value !== undefined)
+  const loaded = computed(() => snapshot.value !== undefined)
+  const runsLoaded = computed(() => runsQuery.data.value !== undefined)
   const syncing = computed(() => dashboardQuery.isFetching.value || runsQuery.isFetching.value)
   const lastSyncedAt = computed(() => (dashboardQuery.dataUpdatedAt.value ? new Date(dashboardQuery.dataUpdatedAt.value).toISOString() : null))
 
-  const error = computed<SyncError | null>(() => {
-    const cause = dashboardQuery.error.value ?? runsQuery.error.value
-
-    return cause ? describeSyncError(toSyncError(cause)) : null
-  })
+  const describe = (cause: Error | null) => (cause ? describeSyncError(toSyncError(cause)) : null)
+  const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value))
+  const snapshotError = computed<SyncError | null>(() => describe(dashboardQuery.error.value))
 
   const reviewRequestedRepos = computed(() => new Set(reviewRequested.value.map((p) => p.repo)))
 
@@ -106,8 +105,10 @@ function createDashboard() {
     syncing,
     lastSyncedAt,
     error,
+    snapshotError,
     changed,
     loaded,
+    runsLoaded,
     visibleRepos,
     healthById,
     failingRepos,

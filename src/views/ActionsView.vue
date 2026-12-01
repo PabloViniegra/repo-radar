@@ -13,7 +13,7 @@ type Tab = 'failing' | 'active' | 'recent'
 
 const dashboard = useDashboard()
 const settings = useSettingsStore()
-const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.loaded)
+const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded)
 
 const tabs = computed(() => [
   { id: 'failing' as const, label: 'Fallidas', count: dashboard.failingRuns.length, state: 'closed' as const },
@@ -37,7 +37,7 @@ const list = computed(
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
     <TabBar v-model="tab" :tabs="tabs" panel-id="actions-panel" />
     <div id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">
-      <SkeletonRows v-if="!dashboard.loaded" />
+      <SkeletonRows v-if="!dashboard.runsLoaded" />
       <EmptyState
         v-else-if="!list.length"
         :icon="tab === 'failing' ? 'check-circle' : 'play'"

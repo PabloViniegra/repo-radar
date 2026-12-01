@@ -25,6 +25,20 @@ const health = computed(() => dashboard.healthById.get(props.repo.id))
 const ci = computed(() => ciMeta(props.repo.ci))
 const pinned = computed(() => settings.isPinned(props.repo.nameWithOwner))
 
+const label = computed(() =>
+  [
+    props.repo.nameWithOwner,
+    props.repo.isPrivate && 'privado',
+    props.repo.isArchived && 'archivado',
+    health.value?.label,
+    `${props.repo.openPrs} pull requests abiertos en el repositorio`,
+    `${props.repo.openIssues} issues abiertos`,
+    'abrir en GitHub',
+  ]
+    .filter(Boolean)
+    .join(', '),
+)
+
 const pushed = computed(() => {
   void now.value
 
@@ -36,21 +50,15 @@ const pushed = computed(() => {
   <div
     v-flash="dashboard.changed.has(repo.id)"
     class="row" :class="$style['repo-row']"
-    data-row
-    tabindex="0"
-    role="group"
-    :aria-label="`${repo.nameWithOwner}, ${health?.label}, ${repo.openPrs} pull requests abiertos, ${repo.openIssues} issues abiertos`"
-    aria-keyshortcuts="Enter"
     @click="openExternal(repo.url)"
-    @keydown.enter.self="openExternal(repo.url)"
   >
     <StatusDot :state="health?.state ?? 'draft'" :pulse="health?.pulse" :label="health?.label" />
 
-    <div :class="$style.name">
+    <a :href="repo.url" data-row :class="$style.name" :aria-label="label" @click.prevent.stop="openExternal(repo.url)">
       <RepoName :full="repo.nameWithOwner" strong />
       <OctIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Privado" />
       <OctIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archivado" />
-    </div>
+    </a>
 
     <span class="t-body-sm muted" :class="$style.lang">
       <template v-if="repo.language">
@@ -60,6 +68,7 @@ const pushed = computed(() => {
     </span>
 
     <button
+      tabindex="-1"
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
       :title="`${repo.openPrs} ${repo.openPrs === 1 ? 'pull request abierto' : 'pull requests abiertos'}`"
       :aria-label="`${repo.openPrs} pull requests abiertos, abrir en GitHub`"
@@ -69,13 +78,14 @@ const pushed = computed(() => {
     </button>
 
     <span :class="$style.ci">
-      <button v-if="ci" :class="$style['ci-btn']" :aria-label="`${ci.label}, abrir Actions en GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
+      <button v-if="ci" tabindex="-1" :class="$style['ci-btn']" :aria-label="`${ci.label}, abrir Actions en GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
         <StatusBadge :meta="ci" compact />
       </button>
       <span v-else class="subtle" title="Sin comprobaciones en la rama principal">—</span>
     </span>
 
     <button
+      tabindex="-1"
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
       :title="`${repo.openIssues} ${repo.openIssues === 1 ? 'issue abierto' : 'issues abiertos'}`"
       :aria-label="`${repo.openIssues} issues abiertos, abrir en GitHub`"
@@ -115,11 +125,24 @@ const pushed = computed(() => {
   display: grid;
   grid-template-columns: 8px minmax(180px, 2fr) 110px 52px 28px 52px minmax(120px, 1fr) 28px 28px;
 }
+.repo-row:hover {
+  background: var(--color-surface-subtle);
+}
+.repo-row:has(.name:focus-visible) {
+  background: var(--color-surface-muted);
+}
 .name {
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: var(--space-2);
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.name:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
 }
 .lang {
   display: flex;
@@ -186,9 +209,9 @@ const pushed = computed(() => {
   transition: opacity var(--motion-fast) var(--motion-ease-out);
 }
 .repo-row:hover .pin,
-.repo-row:focus-visible .pin,
+.repo-row:focus-within .pin,
 .repo-row:hover .ask,
-.repo-row:focus-visible .ask,
+.repo-row:focus-within .ask,
 .pin--on,
 .pin:focus-visible,
 .ask:focus-visible {

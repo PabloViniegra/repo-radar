@@ -5,6 +5,7 @@ import TitleBar from '@/components/domain/TitleBar.vue'
 import SideNav from '@/components/domain/SideNav.vue'
 import AgentDrawer from '@/components/domain/AgentDrawer.vue'
 import CommandPalette from '@/components/domain/CommandPalette.vue'
+import ShortcutHelp from '@/components/domain/ShortcutHelp.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import AuthView from '@/views/AuthView.vue'
@@ -43,6 +44,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
         <AgentDrawer />
       </div>
       <CommandPalette />
+      <ShortcutHelp />
     </SessionScope>
   </div>
 </template>

@@ -1,7 +1,33 @@
-import { HEALTH_WEIGHT, type StateMeta } from './state'
+import { HEALTH_WEIGHT, isFailing, type StateMeta } from './state'
 import type { Repo } from './types'
 
 export type RepoSort = 'health' | 'activity' | 'name'
+
+const REPO_SCOPES = ['all', 'mine', 'failing'] as const
+
+export type RepoScope = (typeof REPO_SCOPES)[number]
+
+export function nextScope(scope: RepoScope): RepoScope {
+  return REPO_SCOPES[(REPO_SCOPES.indexOf(scope) + 1) % REPO_SCOPES.length]
+}
+
+interface RepoQuery {
+  scope: RepoScope
+  text: string
+  owner: string | undefined
+}
+
+/** Text matches the visible `owner/name` only, so every hit is explainable from the row. */
+export function filterRepos(repos: Repo[], { scope, text, owner }: RepoQuery): Repo[] {
+  const q = text.trim().toLowerCase()
+
+  return repos.filter(
+    (r) =>
+      (scope !== 'failing' || isFailing(r.ci)) &&
+      (scope !== 'mine' || r.owner === owner) &&
+      (!q || r.nameWithOwner.toLowerCase().includes(q)),
+  )
+}
 
 interface VisibilityFilter {
   showArchived: boolean

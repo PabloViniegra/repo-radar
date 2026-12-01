@@ -2,7 +2,9 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
+import { useOverviewStore } from '@/stores/overview'
 import { usePalette } from './usePalette'
+import { useShortcutHelp } from './useShortcutHelp'
 
 const GO_TARGETS = new Map([
   ['o', '/'],
@@ -42,9 +44,13 @@ export function useShortcuts(): void {
   const dashboard = useDashboard()
   const palette = usePalette()
   const agent = useAgentStore()
+  const overview = useOverviewStore()
+  const help = useShortcutHelp()
   let pendingG: ReturnType<typeof setTimeout> | null = null
 
   const onKey = (e: KeyboardEvent) => {
+    if (help.open.value) return
+
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       palette.toggle()
@@ -90,6 +96,14 @@ export function useShortcuts(): void {
 
       case 'r':
         dashboard.sync()
+        break
+      case '?':
+        e.preventDefault()
+        help.show()
+        break
+      case 'f':
+        if (router.currentRoute.value.path === '/') overview.cycleScope()
+
         break
       case 'j':
       case 'ArrowDown':

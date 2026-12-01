@@ -1,19 +1,40 @@
 <script setup lang="ts" generic="T extends string">
-defineProps<{ options: { id: T; label: string }[]; label: string }>()
+const props = defineProps<{ options: { id: T; label: string }[]; label: string; keyshortcuts?: string }>()
 
 const model = defineModel<T>({ required: true })
+
+const STEP = new Map([
+  ['ArrowRight', 1],
+  ['ArrowDown', 1],
+  ['ArrowLeft', -1],
+  ['ArrowUp', -1],
+])
+
+function onKeydown(e: KeyboardEvent, index: number) {
+  const n = props.options.length
+  const step = STEP.get(e.key)
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : step ? (index + step + n) % n : -1
+
+  if (next === -1) return
+  e.preventDefault()
+  model.value = props.options[next].id
+  const group = e.currentTarget instanceof HTMLElement ? e.currentTarget.parentElement : null
+  group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+}
 </script>
 
 <template>
-  <div :class="$style.segmented" role="radiogroup" :aria-label="label">
+  <div :class="$style.segmented" role="radiogroup" :aria-label="label" :aria-keyshortcuts="keyshortcuts">
     <button
-      v-for="o in options"
+      v-for="(o, i) in options"
       :key="o.id"
       type="button"
       role="radio"
       :aria-checked="model === o.id"
+      :tabindex="model === o.id ? 0 : -1"
       :class="[$style.option, { [$style.on]: model === o.id }]"
       @click="model = o.id"
+      @keydown="onKeydown($event, i)"
     >
       {{ o.label }}
     </button>

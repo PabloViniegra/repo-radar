@@ -239,12 +239,9 @@ components:
     textColor: "{colors.dark.text}"
     rounded: "{rounded.lg}"
     padding: 16px
-  summary-tile:
-    backgroundColor: "{colors.dark.surface}"
-    textColor: "{colors.dark.text}"
-    typography: "{typography.display}"
-    rounded: "{rounded.lg}"
-    padding: 16px
+  attention-count:
+    textColor: "{colors.dark.text-muted}"
+    typography: "{typography.body-sm}"
   list-row:
     textColor: "{colors.dark.text}"
     typography: "{typography.body}"
@@ -411,7 +408,7 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 │ Pull reqs 7│  ✕ acme/api      CI failing on main · 12m                │
 │ Reviews  2 │  ◉ acme/web #142 Review requested · 1h                   │
 │ Actions  3 │                                                         │
-│ Issues  14 │  [PRs 7] [Failing runs 3] [Review req 2] [Issues 14]     │
+│ Issues  14 │  1 failing CI · 2 reviews · 7 your PRs · 14 issues      │
 │ ────────── │                                                         │
 │ Pinned     │  Repositories                     [Filter…] [Sort ▾]    │
 │ ● web      │  ● acme/web    TS   ⇄ 2  ✕  ◎ 4   main · 3h             │
@@ -482,11 +479,11 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Button** — `button-primary` (inverted, one per view), `button-secondary` (1px `border`, hover `button-secondary-hover` + `border-strong`), `button-ghost`. Sizes are 28/32/40px; icon-only buttons are square.
 - **Input / Search** — `input`, with a 1px `border`. Focus adds `border-strong` and a focus ring. Leading `search` icon, trailing `kbd` hint.
 - **Select** (`AppSelect`) — styled like `input` with a trailing `chevron-down` Octicon instead of the native arrow. Hover adds `border-strong`.
-- **Segmented control** (`SegmentedControl`) — a `radiogroup` on `surface-subtle`; the checked option sits on `surface` with a `border-strong` ring. Used for scope and theme switches.
+- **Segmented control** (`SegmentedControl`) — a `radiogroup` on `surface-subtle`; the checked option sits on `surface` with a `border-strong` ring. Roving tabindex: Tab reaches the checked option, arrow keys and Home/End move and select. Used for scope and theme switches.
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.
 - **StatusDot** — 8px. `pending` pulses.
-- **Card / SummaryTile** — the tile has a `label-caps` label and a `display` value. Tiles sit side by side inside one card, separated by 1px `border` dividers, never as separate cards. A zero value renders in `text-subtle` so non-zero totals lead; a non-zero value is colored only when it is semantic (for example, Failing runs > 0 → `state-closed`). Each tile links to the list it counts, including the tab (`/actions?tab=failing`); a tile that totals several lists links to the page that holds them.
+- **AttentionCounts** — compact totals under the attention list, never competing with its counter: `body-sm` links of a tabular `body-medium` number plus a plural label (repos with failing CI, pending reviews, your or assigned PRs, assigned issues), each named by its real scope so it never reads as the attention count. A zero renders in `text-subtle`; a non-zero number is colored only when semantic (failing CI → `state-closed`, reviews → `state-pending`). Each links to the list it counts, including the tab. The attention list stays the visual lead; totals never use `display` type.
 - **Tabs** — Vercel underline tabs. The active tab has `text` and a 2px bottom indicator; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`).
 - **Skeleton** — shimmers from `surface-subtle` to `surface-muted` and matches the final row shape. Lists never use generic spinners.
@@ -494,18 +491,18 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 **Domain**
 
-- **RepoRow** — health dot · `owner/name` · language dot + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin. Click opens the repo on GitHub; the pin toggles pinned state.
+- **RepoRow** — health dot · `owner/name` · language dot + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin. Click opens the repo on GitHub; the pin toggles pinned state. The name is the row's real link and its only `j`/`k` target; Eve and pin stay in the Tab order, while the PR, CI and issue shortcuts are pointer-only because the repo link reaches the same pages.
 - **PullRequestRow** — state icon · title (`body-medium`; `text-muted` if draft) · `#number` (`text-subtle`) · repo · labels · CI badge · review decision · author avatar · relative time.
 - **WorkflowRunRow** — status icon · workflow name · branch chip (`mono`) · 7-char SHA · event · duration (`mono`, tabular) · relative time. Failed runs carry the 2px `state-closed` left edge.
 - **IssueRow** — state icon · title · `#number` · labels · assignee avatars (at most 3 stacked) · comment count · relative time.
-- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-closed`), up to 6 items sorted by severity: failing CI on the default branch > review requested > changes requested on my PR > my PR idle for 7+ days. The empty state is `check-circle` in `state-open` with "All clear".
+- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-closed`), up to 6 items sorted by severity: failing CI on the default branch > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time). The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` `text-muted`. The empty state is `check-circle` in `state-open` with "All clear" and one radar ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". A failed first load replaces the skeletons with an error empty state and Retry instead of shimmering forever.
 - **CommandPalette** — `⌘K` / `Ctrl+K`. Groups: Navigation, Repositories, Pull requests, Issues. Fuzzy filter; ↑/↓ moves, Enter opens, Esc closes.
 - **SyncIndicator** — `sync` icon plus "2m ago". It spins while syncing. On error it shows `alert` in `state-closed`, with the reason in a tooltip.
 - **AuthScreen** — a centered 400px card offering GitHub OAuth Device Flow (the user code is shown in large `mono` with a copy button) or a personal access token as an alternative.
 
 **Data states.** Every data-backed view designs all of these: first load (skeleton rows), loaded, empty (24px Octicon in `text-subtle` + one line), refreshing (content stays, the sync icon spins, no layout shift) and error (an inline banner on `state-closed-container` with a Retry button; a rate limit shows its reset time). When offline, a 32px banner under the titlebar on `state-pending-container` reads "Offline — showing data from 14:32".
 
-**Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open.
+**Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open · `f` cycles the Overview repository scope · `?` shows the shortcut sheet · `Esc` in a filter clears it, then leaves it.
 
 ## Do's and Don'ts
 

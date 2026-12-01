@@ -17,7 +17,7 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
     to: '/actions',
     label: 'Actions',
     icon: 'play',
-    count: dashboard.failingRuns.length,
+    count: dashboard.runsLoaded ? dashboard.failingRuns.length : undefined,
     state: 'closed',
   },
   { to: '/issues', label: 'Issues', icon: 'issue-opened', count: dashboard.assignedIssues.length },

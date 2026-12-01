@@ -10,7 +10,7 @@ export interface AttentionItem {
   title: string
   detail: string
   url: string
-  at: string
+  at: string | null
   severity: number
 }
 
@@ -40,7 +40,7 @@ function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
   const idle = daysSince(pr.updatedAt, reference)
 
   if (!pr.isDraft && idle > STALE_PR_DAYS) {
-    return { ...base, id: `stale:${pr.id}`, state: 'draft', icon: 'clock', title: `Sin actividad hace ${Math.floor(idle)} días`, url: pr.url, severity: 3 }
+    return { ...base, id: `stale:${pr.id}`, state: 'draft', icon: 'clock', title: `Sin actividad desde hace ${Math.floor(idle)} días`, url: pr.url, severity: 3 }
   }
 
   return null
@@ -59,7 +59,8 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
       title: `CI fallando en ${repo.defaultBranch ?? 'la rama principal'}`,
       detail: repo.nameWithOwner,
       url: `${repo.url}/actions`,
-      at: repo.pushedAt ?? '',
+      // The last push may predate or postdate the failing run, so no time is shown.
+      at: null,
       severity: 0,
     })
   }
@@ -84,7 +85,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
     if (item) items.push(item)
   }
 
-  return items.sort((a, b) => a.severity - b.severity || b.at.localeCompare(a.at))
+  return items.sort((a, b) => a.severity - b.severity || (b.at ?? '').localeCompare(a.at ?? ''))
 }
 
 export function attentionCounterState(items: AttentionItem[]): UiState | undefined {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { attentionCounterState, type AttentionItem } from './attention'
+import { attentionCounterState, buildAttention, type AttentionItem } from './attention'
 import type { UiState } from './state'
+import type { PullRequest, Repo } from './types'
 
 const item = (id: string, state: UiState): AttentionItem => ({
   id, state, icon: 'dot', repo: 'o/r', title: '', detail: '', url: '', at: '2026-01-01T00:00:00Z', severity: 1,
@@ -17,5 +18,25 @@ describe('attentionCounterState', () => {
 
   it('is undefined for an empty list', () => {
     expect(attentionCounterState([])).toBeUndefined()
+  })
+})
+
+describe('buildAttention', () => {
+  const failing: Repo = {
+    id: 'r1', name: 'r', owner: 'o', nameWithOwner: 'o/r', url: 'https://github.com/o/r', description: null, isPrivate: false,
+    isArchived: false, isFork: false, pushedAt: '2026-01-05T00:00:00Z', stargazerCount: 0, language: null, defaultBranch: 'main',
+    ci: 'FAILURE', openPrs: 0, openIssues: 0,
+  }
+
+  const idlePr: PullRequest = {
+    id: 'p1', number: 7, title: 'Fix', url: 'u', isDraft: false, state: 'OPEN', createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z', repo: 'o/r', author: null, labels: [], reviewDecision: null, ci: null, comments: 0,
+  }
+
+  it('ranks failing CI first and gives it no time, since the push time is not the failure time', () => {
+    const [ci, stale] = buildAttention({ failingRepos: [failing], reviewRequested: [], myPrs: [idlePr] }, Date.parse('2026-01-10T00:00:00Z'))
+
+    expect(ci).toMatchObject({ id: 'ci:r1', at: null })
+    expect(stale.title).toBe('Sin actividad desde hace 9 días')
   })
 })
