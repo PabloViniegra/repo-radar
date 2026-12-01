@@ -131,8 +131,8 @@ async function signOut() {
 </template>
 
 <style module>
-.settings {
-  max-width: 720px;
+.settings > section {
+  max-width: 672px;
 }
 .group {
   display: flex;

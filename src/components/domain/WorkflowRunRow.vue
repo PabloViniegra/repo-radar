@@ -41,7 +41,7 @@ const timing = computed(() => {
         </div>
         <div class="t-body-sm" :class="$style['sub-line']">
           <RepoName :full="run.repo" />
-          <span class="subtle truncate" :title="run.title">{{ run.title }}</span>
+          <span class="subtle truncate" :class="$style.message" :title="run.title">{{ run.title }}</span>
         </div>
       </div>
 
@@ -106,6 +106,9 @@ const timing = computed(() => {
 }
 .title-line {
   align-items: baseline;
+}
+.message {
+  flex: 1 1 0;
 }
 .title {
   font-weight: var(--type-body-medium-weight);
