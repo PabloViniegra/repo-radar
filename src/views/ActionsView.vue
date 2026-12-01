@@ -5,13 +5,13 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import WorkflowRunRow from '@/components/domain/WorkflowRunRow.vue'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { useRouteTab } from '@/composables/useRouteTab'
 
 type Tab = 'failing' | 'active' | 'recent'
 
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 const settings = useSettingsStore()
 const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.loaded)
 
@@ -42,7 +42,7 @@ const list = computed(
         v-else-if="!list.length"
         :icon="tab === 'failing' ? 'check-circle' : 'play'"
         :positive="tab === 'failing'"
-        :title="tab === 'failing' ? 'All clear' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
+        :title="tab === 'failing' ? 'No failing runs' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
         :hint="tab === 'failing' ? 'The latest run of every workflow is passing.' : undefined"
       />
       <div v-else class="card list">

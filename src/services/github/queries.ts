@@ -117,8 +117,6 @@ export const SEARCH_QUERY = /* GraphQL */ `
   ${ISSUE_FIELDS}
 `
 
-/* ---------- Raw response shapes ---------- */
-
 type Rollup = { state: 'SUCCESS' | 'FAILURE' | 'ERROR' | 'PENDING' | 'EXPECTED' } | null
 
 type RawActor = { login: string; avatarUrl: string } | null
@@ -201,8 +199,6 @@ export interface SearchResponse {
   repoIssues: SearchConn<RawIssue>
   rateLimit: { remaining: number; limit: number; resetAt: string } | null
 }
-
-/* ---------- REST: Actions ---------- */
 
 export interface RawWorkflowRun {
   id: number

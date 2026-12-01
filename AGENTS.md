@@ -10,13 +10,15 @@ Hard constraints:
 
 - No telemetry or third-party network calls. The CSP only allows `api.github.com` and GitHub avatars.
 - The GitHub token lives only in the OS keychain (Rust side). Never persist it in `localStorage`, files or `.env`.
-- New dependencies (e.g. zod, TanStack Query, drizzle, test runners, linters) require explicit approval from the owner first.
+- New dependencies (e.g. zod, drizzle, test runners, linters) require explicit approval from the owner first.
 
 ## Stack
 
 - pnpm 11, Vitest, Oxlint with the vendored anti-slop plugin.
 - Tauri 2 (Rust) in `src-tauri/`: OAuth Device Flow and keychain commands in `src/auth.rs`.
 - Vue 3.5 with `<script setup lang="ts">`, Vue Router 4 (hash history), Pinia 3 setup stores.
+- TanStack Query (`@tanstack/vue-query`) for all GitHub data fetching and caching.
+- GSAP for all animation, through the engine in `src/animations/`.
 - TypeScript ~5.8 in strict mode, Vite 7.
 - CSS Modules (`<style module>`) on top of design tokens in `src/styles/tokens.css`.
 - `@primer/octicons` icons, Geist / Geist Mono fonts.
@@ -42,15 +44,16 @@ Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` before consideri
 
 ## Architecture
 
-Dependencies point one way: `views → components → stores → services / platform → domain`.
+Dependencies point one way: `views → components → queries → stores → services / platform → domain`.
 
 | Path | Responsibility | May import |
 |---|---|---|
 | `src/domain/` | Pure TypeScript: types, state mapping, ranking, diffing, time helpers | nothing from Vue, Tauri or `fetch` |
 | `src/services/github/` | GitHub adapter: HTTP client, GraphQL queries, API → domain mappers | `domain` |
 | `src/platform/tauri.ts` | Wrappers around Tauri APIs and commands | `domain` |
-| `src/stores/` | Pinia setup stores: orchestration, sync, persisted settings | `services`, `platform`, `domain` |
-| `src/composables/` | Reusable Composition API logic (`use*`) | stores, `domain`, `platform` |
+| `src/queries/` | TanStack Query client, key factory, query composables and the shared `useDashboard()` view model | `services`, `stores`, `platform`, `domain` |
+| `src/stores/` | Pinia setup stores: client state only (auth session, settings, UI such as changed-row flashes) | `services`, `platform`, `domain` |
+| `src/composables/` | Reusable Composition API logic (`use*`) | `queries`, stores, `domain`, `platform` |
 | `src/components/ui/` | Presentational primitives: props in, events out, no store access | `domain` types only |
 | `src/components/domain/` | GitHub-specific components | anything above |
 | `src/views/` | Route-level containers | anything above |
@@ -79,11 +82,27 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 - `v-html` only for trusted bundled content (octicon SVGs), never for GitHub data.
 - **Components must stay at or under 250 lines.** Extract logic to `src/domain/` or a composable, or split into child components, before crossing it.
 
+## Data fetching rules
+
+- TanStack Query owns all remote data: fetching, caching, polling, loading and error state. No hand-rolled caches, timers or loading/error flags for server state in stores or components.
+- `src/queries/client.ts` builds the `QueryClient` (defaults, retry via `shouldRetry` in `domain/errors.ts`, 401 → `auth.markExpired()`); `keys.ts` is the only source of query keys (`githubKeys`).
+- Query composables in `src/queries/github.ts` call `src/services/github/` and poll on `settings.pollMinutes`. Components read data through `useDashboard()`, provided once in `App.vue`; `dashboard.sync()` refetches active queries.
+- Behaviour that compares syncs (row flashes, notifications) watches query data in `useSyncChanges()` and uses pure helpers in `domain/changes.ts`.
+- Sign-out and session expiry clear the query cache.
+
+## Animation rules
+
+- GSAP is mandatory for animation. Import only from `@/animations`; do not import `gsap` elsewhere or write CSS keyframes/transitions for motion beyond simple hover/focus feedback (colour, or the opacity of a control revealed on hover/focus).
+- Durations and easings come from the `--motion-*` tokens via `duration(token)` / `ease(token)`; add a token (in `tokens.css` and `DESIGN.md`) instead of hard-coding timings.
+- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `killAnimations` on unmount. Row flashes go through `v-flash`. Add new presets to `engine.ts`.
+- Component motion: `useAnimation(templateRef, (el, reduced) => …, source?)` runs inside a scoped `gsap.matchMedia`, re-runs when the element, `source` or the motion preference changes, and reverts on unmount. Skip or shorten motion when `reduced` is true.
+- `<Transition v-bind="transitionHooks(enter, leave)">` for enter/leave, `v-flash="changed"` for row change flashes; both skip motion under `prefers-reduced-motion`.
+
 ## Styling rules
 
 - Component styles use `<style module>` and `$style`. Class names are kebab-case, accessed as `$style.row` or `$style['row-meta']`.
 - Use `:global(...)` instead of `:deep(...)` to reach global classes from a module.
-- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `selectable`, `card`, `list`, `row`, `flash`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
+- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `selectable`, `card`, `list`, `row`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
 - Consume tokens only: `--color-*`, `--type-*`, `--space-*`, `--size-*`, `--radius-*`, `--motion-*`, `--shadow-*`. No raw hex/rgb colours or ad-hoc font sizes in components.
 - `tokens.css` mirrors the `DESIGN.md` front matter; change both together.
 - Respect `prefers-reduced-motion` and keep visible focus states.

@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { spin, useAnimation } from '@/animations'
 import OctIcon from '@/components/ui/OctIcon.vue'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { absoluteTime, clockTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 
 const now = useNow()
 
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 
 const failed = computed(() => !!dashboard.error)
+const button = useTemplateRef<HTMLElement>('button')
+
+useAnimation(button, (el, reduced) => {
+  if (dashboard.syncing && !reduced && el.firstElementChild) spin(el.firstElementChild)
+}, () => dashboard.syncing)
 
 const text = computed(() => {
   void now.value // re-render as time passes
@@ -32,7 +38,7 @@ const tooltip = computed(() => {
   if (dashboard.error) {
     parts.push(
       dashboard.error.kind === 'rate-limit' && dashboard.error.resetAt
-        ? `Rate limit reached — resets at ${clockTime(dashboard.error.resetAt)}`
+        ? `Rate limit reached, resets at ${clockTime(dashboard.error.resetAt)}`
         : dashboard.error.message,
     )
   }
@@ -48,13 +54,14 @@ const tooltip = computed(() => {
 
 <template>
   <button
+    ref="button"
     :class="[$style.sync, { [$style['sync--error']]: failed }]"
     :title="tooltip"
     :aria-label="`Refresh. ${tooltip}`"
     :disabled="dashboard.syncing"
     @click="dashboard.sync()"
   >
-    <OctIcon :name="failed ? 'alert' : 'sync'" :class="{ [$style.spin]: dashboard.syncing }" />
+    <OctIcon :name="failed ? 'alert' : 'sync'" />
     <span class="t-caption">{{ text }}</span>
   </button>
 </template>
@@ -84,13 +91,5 @@ const tooltip = computed(() => {
 }
 .sync--error {
   color: var(--color-state-closed);
-}
-.spin {
-  animation: spin 900ms linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

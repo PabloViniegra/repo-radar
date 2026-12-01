@@ -8,11 +8,11 @@ import SyncIndicator from './SyncIndicator.vue'
 import { appWindow, isMac } from '@/platform/tauri'
 import { usePalette } from '@/composables/usePalette'
 import { useAuthStore } from '@/stores/auth'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 
 const auth = useAuthStore()
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 const settings = useSettingsStore()
 const palette = usePalette()
 

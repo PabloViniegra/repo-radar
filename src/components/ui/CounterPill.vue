@@ -5,7 +5,7 @@ defineProps<{ value: number; state?: UiState }>()
 </script>
 
 <template>
-  <span :class="[$style.counter, state && value > 0 ? $style[`counter--${state}`] : null]">{{ value }}</span>
+  <span :class="[$style.counter, state && value > 0 ? $style[`counter--${state}`] : null]" :data-state="state && value > 0 ? state : undefined">{{ value }}</span>
 </template>
 
 <style module>

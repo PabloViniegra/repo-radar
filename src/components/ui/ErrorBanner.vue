@@ -11,7 +11,7 @@ defineEmits<{ retry: [] }>()
 
 const message = computed(() =>
   props.error.kind === 'rate-limit' && props.error.resetAt
-    ? `${props.error.message} — resets at ${clockTime(props.error.resetAt)}`
+    ? `${props.error.message}, resets at ${clockTime(props.error.resetAt)}`
     : props.error.message,
 )
 </script>
@@ -20,7 +20,7 @@ const message = computed(() =>
   <div :class="$style.banner" role="alert">
     <OctIcon name="alert" />
     <span>{{ message }}</span>
-    <AppButton size="sm" variant="ghost" @click="$emit('retry')">Retry</AppButton>
+    <AppButton size="sm" variant="secondary" @click="$emit('retry')">Retry</AppButton>
   </div>
 </template>
 

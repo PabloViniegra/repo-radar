@@ -10,12 +10,13 @@ import { ciMeta, prMeta, reviewMeta } from '@/domain/state'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
+import { vFlash } from '@/animations'
 
 const now = useNow()
 
 const props = defineProps<{ pr: PullRequest }>()
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
@@ -30,7 +31,8 @@ const updated = computed(() => {
 
 <template>
   <div
-    class="row" :class="[$style['pr-row'], { flash: dashboard.changed.has(pr.id) }]"
+    v-flash="dashboard.changed.has(pr.id)"
+    class="row" :class="$style['pr-row']"
     data-row
     tabindex="0"
     role="link"

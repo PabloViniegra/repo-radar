@@ -1,0 +1,144 @@
+import { computed, inject, provide, reactive, type InjectionKey } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { toSyncError } from '@/services/github/client'
+import type { Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/types'
+import { isFailing, repoHealth } from '@/domain/state'
+import { describeSyncError } from '@/domain/errors'
+import { buildAttention } from '@/domain/attention'
+import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
+import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
+import { useNow } from '@/composables/useNow'
+import { useChangesStore } from '@/stores/changes'
+import { useSettingsStore } from '@/stores/settings'
+import { useDashboardQuery, useWorkflowRunsQuery } from './github'
+import { githubKeys } from './keys'
+
+const NO_REPOS: Repo[] = []
+const NO_PRS: PullRequest[] = []
+const NO_ISSUES: Issue[] = []
+const NO_RUNS: WorkflowRun[] = []
+
+function createDashboard() {
+  const settings = useSettingsStore()
+  const changes = useChangesStore()
+  const queryClient = useQueryClient()
+  const now = useNow()
+  const dashboardQuery = useDashboardQuery()
+  const snapshot = dashboardQuery.data
+
+  const repos = computed(() => snapshot.value?.repos ?? NO_REPOS)
+  const runsQuery = useWorkflowRunsQuery(computed(() => snapshot.value?.repos))
+
+  const viewer = computed(() => snapshot.value?.viewer ?? null)
+  const reviewRequested = computed(() => snapshot.value?.reviewRequested ?? NO_PRS)
+  const myPrs = computed(() => snapshot.value?.myPrs ?? NO_PRS)
+  const assignedPrs = computed(() => snapshot.value?.assignedPrs ?? NO_PRS)
+  const assignedIssues = computed(() => snapshot.value?.assignedIssues ?? NO_ISSUES)
+  const myIssues = computed(() => snapshot.value?.myIssues ?? NO_ISSUES)
+  const repoIssues = computed(() => snapshot.value?.repoIssues ?? NO_ISSUES)
+  const runs = computed(() => runsQuery.data.value?.runs ?? NO_RUNS)
+  const rateLimit = computed(() => snapshot.value?.rateLimit ?? runsQuery.data.value?.rateLimit ?? null)
+
+  const loaded = computed(() => snapshot.value !== undefined && runsQuery.data.value !== undefined)
+  const syncing = computed(() => dashboardQuery.isFetching.value || runsQuery.isFetching.value)
+  const lastSyncedAt = computed(() => (dashboardQuery.dataUpdatedAt.value ? new Date(dashboardQuery.dataUpdatedAt.value).toISOString() : null))
+
+  const error = computed<SyncError | null>(() => {
+    const cause = dashboardQuery.error.value ?? runsQuery.error.value
+
+    return cause ? describeSyncError(toSyncError(cause)) : null
+  })
+
+  const reviewRequestedRepos = computed(() => new Set(reviewRequested.value.map((p) => p.repo)))
+
+  const visibleRepos = computed(() => filterVisible(repos.value, settings))
+
+  const healthById = computed(() => {
+    const map = new Map<string, ReturnType<typeof repoHealth>>()
+
+    for (const r of repos.value) map.set(r.id, repoHealth(r, reviewRequestedRepos.value))
+
+    return map
+  })
+
+  const failingRepos = computed(() => visibleRepos.value.filter((r) => isFailing(r.ci)))
+
+  const pinnedRepos = computed(() =>
+    settings.pinned
+      .map((name) => repos.value.find((r) => r.nameWithOwner === name))
+      .filter((r): r is Repo => !!r),
+  )
+
+  const failingRuns = computed(() => selectFailingRuns(runs.value))
+  const activeRuns = computed(() => selectActiveRuns(runs.value))
+  const recentRuns = computed(() => selectRecentRuns(runs.value))
+
+  const openPrCount = computed(() => new Set([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value].map((p) => p.id)).size)
+
+  const attention = computed(() =>
+    buildAttention(
+      { failingRepos: failingRepos.value, reviewRequested: reviewRequested.value, myPrs: myPrs.value },
+      now.value,
+    ),
+  )
+
+  const changed = computed(() => changes.changed)
+
+  function sortRepos(list: Repo[], by: RepoSort): Repo[] {
+    return sortRepoList(list, by, healthById.value)
+  }
+
+  function sync(): Promise<void> {
+    return queryClient.refetchQueries({ queryKey: githubKeys.all, type: 'active' }, { cancelRefetch: false })
+  }
+
+  return reactive({
+    viewer,
+    repos,
+    reviewRequested,
+    myPrs,
+    assignedPrs,
+    assignedIssues,
+    myIssues,
+    repoIssues,
+    runs,
+    rateLimit,
+    syncing,
+    lastSyncedAt,
+    error,
+    changed,
+    loaded,
+    visibleRepos,
+    healthById,
+    failingRepos,
+    pinnedRepos,
+    failingRuns,
+    activeRuns,
+    recentRuns,
+    openPrCount,
+    attention,
+    sortRepos,
+    sync,
+  })
+}
+
+export type Dashboard = ReturnType<typeof createDashboard>
+
+const DASHBOARD: InjectionKey<Dashboard> = Symbol('dashboard')
+
+/** Call once in the root component so every consumer shares one set of query observers. */
+export function provideDashboard(): Dashboard {
+  const dashboard = createDashboard()
+
+  provide(DASHBOARD, dashboard)
+
+  return dashboard
+}
+
+export function useDashboard(): Dashboard {
+  const dashboard = inject(DASHBOARD)
+
+  if (!dashboard) throw new Error('useDashboard() needs provideDashboard() in an ancestor component')
+
+  return dashboard
+}

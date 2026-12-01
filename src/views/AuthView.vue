@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import { pulse, useAnimation } from '@/animations'
 import AppButton from '@/components/ui/AppButton.vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import { OAUTH_SCOPES, useAuthStore } from '@/stores/auth'
@@ -13,6 +14,11 @@ const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
 const pat = ref('')
 const copied = ref(false)
 const busy = ref(false)
+const pulseDot = useTemplateRef<HTMLElement>('pulseDot')
+
+useAnimation(pulseDot, (el, reduced) => {
+  if (!reduced) pulse(el)
+})
 
 const PAT_URL =
   'https://github.com/settings/tokens/new?description=Repo%20Radar&scopes=repo,read:org'
@@ -45,8 +51,6 @@ async function submitToken() {
       <p v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
         <OctIcon name="alert" :size="14" /> {{ auth.error }}
       </p>
-
-      <!-- Device flow -->
       <template v-if="mode === 'device'">
         <div v-if="auth.device" :class="$style.device">
           <p class="t-body-sm muted">Enter this code on github.com</p>
@@ -60,7 +64,7 @@ async function submitToken() {
             </AppButton>
             <AppButton variant="ghost" @click="auth.cancelDeviceFlow()">Cancel</AppButton>
           </div>
-          <p class="t-caption subtle" :class="$style.waiting"><span :class="$style.pulse" /> Waiting for authorization…</p>
+          <p class="t-caption subtle" :class="$style.waiting"><span ref="pulseDot" :class="$style.pulse" /> Waiting for authorization…</p>
         </div>
         <template v-else>
           <label :class="$style.field">
@@ -74,8 +78,6 @@ async function submitToken() {
         </template>
         <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Use a personal access token instead</button>
       </template>
-
-      <!-- Personal access token -->
       <template v-else>
         <form :class="$style.token" @submit.prevent="submitToken">
           <label :class="$style.field">
@@ -133,6 +135,7 @@ async function submitToken() {
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-state-closed) 40%, transparent);
   border-radius: var(--radius-md);
   background: var(--color-state-closed-container);
   color: var(--color-state-closed);
@@ -204,12 +207,6 @@ async function submitToken() {
   height: 8px;
   border-radius: var(--radius-full);
   background: var(--color-state-pending);
-  animation: pulse var(--motion-pulse) ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
 }
 .switch {
   align-self: flex-start;

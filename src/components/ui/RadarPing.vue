@@ -1,10 +1,19 @@
 <script setup lang="ts">
-defineProps<{ trigger: string | number | null }>()
+import { useTemplateRef } from 'vue'
+import { ping, useAnimation } from '@/animations'
+
+const props = defineProps<{ trigger: string | number | null }>()
+
+const ring = useTemplateRef<HTMLElement>('ring')
+
+useAnimation(ring, (el, reduced) => {
+  if (props.trigger !== null && !reduced) ping(el)
+}, () => props.trigger)
 </script>
 
 <template>
   <span :class="$style.anchor" aria-hidden="true">
-    <span v-if="trigger !== null" :key="trigger" :class="$style.ring" />
+    <span ref="ring" :class="$style.ring" />
   </span>
 </template>
 
@@ -20,21 +29,5 @@ defineProps<{ trigger: string | number | null }>()
   border-radius: var(--radius-full);
   border: 1.5px solid currentColor;
   opacity: 0;
-  animation: ping 900ms var(--motion-ease-out);
-}
-@keyframes ping {
-  from {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring {
-    display: none;
-  }
 }
 </style>

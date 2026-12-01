@@ -5,12 +5,12 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import PullRequestRow from '@/components/domain/PullRequestRow.vue'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 
 type Tab = 'review' | 'mine' | 'assigned'
 
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 const tab = useRouteTab<Tab>(['review', 'mine', 'assigned'], () => (dashboard.reviewRequested.length ? 'review' : 'mine'), () => dashboard.loaded)
 
 const tabs = computed(() => [

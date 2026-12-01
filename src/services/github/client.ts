@@ -2,7 +2,6 @@ import type { RateLimit, SyncError } from '@/domain/types'
 
 const API = 'https://api.github.com'
 
-/** Error thrown by the client, already classified for the UI. */
 export class GitHubError extends Error implements SyncError {
   constructor(
     public kind: SyncError['kind'],
@@ -12,6 +11,10 @@ export class GitHubError extends Error implements SyncError {
     super(message)
     this.name = 'GitHubError'
   }
+}
+
+export function toSyncError(cause: Error): SyncError {
+  return cause instanceof GitHubError ? cause : { kind: 'other', message: cause.message }
 }
 
 function headers(token: string, extra: Record<string, string> = {}): HeadersInit {
@@ -41,11 +44,11 @@ async function request(
     res = await fetch(`${API}${path}`, { ...init, headers: headers(token, extraHeaders) })
   } catch {
     // fetch only rejects on network failure (offline, DNS, CSP).
-    throw new GitHubError('offline', 'Offline — unable to reach api.github.com')
+    throw new GitHubError('offline', "Offline: can't reach api.github.com")
   }
 
   if (res.status === 401) {
-    throw new GitHubError('auth', 'Token expired or revoked — reconnect GitHub')
+    throw new GitHubError('auth', 'Token expired or revoked. Reconnect GitHub.')
   }
 
   if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {

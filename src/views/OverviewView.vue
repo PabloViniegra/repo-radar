@@ -6,13 +6,15 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import CounterPill from '@/components/ui/CounterPill.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import AttentionList from '@/components/domain/AttentionList.vue'
 import SummaryTile from '@/components/domain/SummaryTile.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { attentionCounterState } from '@/domain/attention'
 
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 
 type Scope = 'all' | 'failing' | 'mine'
 
@@ -26,6 +28,12 @@ const scopes: { id: Scope; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'mine', label: 'Mine' },
   { id: 'failing', label: 'Failing' },
+]
+
+const sorts: { value: SortKey; label: string }[] = [
+  { value: 'health', label: 'Sort: Health' },
+  { value: 'activity', label: 'Sort: Activity' },
+  { value: 'name', label: 'Sort: Name' },
 ]
 
 const repos = computed(() => {
@@ -77,28 +85,13 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
       <div class="section-header">
         <h2 class="t-headline-md">Repositories</h2>
         <div :class="$style.controls">
-          <div :class="$style.segmented" role="radiogroup" aria-label="Scope">
-            <button
-              v-for="s in scopes"
-              :key="s.id"
-              role="radio"
-              :aria-checked="scope === s.id"
-              :class="{ [$style.on]: scope === s.id }"
-              @click="scope = s.id"
-            >
-              {{ s.label }}
-            </button>
-          </div>
+          <SegmentedControl v-model="scope" :options="scopes" label="Scope" />
           <label :class="$style.filter">
             <OctIcon name="filter" :size="14" class="subtle" />
             <input v-model="filter" data-filter placeholder="Filter…" spellcheck="false" aria-label="Filter repositories" aria-keyshortcuts="/" />
             <KbdKey v-if="!filter" aria-hidden="true">/</KbdKey>
           </label>
-          <select v-model="sort" :class="$style.select" aria-label="Sort repositories">
-            <option value="health">Sort: Health</option>
-            <option value="activity">Sort: Activity</option>
-            <option value="name">Sort: Name</option>
-          </select>
+          <AppSelect v-model="sort" :options="sorts" label="Sort repositories" />
         </div>
       </div>
 
@@ -107,7 +100,7 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
         v-else-if="!repos.length"
         :icon="scope === 'failing' ? 'check-circle' : 'repo'"
         :positive="scope === 'failing'"
-        :title="scope === 'failing' ? 'All clear' : 'No repositories'"
+        :title="scope === 'failing' ? 'No failing repositories' : 'No repositories'"
         :hint="filter ? `Nothing matches “${filter}”` : undefined"
       />
       <div v-else class="card list">
@@ -136,34 +129,6 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
   align-items: center;
   gap: var(--space-2);
 }
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-}
-.segmented button {
-  height: 26px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--type-body-sm-size);
-  font-weight: var(--type-body-medium-weight);
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-out),
-    color var(--motion-fast) var(--motion-ease-out);
-}
-.segmented button:hover {
-  color: var(--color-text);
-}
-.segmented button.on {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-border);
-}
 .filter {
   display: inline-flex;
   align-items: center;
@@ -173,9 +138,15 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
+  transition: border-color var(--motion-fast) var(--motion-ease-out);
 }
+.filter:hover,
 .filter:focus-within {
   border-color: var(--color-border-strong);
+}
+.filter:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 .filter input {
   width: 160px;
@@ -184,13 +155,5 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
   background: transparent;
   font-size: var(--type-body-sm-size);
   user-select: text;
-}
-.select {
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--type-body-sm-size);
 }
 </style>

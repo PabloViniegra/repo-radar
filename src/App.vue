@@ -8,11 +8,11 @@ import SessionScope from '@/components/domain/SessionScope.vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import AuthView from '@/views/AuthView.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useDashboardStore } from '@/stores/dashboard'
+import { provideDashboard } from '@/queries/useDashboard'
 import { clockTime } from '@/domain/time'
 
 const auth = useAuthStore()
-const dashboard = useDashboardStore()
+const dashboard = provideDashboard()
 
 onMounted(() => auth.init())
 
@@ -30,7 +30,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
     <SessionScope v-else>
       <div v-if="offline" class="t-body-sm" :class="$style.offline" role="status">
         <OctIcon name="cloud-offline" :size="14" />
-        Offline — showing data from {{ dashboard.lastSyncedAt ? clockTime(dashboard.lastSyncedAt) : 'the last session' }}
+        Offline. Showing data from {{ dashboard.lastSyncedAt ? clockTime(dashboard.lastSyncedAt) : 'the last session' }}
       </div>
       <div :class="[$style.body, $style.shell]">
         <SideNav />

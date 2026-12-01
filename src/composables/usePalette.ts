@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 
-/** Global command palette visibility (singleton). */
 const open = ref(false)
 
 export function usePalette() {

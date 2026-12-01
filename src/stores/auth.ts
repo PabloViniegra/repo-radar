@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { authCommands, openExternal, type DeviceCode } from '@/platform/tauri'
 import { fetchViewer } from '@/services/github/api'
 import { GitHubError } from '@/services/github/client'
@@ -14,11 +15,10 @@ export const OAUTH_SCOPES = 'repo read:org'
 type Status = 'loading' | 'signed-out' | 'signed-in'
 
 export const useAuthStore = defineStore('auth', () => {
+  const queryClient = useQueryClient()
   const status = ref<Status>('loading')
   const token = ref<string | null>(null)
   const error = ref<string | null>(null)
-
-  // Device flow state
   const device = ref<DeviceCode | null>(null)
   const polling = ref(false)
   let pollTimer: ReturnType<typeof setTimeout> | null = null
@@ -117,15 +117,18 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       token.value = null
       status.value = 'signed-out'
+      queryClient.clear()
     }
   }
 
   /** Called by the data layer when GitHub returns 401. */
   function markExpired(): void {
-    error.value = 'Your GitHub session expired — reconnect to continue'
+    if (status.value === 'signed-out') return
+    error.value = 'Your GitHub session expired. Reconnect to continue.'
     authCommands.logout().catch(() => undefined)
     token.value = null
     status.value = 'signed-out'
+    queryClient.clear()
   }
 
   return {

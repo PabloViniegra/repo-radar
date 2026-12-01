@@ -169,6 +169,22 @@ motion:
     duration: 120ms
     delay: 400ms
     timingFunction: ease-out
+  flash:
+    duration: 600ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.16, 1, 0.3, 1)
+  ping:
+    duration: 900ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.16, 1, 0.3, 1)
+  spin:
+    duration: 900ms
+    delay: 0ms
+    timingFunction: linear
+  shimmer:
+    duration: 1400ms
+    delay: 0ms
+    timingFunction: linear
 components:
   titlebar:
     backgroundColor: "{colors.dark.background}"
@@ -440,8 +456,11 @@ Motion is functional and short. Only opacity and transform are animated (scale �
 - `exit` — everything leaving the screen.
 - `pulse` — the status dot for running CI (opacity 1 → 0.4, looping).
 - `tooltip` — 400ms delay before showing.
+- `flash`, `ping`, `spin`, `shimmer` — row change flash, radar ping, sync icon spin and skeleton shimmer.
 
-When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing. Each completed sync sends one radar ping from the titlebar brand mark (a ring scaling 1 → 2.6 while fading out, 900ms, `fast` easing); on sync error the mark turns `state-closed` and stays still. The "All clear" icon pings once when it appears. Pings never loop. With `prefers-reduced-motion`, pulses, spins, pings and flashes are disabled and state changes happen instantly.
+All motion runs through the GSAP engine in `src/animations/`, which reads these tokens.
+
+When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing. Each completed sync sends one radar ping from the titlebar brand mark (a ring scaling 1 → 2.6 while fading out, 900ms, `fast` easing); on sync error the mark turns `state-closed` and stays still. The "Nothing needs attention" icon pings once when it appears. Pings never loop. With `prefers-reduced-motion`, pulses, spins, pings and flashes are disabled and state changes happen instantly.
 
 ## Voice & Content Strategy
 
@@ -462,6 +481,8 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 - **Button** — `button-primary` (inverted, one per view), `button-secondary` (1px `border`, hover `button-secondary-hover` + `border-strong`), `button-ghost`. Sizes are 28/32/40px; icon-only buttons are square.
 - **Input / Search** — `input`, with a 1px `border`. Focus adds `border-strong` and a focus ring. Leading `search` icon, trailing `kbd` hint.
+- **Select** (`AppSelect`) — styled like `input` with a trailing `chevron-down` Octicon instead of the native arrow. Hover adds `border-strong`.
+- **Segmented control** (`SegmentedControl`) — a `radiogroup` on `surface-subtle`; the checked option sits on `surface` with a `border-strong` ring. Used for scope and theme switches.
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.
 - **StatusDot** — 8px. `pending` pulses.

@@ -28,8 +28,6 @@ export async function notify(title: string, body: string): Promise<void> {
   }
 }
 
-/* ---------- Auth commands (src-tauri/src/auth.rs) ---------- */
-
 export interface DeviceCode {
   device_code: string
   user_code: string

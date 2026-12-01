@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeFailure } from './errors'
+import { describeFailure, describeSyncError, shouldRetry } from './errors'
 
 describe('describeFailure', () => {
   it('leads with what failed and ends with the recovery', () => {
@@ -10,5 +10,33 @@ describe('describeFailure', () => {
 
   it('omits the detail when there is none', () => {
     expect(describeFailure("Couldn't sign in", '  ', 'Try again.')).toBe("Couldn't sign in. Try again.")
+  })
+})
+
+describe('shouldRetry', () => {
+  it('never retries auth or rate-limit failures', () => {
+    expect(shouldRetry(0, 'auth')).toBe(false)
+    expect(shouldRetry(0, 'rate-limit')).toBe(false)
+  })
+
+  it('retries transient failures twice', () => {
+    expect(shouldRetry(1, 'offline')).toBe(true)
+    expect(shouldRetry(2, 'other')).toBe(false)
+  })
+})
+
+describe('describeSyncError', () => {
+  it('keeps classified errors as they are', () => {
+    expect(describeSyncError({ kind: 'rate-limit', message: 'Rate limit reached', resetAt: 'x' })).toEqual({
+      kind: 'rate-limit',
+      message: 'Rate limit reached',
+      resetAt: 'x',
+    })
+  })
+
+  it('wraps unclassified errors with a recovery hint', () => {
+    expect(describeSyncError({ kind: 'other', message: 'boom.' }).message).toBe(
+      "Couldn't sync with GitHub (boom). Retry now or wait for the next sync.",
+    )
   })
 })

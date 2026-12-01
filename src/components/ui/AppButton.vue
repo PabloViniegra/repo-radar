@@ -46,7 +46,6 @@ withDefaults(
     opacity var(--motion-fast) var(--motion-ease-out);
 }
 .btn:disabled {
-  opacity: 0.5;
   pointer-events: none;
 }
 .btn--sm {
@@ -97,5 +96,23 @@ withDefaults(
 }
 .btn--danger:hover {
   background: var(--color-state-closed-container);
+}
+.btn--primary:active {
+  opacity: 0.8;
+}
+.btn--secondary:active,
+.btn--ghost:active {
+  background: var(--color-surface-muted);
+}
+/* an inverted fill at half opacity reads as muddy grey; disabled drops to a flat neutral instead */
+.btn--primary:disabled,
+.btn--secondary:disabled {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-subtle);
+}
+.btn--ghost:disabled,
+.btn--danger:disabled {
+  color: var(--color-text-subtle);
 }
 </style>

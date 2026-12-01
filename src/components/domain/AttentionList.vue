@@ -24,7 +24,7 @@ const tick = computed(() => now.value)
         <OctIcon name="check-circle" :size="16" />
         <RadarPing trigger="clear" />
       </span>
-      <span class="t-title">All clear</span>
+      <span class="t-title">Nothing needs attention</span>
       <span class="t-body-sm muted">No failing CI, pending reviews or stalled PRs.</span>
     </div>
     <div v-else class="list">

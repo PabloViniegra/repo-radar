@@ -75,6 +75,14 @@
   --motion-tooltip: 120ms;
   --motion-tooltip-delay: 400ms;
   --motion-tooltip-ease: ease-out;
+  --motion-flash: 600ms;
+  --motion-flash-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ping: 900ms;
+  --motion-ping-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-spin: 900ms;
+  --motion-spin-ease: linear;
+  --motion-shimmer: 1400ms;
+  --motion-shimmer-ease: linear;
 
   --shadow-popover: 0 4px 12px rgb(0 0 0 / 0.12);
   --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.24);

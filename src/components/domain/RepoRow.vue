@@ -9,13 +9,14 @@ import { ciMeta } from '@/domain/state'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
+import { vFlash } from '@/animations'
 import { useSettingsStore } from '@/stores/settings'
 
 const now = useNow()
 
 const props = defineProps<{ repo: Repo }>()
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 const settings = useSettingsStore()
 
 const health = computed(() => dashboard.healthById.get(props.repo.id))
@@ -31,7 +32,8 @@ const pushed = computed(() => {
 
 <template>
   <div
-    class="row" :class="[$style['repo-row'], { flash: dashboard.changed.has(repo.id) }]"
+    v-flash="dashboard.changed.has(repo.id)"
+    class="row" :class="$style['repo-row']"
     data-row
     tabindex="0"
     role="group"

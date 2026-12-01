@@ -1,12 +1,21 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { pulse as pulseLoop, useAnimation } from '@/animations'
 import type { UiState } from '@/domain/state'
 
-defineProps<{ state: UiState; pulse?: boolean; label?: string }>()
+const props = defineProps<{ state: UiState; pulse?: boolean; label?: string }>()
+
+const dot = useTemplateRef<HTMLElement>('dot')
+
+useAnimation(dot, (el, reduced) => {
+  if (props.pulse && !reduced) pulseLoop(el)
+}, () => props.pulse)
 </script>
 
 <template>
   <span
-    :class="[$style.dot, $style[`dot--${state}`], { [$style['dot--pulse']]: pulse }]"
+    ref="dot"
+    :class="[$style.dot, $style[`dot--${state}`]]"
     role="img"
     :aria-label="label"
     :title="label"
@@ -36,17 +45,5 @@ defineProps<{ state: UiState; pulse?: boolean; label?: string }>()
 }
 .dot--info {
   background: var(--color-state-info);
-}
-.dot--pulse {
-  animation: pulse var(--motion-pulse) ease-in-out infinite;
-}
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
 }
 </style>

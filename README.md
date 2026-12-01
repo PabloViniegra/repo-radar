@@ -12,13 +12,13 @@ The visual language is defined in [`DESIGN.md`](./DESIGN.md), which uses the [Go
 
 ## Features
 
-- **Overview**: a "Needs attention" list (CI failing on default branches, reviews requested from you, failing checks or changes requested on your PRs, PRs idle for 7+ days), summary tiles, and a repo list with an aggregate health dot, open PRs, CI status, open issues and last push. You can filter, scope (All / Mine / Pinned / Failing), sort and pin repos.
-- **Pull requests**: Review requested · Created by me · Assigned.
-- **Actions**: Failing (latest run per workflow and branch) · In progress · Recent.
-- **Issues**: Assigned to me · Created by me · In my repositories.
-- **Command palette** (`⌘K` / `Ctrl+K`) and keyboard navigation (`g p`, `g a`, `j`/`k`, `r`…).
-- **Background sync** on a configurable interval, when the window regains focus, and when the connection comes back online. Native notifications fire when CI starts failing or a new review is requested.
-- **Dark/light themes** that follow the OS, plus offline and rate-limit states.
+- Overview: a "Needs attention" list (CI failing on default branches, reviews requested from you, failing checks or changes requested on your PRs, PRs idle for 7+ days), summary tiles, and a repo list with an aggregate health dot, open PRs, CI status, open issues and last push. You can filter, scope (All / Mine / Pinned / Failing), sort and pin repos.
+- Pull requests: Review requested · Created by me · Assigned.
+- Actions: Failing (latest run per workflow and branch) · In progress · Recent.
+- Issues: Assigned to me · Created by me · In my repositories.
+- Command palette (`⌘K` / `Ctrl+K`) and keyboard navigation (`g p`, `g a`, `j`/`k`, `r`…).
+- Background sync on a configurable interval, when the window regains focus, and when the connection comes back online. Native notifications fire when CI starts failing or a new review is requested.
+- Dark/light themes that follow the OS, plus offline and rate-limit states.
 
 ## Requirements
 

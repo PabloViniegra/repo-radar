@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { usePalette } from './usePalette'
 
 const GO_TARGETS = new Map([
@@ -38,7 +38,7 @@ function moveRow(delta: number): void {
 /** DESIGN.md › Components › Keyboard. */
 export function useShortcuts(): void {
   const router = useRouter()
-  const dashboard = useDashboardStore()
+  const dashboard = useDashboard()
   const palette = usePalette()
   let pendingG: ReturnType<typeof setTimeout> | null = null
 

@@ -2,16 +2,19 @@
 import { ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import RepoName from '@/components/domain/RepoName.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore, type ThemePref } from '@/stores/settings'
 import { isMac } from '@/platform/tauri'
 import { clockTime } from '@/domain/time'
 
 const auth = useAuthStore()
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 const settings = useSettingsStore()
 
 const themes: { id: ThemePref; label: string }[] = [
@@ -19,6 +22,9 @@ const themes: { id: ThemePref; label: string }[] = [
   { id: 'dark', label: 'Dark' },
   { id: 'light', label: 'Light' },
 ]
+
+const pollOptions = [1, 2, 5, 10, 30].map((m) => ({ value: m, label: m === 1 ? '1 minute' : `${m} minutes` }))
+const actionsLimitOptions = [5, 10, 15, 25, 40].map((n) => ({ value: n, label: String(n) }))
 
 const shortcuts: [string[], string][] = [
   [[isMac ? '⌘' : 'Ctrl', 'K'], 'Command palette'],
@@ -38,7 +44,6 @@ const confirmingSignOut = ref(false)
 
 async function signOut() {
   await auth.signOut()
-  dashboard.reset()
 }
 </script>
 
@@ -73,11 +78,7 @@ async function signOut() {
       <h2 class="t-title">Appearance</h2>
       <div :class="$style.setting">
         <span>Theme</span>
-        <div :class="$style.segmented" role="radiogroup" aria-label="Theme">
-          <button v-for="t in themes" :key="t.id" role="radio" :aria-checked="settings.theme === t.id" :class="{ [$style.on]: settings.theme === t.id }" @click="settings.theme = t.id">
-            {{ t.label }}
-          </button>
-        </div>
+        <SegmentedControl v-model="settings.theme" :options="themes" label="Theme" />
       </div>
     </section>
 
@@ -85,34 +86,22 @@ async function signOut() {
       <h2 class="t-title">Sync</h2>
       <label :class="$style.setting">
         <span>Refresh every</span>
-        <select v-model.number="settings.pollMinutes" :class="$style.select">
-          <option :value="1">1 minute</option>
-          <option :value="2">2 minutes</option>
-          <option :value="5">5 minutes</option>
-          <option :value="10">10 minutes</option>
-          <option :value="30">30 minutes</option>
-        </select>
+        <AppSelect v-model="settings.pollMinutes" :options="pollOptions" />
       </label>
       <label :class="$style.setting">
         <span>
           Repositories checked for Actions
           <span class="t-caption subtle" :class="$style.block">One REST request per repository on every sync</span>
         </span>
-        <select v-model.number="settings.actionsRepoLimit" :class="$style.select">
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-          <option :value="15">15</option>
-          <option :value="25">25</option>
-          <option :value="40">40</option>
-        </select>
+        <AppSelect v-model="settings.actionsRepoLimit" :options="actionsLimitOptions" />
       </label>
       <label :class="$style.setting">
         <span>Show archived repositories</span>
-        <input v-model="settings.showArchived" type="checkbox" :class="$style.toggle" />
+        <ToggleSwitch v-model="settings.showArchived" />
       </label>
       <label :class="$style.setting">
         <span>Show forks</span>
-        <input v-model="settings.showForks" type="checkbox" :class="$style.toggle" />
+        <ToggleSwitch v-model="settings.showForks" />
       </label>
     </section>
 
@@ -123,7 +112,7 @@ async function signOut() {
           Notify on changes
           <span class="t-caption subtle" :class="$style.block">CI starts failing on a default branch, or a new review is requested</span>
         </span>
-        <input v-model="settings.notifications" type="checkbox" :class="$style.toggle" />
+        <ToggleSwitch v-model="settings.notifications" />
       </label>
     </section>
 
@@ -185,65 +174,5 @@ async function signOut() {
 .keys {
   display: inline-flex;
   gap: var(--space-1);
-}
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-}
-.segmented button {
-  height: 26px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--type-body-sm-size);
-  font-weight: var(--type-body-medium-weight);
-}
-.segmented button.on {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-border);
-}
-.select {
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--type-body-sm-size);
-}
-.toggle {
-  appearance: none;
-  position: relative;
-  width: 32px;
-  height: 18px;
-  margin: 0;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-  transition: background-color var(--motion-fast) var(--motion-ease-out);
-}
-.toggle::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-full);
-  background: var(--color-text-muted);
-  transition: transform var(--motion-fast) var(--motion-ease-out);
-}
-.toggle:checked {
-  background: var(--color-primary);
-}
-.toggle:checked::after {
-  transform: translateX(14px);
-  background: var(--color-on-primary);
 }
 </style>

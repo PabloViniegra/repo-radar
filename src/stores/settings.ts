@@ -50,8 +50,6 @@ export const useSettingsStore = defineStore('settings', () => {
   const notifications = ref(initial.notifications)
   const pinned = ref<string[]>(initial.pinned)
   const clientId = ref(initial.clientId)
-
-  // OS theme tracking
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   const systemDark = ref(media.matches)
   media.addEventListener('change', (e) => (systemDark.value = e.matches))
@@ -81,7 +79,7 @@ export const useSettingsStore = defineStore('settings', () => {
       try {
         localStorage.setItem(KEY, JSON.stringify(data))
       } catch {
-        /* storage unavailable — settings stay in memory */
+        /* storage unavailable: settings stay in memory */
       }
     },
     { deep: true },

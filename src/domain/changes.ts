@@ -34,3 +34,30 @@ export function diffSync(prev: SyncSlice, next: SyncSlice): SyncChanges {
 
   return { changedIds, newlyFailing, newReviews }
 }
+
+export interface ChangeNotification {
+  title: string
+  body: string
+}
+
+const MAX_FAILING_NOTIFICATIONS = 3
+
+export function changeNotifications(changes: SyncChanges): ChangeNotification[] {
+  const failing = changes.newlyFailing
+    .slice(0, MAX_FAILING_NOTIFICATIONS)
+    .map((r) => ({ title: 'CI failing', body: `${r.nameWithOwner} · ${r.defaultBranch ?? 'default branch'}` }))
+
+  const reviews = changes.newReviews
+
+  if (reviews.length === 1) {
+    const [pr] = reviews
+
+    return [...failing, { title: 'Review requested', body: `${pr.repo} #${pr.number} · ${pr.title}` }]
+  }
+
+  if (reviews.length > 1) {
+    return [...failing, { title: 'Review requested', body: `${reviews.length} new pull requests are waiting for your review` }]
+  }
+
+  return failing
+}

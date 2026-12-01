@@ -18,7 +18,7 @@ Repo Radar shows the state of all the user's GitHub repositories in one desktop 
 
 ## Positioning
 
-A local, glance-first control tower for one person's GitHub footprint, rather than a team dashboard or a notification inbox. It aggregates per-repository health and ranks what needs attention instead of listing events.
+A local dashboard for one person's repositories across their account and organizations. Team dashboards and notification inboxes list events; Repo Radar rolls up health per repository and ranks what needs attention.
 
 ## Operating Context
 

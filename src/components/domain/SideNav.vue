@@ -4,11 +4,11 @@ import { RouterLink } from 'vue-router'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import CounterPill from '@/components/ui/CounterPill.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 import { openExternal } from '@/platform/tauri'
 import type { UiState } from '@/domain/state'
 
-const dashboard = useDashboardStore()
+const dashboard = useDashboard()
 
 const items = computed<{ to: string; label: string; icon: string; count?: number; state?: UiState }[]>(() => [
   { to: '/', label: 'Overview', icon: 'home' },
@@ -40,7 +40,7 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
         v-for="repo in dashboard.pinnedRepos"
         :key="repo.id"
         :class="$style['nav-item']"
-        :title="`${repo.nameWithOwner} — ${dashboard.healthById.get(repo.id)?.label}`"
+        :title="`${repo.nameWithOwner} · ${dashboard.healthById.get(repo.id)?.label}`"
         @click="openExternal(repo.url)"
       >
         <span :class="$style['dot-slot']">
@@ -104,6 +104,11 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
 }
 .nav-item--active {
   background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+/* the neutral counter shares surface-muted with the active item and would vanish */
+.nav-item--active .count:not([data-state]) {
+  background: var(--color-border-strong);
   color: var(--color-text);
 }
 .label {

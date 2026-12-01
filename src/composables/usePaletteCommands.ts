@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router'
 import { issueMeta, prMeta, type UiState } from '@/domain/state'
 import type { Issue, PullRequest } from '@/domain/types'
 import { openExternal } from '@/platform/tauri'
-import { useDashboardStore } from '@/stores/dashboard'
+import { useDashboard } from '@/queries/useDashboard'
 
 export type CommandGroup = 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
 
@@ -23,7 +23,7 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 
 export function usePaletteCommands(): ComputedRef<Command[]> {
   const router = useRouter()
-  const dashboard = useDashboardStore()
+  const dashboard = useDashboard()
 
   const navigation: Command[] = [
     { id: 'nav:o', group: 'Navigation', label: 'Go to Overview', hint: 'G O', icon: 'home', run: () => router.push('/') },

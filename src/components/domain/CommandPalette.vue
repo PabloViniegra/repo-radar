@@ -5,9 +5,11 @@ import KbdKey from '@/components/ui/KbdKey.vue'
 import { usePalette } from '@/composables/usePalette'
 import { usePaletteCommands, type Command } from '@/composables/usePaletteCommands'
 import { rankByQuery } from '@/domain/fuzzy'
+import { dialogIn, fadeOut, transitionHooks } from '@/animations'
 
 const EMPTY_QUERY_REPOS = 8
 const MAX_RESULTS = 40
+const paletteTransition = transitionHooks(dialogIn, fadeOut)
 
 const palette = usePalette()
 const commands = usePaletteCommands()
@@ -91,12 +93,7 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <Teleport to="body">
-    <Transition
-      :enter-active-class="$style['palette-enter-active']"
-      :enter-from-class="$style['palette-enter-from']"
-      :leave-active-class="$style['palette-leave-active']"
-      :leave-to-class="$style['palette-leave-to']"
-    >
+    <Transition v-bind="paletteTransition">
       <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
         <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Command palette">
           <div :class="$style['input-row']">
@@ -227,22 +224,5 @@ function onKey(e: KeyboardEvent) {
   gap: var(--space-4);
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-border);
-}
-
-.palette-enter-active {
-  transition: opacity var(--motion-slow) var(--motion-ease-out);
-}
-.palette-enter-active .palette {
-  transition: transform var(--motion-slow) var(--motion-ease-out);
-}
-.palette-leave-active {
-  transition: opacity var(--motion-exit) var(--motion-exit-ease);
-}
-.palette-enter-from,
-.palette-leave-to {
-  opacity: 0;
-}
-.palette-enter-from .palette {
-  transform: scale(0.98);
 }
 </style>

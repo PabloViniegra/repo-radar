@@ -13,8 +13,6 @@ import {
 } from './queries'
 import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, Viewer, WorkflowRun } from '@/domain/types'
 
-/* ---------- Mappers ---------- */
-
 function isNode<T extends { id: string }>(n: T | Record<string, never> | null): n is T {
   return !!n && 'id' in n
 }
@@ -76,8 +74,6 @@ function mapIssue(i: RawIssue): Issue {
     comments: i.comments.totalCount,
   }
 }
-
-/* ---------- Public API ---------- */
 
 export async function fetchViewer(token: string): Promise<Viewer> {
   const { data } = await rest<{ login: string; name: string | null; avatar_url: string }>(token, '/user')
