@@ -69,7 +69,7 @@
   --motion-base: 180ms;
   --motion-slow: 260ms;
   --motion-exit: 120ms;
-  --motion-exit-ease: ease-in;
+  --motion-exit-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-pulse: 1200ms;
   --motion-pulse-ease: ease-in-out;
   --motion-tooltip: 120ms;

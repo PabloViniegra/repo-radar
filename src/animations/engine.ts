@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
 import type { Directive, TransitionProps } from 'vue'
 import { parseEase, toSeconds, type DurationToken, type EaseToken } from './tokens'
+import { remainingTurn } from './turn'
 
 gsap.registerPlugin(CustomEase)
 
@@ -54,15 +55,31 @@ export function pulse(target: gsap.TweenTarget): gsap.core.Tween {
 }
 
 export function spin(target: gsap.TweenTarget): gsap.core.Tween {
-  return gsap.to(target, { rotation: 360, transformOrigin: '50% 50%', duration: duration('spin'), ease: ease('spin-ease'), repeat: -1 })
+  return gsap.to(target, { rotation: '+=360', transformOrigin: '50% 50%', duration: duration('spin'), ease: ease('spin-ease'), repeat: -1, overwrite: true })
+}
+
+export function settleSpin(target: Element, instant = false): gsap.core.Tween | undefined {
+  const rotation = Number(gsap.getProperty(target, 'rotation'))
+  const remaining = remainingTurn(rotation)
+
+  if (instant || remaining === 0) {
+    gsap.killTweensOf(target)
+    gsap.set(target, { clearProps: 'transform' })
+
+    return
+  }
+
+  return gsap.to(target, {
+    rotation: rotation + remaining,
+    duration: (duration('spin') * remaining) / 360,
+    ease: ease('spin-ease'),
+    overwrite: true,
+    clearProps: 'transform',
+  })
 }
 
 export function shimmer(target: gsap.TweenTarget): gsap.core.Tween {
-  return gsap.fromTo(
-    target,
-    { backgroundPosition: '200% 0' },
-    { backgroundPosition: '-200% 0', duration: duration('shimmer'), ease: ease('shimmer-ease'), repeat: -1 },
-  )
+  return gsap.fromTo(target, { x: 0, xPercent: -100 }, { xPercent: 100, duration: duration('shimmer'), ease: ease('shimmer-ease'), repeat: -1 })
 }
 
 export function ping(target: gsap.TweenTarget): gsap.core.Tween {
@@ -110,18 +127,6 @@ export function fadeOut(target: gsap.TweenTarget): gsap.core.Tween {
   return gsap.to(target, { autoAlpha: 0, duration: duration('exit'), ease: ease('exit-ease') })
 }
 
-export function drawerIn(panel: Element): gsap.core.Tween {
-  return gsap.fromTo(
-    panel,
-    { x: 24, opacity: 0 },
-    { x: 0, opacity: 1, duration: duration('base'), ease: ease('ease-out'), clearProps: 'transform,opacity' },
-  )
-}
-
-export function drawerOut(panel: Element): gsap.core.Tween {
-  return gsap.to(panel, { x: 24, opacity: 0, duration: duration('exit'), ease: ease('exit-ease') })
-}
-
 function play(preset: Preset, el: Element, done: () => void) {
   running.get(el)?.kill()
 
@@ -158,6 +163,40 @@ export const vFlash: Directive<HTMLElement, boolean> = {
     if (value && !oldValue) flashUnlessReduced(el)
   },
   beforeUnmount(el) {
+    gsap.killTweensOf(el)
+  },
+}
+
+const pressed = new WeakSet<HTMLElement>()
+
+function pressDown(e: PointerEvent) {
+  const el = e.currentTarget
+
+  if (!(el instanceof HTMLElement) || e.button !== 0 || prefersReducedMotion()) return
+  pressed.add(el)
+  gsap.to(el, { scale: 0.98, duration: duration('fast'), ease: ease('ease-out'), overwrite: true })
+}
+
+function pressUp(e: PointerEvent) {
+  const el = e.currentTarget
+
+  if (!(el instanceof HTMLElement) || !pressed.delete(el)) return
+  gsap.to(el, { scale: 1, duration: duration('fast'), ease: ease('ease-out'), overwrite: true, clearProps: 'transform' })
+}
+
+const RELEASE_EVENTS = ['pointerup', 'pointerleave', 'pointercancel'] as const
+
+export const vPress: Directive<HTMLElement> = {
+  mounted(el) {
+    el.addEventListener('pointerdown', pressDown)
+
+    for (const type of RELEASE_EVENTS) el.addEventListener(type, pressUp)
+  },
+  beforeUnmount(el) {
+    el.removeEventListener('pointerdown', pressDown)
+
+    for (const type of RELEASE_EVENTS) el.removeEventListener(type, pressUp)
+    pressed.delete(el)
     gsap.killTweensOf(el)
   },
 }

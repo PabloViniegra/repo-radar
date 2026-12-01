@@ -5,11 +5,9 @@ import KbdKey from '@/components/ui/KbdKey.vue'
 import { usePalette } from '@/composables/usePalette'
 import { usePaletteCommands, type Command, type CommandGroup } from '@/composables/usePaletteCommands'
 import { rankByQuery } from '@/domain/fuzzy'
-import { dialogIn, fadeOut, transitionHooks } from '@/animations'
 
 const EMPTY_QUERY_REPOS = 8
 const MAX_RESULTS = 40
-const paletteTransition = transitionHooks(dialogIn, fadeOut)
 
 const GROUP_LABELS: Record<CommandGroup, string> = {
   Navigation: 'Navegación',
@@ -101,55 +99,53 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <Teleport to="body">
-    <Transition v-bind="paletteTransition">
-      <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
-        <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
-          <div :class="$style['input-row']">
-            <OctIcon name="search" class="subtle" />
-            <input
-              ref="input"
-              v-model="query"
-              :class="$style.input"
-              placeholder="Buscar repositorios, pull requests, issues o comandos…"
-              role="combobox"
-              aria-expanded="true"
-              aria-controls="palette-list"
-              :aria-activedescendant="results[active] ? `cmd-${active}` : undefined"
-              spellcheck="false"
-              autocomplete="off"
-              @keydown="onKey"
-            />
-            <KbdKey>Esc</KbdKey>
-          </div>
+    <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
+      <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+        <div :class="$style['input-row']">
+          <OctIcon name="search" class="subtle" />
+          <input
+            ref="input"
+            v-model="query"
+            :class="$style.input"
+            placeholder="Buscar repositorios, pull requests, issues o comandos…"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-list"
+            :aria-activedescendant="results[active] ? `cmd-${active}` : undefined"
+            spellcheck="false"
+            autocomplete="off"
+            @keydown="onKey"
+          />
+          <KbdKey>Esc</KbdKey>
+        </div>
 
-          <div id="palette-list" ref="listEl" :class="$style.results" role="listbox">
-            <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty">Sin resultados para «{{ query }}»</p>
-            <div v-for="[group, entries] in grouped" :key="group" :class="$style.group">
-              <p class="t-label-caps subtle" :class="$style['group-title']">{{ GROUP_LABELS[group] }}</p>
-              <div
-                v-for="{ cmd, index } in entries"
-                :id="`cmd-${index}`"
-                :key="cmd.id"
-                :class="$style.item"
-                role="option"
-                :aria-selected="index === active"
-                @mousemove="active = index"
-                @click="execute(cmd)"
-              >
-                <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
-                <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
-                <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
-              </div>
+        <div id="palette-list" ref="listEl" :class="$style.results" role="listbox">
+          <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty">Sin resultados para «{{ query }}»</p>
+          <div v-for="[group, entries] in grouped" :key="group" :class="$style.group">
+            <p class="t-label-caps subtle" :class="$style['group-title']">{{ GROUP_LABELS[group] }}</p>
+            <div
+              v-for="{ cmd, index } in entries"
+              :id="`cmd-${index}`"
+              :key="cmd.id"
+              :class="$style.item"
+              role="option"
+              :aria-selected="index === active"
+              @mousemove="active = index"
+              @click="execute(cmd)"
+            >
+              <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
+              <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
+              <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
             </div>
           </div>
+        </div>
 
-          <div class="t-caption subtle" :class="$style.footer">
-            <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> mover</span>
-            <span><KbdKey>↵</KbdKey> abrir</span>
-          </div>
+        <div class="t-caption subtle" :class="$style.footer">
+          <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> mover</span>
+          <span><KbdKey>↵</KbdKey> abrir</span>
         </div>
       </div>
-    </Transition>
+    </div>
   </Teleport>
 </template>
 

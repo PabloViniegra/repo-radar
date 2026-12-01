@@ -160,7 +160,7 @@ motion:
   exit:
     duration: 120ms
     delay: 0ms
-    timingFunction: ease-in
+    timingFunction: cubic-bezier(0.16, 1, 0.3, 1)
   pulse:
     duration: 1200ms
     delay: 0ms
@@ -447,9 +447,9 @@ Lines are always 1px. Failed workflow rows get a 2px left edge in `state-closed`
 
 Motion is functional and short. Only opacity and transform are animated (scale ≥ 0.98).
 
-- `fast` — hover, press, color changes.
+- `fast` — hover, color changes and button press (scale 1 → 0.98 on pointer down, back on release; keyboard activation does not animate).
 - `base` — dropdowns, tab indicator, popovers.
-- `slow` — drawers, command palette entry.
+- `slow` — modal dialogs (shortcut sheet). Keyboard-summoned surfaces used all day — the command palette (`⌘K`) and the agent drawer (`⌘J`) — open and close instantly.
 - `exit` — everything leaving the screen.
 - `pulse` — the status dot for running CI (opacity 1 → 0.4, looping).
 - `tooltip` — 400ms delay before showing.
@@ -457,7 +457,7 @@ Motion is functional and short. Only opacity and transform are animated (scale �
 
 All motion runs through the GSAP engine in `src/animations/`, which reads these tokens.
 
-When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing. Each completed sync sends one radar ping from the titlebar brand mark (a ring scaling 1 → 2.6 while fading out, 900ms, `fast` easing); on sync error the mark turns `state-closed` and stays still. The "Nothing needs attention" icon pings once when it appears. Pings never loop. With `prefers-reduced-motion`, pulses, spins, pings and flashes are disabled and state changes happen instantly.
+When a sync changes a row's data, the row flashes `surface-muted` → transparent over 600ms. The sync icon spins while syncing and finishes its current turn when the sync ends. Each completed sync sends one radar ping from the titlebar brand mark (a ring scaling 1 → 2.6 while fading out, 900ms, `fast` easing); on sync error the mark turns `state-closed` and stays still. The "Nothing needs attention" icon pings once when it appears. Pings never loop. With `prefers-reduced-motion`, pulses, spins, pings and flashes are disabled and state changes happen instantly.
 
 ## Voice & Content Strategy
 

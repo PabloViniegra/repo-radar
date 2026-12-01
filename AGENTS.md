@@ -94,7 +94,8 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 - GSAP is mandatory for animation. Import only from `@/animations`; do not import `gsap` elsewhere or write CSS keyframes/transitions for motion beyond simple hover/focus feedback (colour, or the opacity of a control revealed on hover/focus).
 - Durations and easings come from the `--motion-*` tokens via `duration(token)` / `ease(token)`; add a token (in `tokens.css` and `DESIGN.md`) instead of hard-coding timings.
-- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `killAnimations` on unmount. Row flashes go through `v-flash`. Add new presets to `engine.ts`.
+- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `killAnimations` on unmount. Row flashes go through `v-flash`, button press feedback through `v-press`, and `useSpin` spins an icon that must finish its turn when stopped. Add new presets to `engine.ts`.
+- Keyboard-summoned surfaces used all day (command palette, agent drawer) open and close without animation.
 - Component motion: `useAnimation(templateRef, (el, reduced) => …, source?)` runs inside a scoped `gsap.matchMedia`, re-runs when the element, `source` or the motion preference changes, and reverts on unmount. Skip or shorten motion when `reduced` is true.
 - `<Transition v-bind="transitionHooks(enter, leave)">` for enter/leave, `v-flash="changed"` for row change flashes; both skip motion under `prefers-reduced-motion`.
 

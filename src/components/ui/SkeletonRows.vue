@@ -14,11 +14,11 @@ useAnimation(root, (el, reduced) => {
 <template>
   <div ref="root" class="card list" aria-busy="true" aria-label="Cargando">
     <div v-for="i in rows" :key="i" class="row">
-      <span data-shimmer :class="[$style.sk, $style['sk-dot']]" />
-      <span data-shimmer :class="$style.sk" :style="{ width: `${140 + ((i * 53) % 120)}px` }" />
-      <span data-shimmer :class="[$style.sk, $style['sk-sm']]" />
+      <span :class="[$style.sk, $style['sk-dot']]"><span data-shimmer :class="$style.glow" /></span>
+      <span :class="$style.sk" :style="{ width: `${140 + ((i * 53) % 120)}px` }"><span data-shimmer :class="$style.glow" /></span>
+      <span :class="[$style.sk, $style['sk-sm']]"><span data-shimmer :class="$style.glow" /></span>
       <span :class="$style.spacer" />
-      <span data-shimmer :class="[$style.sk, $style['sk-sm']]" />
+      <span :class="[$style.sk, $style['sk-sm']]"><span data-shimmer :class="$style.glow" /></span>
     </div>
   </div>
 </template>
@@ -28,8 +28,15 @@ useAnimation(root, (el, reduced) => {
   display: inline-block;
   height: 10px;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-surface-subtle) 0%, var(--color-surface-muted) 50%, var(--color-surface-subtle) 100%);
-  background-size: 200% 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-subtle);
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--color-surface-muted) 50%, transparent 100%);
+  transform: translateX(-100%);
 }
 .sk-dot {
   width: 8px;

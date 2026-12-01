@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vPress } from '@/animations'
 import OctIcon from './OctIcon.vue'
 
 withDefaults(
@@ -18,6 +19,7 @@ withDefaults(
 
 <template>
   <button
+    v-press
     :type="type"
     :class="[$style.btn, $style[`btn--${variant}`], $style[`btn--${size}`], { [$style['btn--icon']]: iconOnly }]"
     :disabled="disabled"

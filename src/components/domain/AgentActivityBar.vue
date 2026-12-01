@@ -41,8 +41,8 @@ useAnimation(
     </div>
 
     <div v-if="showSkeleton" ref="shimmerWrap" :class="$style.lines" aria-hidden="true">
-      <span data-shimmer :class="$style.line" style="width: 78%" />
-      <span data-shimmer :class="$style.line" style="width: 52%" />
+      <span :class="$style.line" style="width: 78%"><span data-shimmer :class="$style.glow" /></span>
+      <span :class="$style.line" style="width: 52%"><span data-shimmer :class="$style.glow" /></span>
     </div>
   </div>
 </template>
@@ -88,7 +88,14 @@ useAnimation(
   display: block;
   height: 8px;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-surface-muted) 0%, var(--color-border-strong) 50%, var(--color-surface-muted) 100%);
-  background-size: 200% 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--color-border-strong) 50%, transparent 100%);
+  transform: translateX(-100%);
 }
 </style>

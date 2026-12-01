@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import AgentDrawerSession from './AgentDrawerSession.vue'
-import { drawerIn, drawerOut, transitionHooks } from '@/animations'
 import { usePalette } from '@/composables/usePalette'
 import { normalizeEveUrl } from '@/domain/eve'
 import { useAgentStore } from '@/stores/agent'
@@ -15,7 +14,6 @@ const agentStore = useAgentStore()
 const settings = useSettingsStore()
 const palette = usePalette()
 
-const drawerTransition = transitionHooks(drawerIn, drawerOut)
 const targetUrl = computed(() => normalizeEveUrl(settings.eveUrl))
 const resolved = ref<{ target: string; proxy: string } | null>(null)
 
@@ -62,20 +60,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition v-bind="drawerTransition">
-    <aside v-if="agentStore.open" :class="$style.drawer" aria-label="Agente Eve">
-      <AgentDrawerSession v-if="resolved" :key="`${resolved.target}|${resolved.proxy}`" :base-url="resolved.proxy" :session-key="resolved.target" />
-      <div v-else-if="!targetUrl" :class="$style.unconfigured">
-        <EmptyState
-          icon="plug"
-          title="Agente Eve sin configurar"
-          description="Configura la URL de tu despliegue de Eve en Ajustes para empezar."
-        >
-          <AppButton variant="primary" icon="gear" @click="goToSettings">Ir a Ajustes</AppButton>
-        </EmptyState>
-      </div>
-    </aside>
-  </Transition>
+  <aside v-if="agentStore.open" :class="$style.drawer" aria-label="Agente Eve">
+    <AgentDrawerSession v-if="resolved" :key="`${resolved.target}|${resolved.proxy}`" :base-url="resolved.proxy" :session-key="resolved.target" />
+    <div v-else-if="!targetUrl" :class="$style.unconfigured">
+      <EmptyState
+        icon="plug"
+        title="Agente Eve sin configurar"
+        description="Configura la URL de tu despliegue de Eve en Ajustes para empezar."
+      >
+        <AppButton variant="primary" icon="gear" @click="goToSettings">Ir a Ajustes</AppButton>
+      </EmptyState>
+    </div>
+  </aside>
 </template>
 
 <style module>
