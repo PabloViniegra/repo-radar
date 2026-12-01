@@ -18,26 +18,26 @@ const dashboard = useDashboard()
 const settings = useSettingsStore()
 
 const themes: { id: ThemePref; label: string }[] = [
-  { id: 'system', label: 'System' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'light', label: 'Light' },
+  { id: 'system', label: 'Sistema' },
+  { id: 'dark', label: 'Oscuro' },
+  { id: 'light', label: 'Claro' },
 ]
 
-const pollOptions = [1, 2, 5, 10, 30].map((m) => ({ value: m, label: m === 1 ? '1 minute' : `${m} minutes` }))
+const pollOptions = [1, 2, 5, 10, 30].map((m) => ({ value: m, label: m === 1 ? '1 minuto' : `${m} minutos` }))
 const actionsLimitOptions = [5, 10, 15, 25, 40].map((n) => ({ value: n, label: String(n) }))
 
 const shortcuts: [string[], string][] = [
-  [[isMac ? '⌘' : 'Ctrl', 'K'], 'Command palette'],
-  [['/'], 'Filter the list, or search'],
-  [['R'], 'Refresh'],
-  [['G', 'O'], 'Go to Overview'],
-  [['G', 'P'], 'Go to Pull requests'],
-  [['G', 'A'], 'Go to Actions'],
-  [['G', 'I'], 'Go to Issues'],
-  [['G', 'S'], 'Go to Settings'],
-  [['J'], 'Next item in a list'],
-  [['K'], 'Previous item in a list'],
-  [['↵'], 'Open on GitHub (also O)'],
+  [[isMac ? '⌘' : 'Ctrl', 'K'], 'Paleta de comandos'],
+  [['/'], 'Filtrar la lista o buscar'],
+  [['R'], 'Actualizar'],
+  [['G', 'O'], 'Ir a Resumen'],
+  [['G', 'P'], 'Ir a Pull requests'],
+  [['G', 'A'], 'Ir a Actions'],
+  [['G', 'I'], 'Ir a Issues'],
+  [['G', 'S'], 'Ir a Ajustes'],
+  [['J'], 'Elemento siguiente'],
+  [['K'], 'Elemento anterior'],
+  [['↵'], 'Abrir en GitHub (también O)'],
 ]
 
 const confirmingSignOut = ref(false)
@@ -49,10 +49,10 @@ async function signOut() {
 
 <template>
   <div class="page" :class="$style.settings">
-    <header class="page-header"><h1 class="t-headline-lg">Settings</h1></header>
+    <header class="page-header"><h1 class="t-headline-lg">Ajustes</h1></header>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Account</h2>
+      <h2 class="t-title">Cuenta</h2>
       <div :class="$style.setting">
         <div v-if="dashboard.viewer" :class="$style.account">
           <UserAvatar :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="32" />
@@ -62,71 +62,71 @@ async function signOut() {
           </div>
         </div>
         <div v-if="confirmingSignOut" :class="$style.confirm">
-          <span class="t-body-sm muted">Removes your token from the keychain.</span>
-          <AppButton variant="ghost" @click="confirmingSignOut = false">Cancel</AppButton>
-          <AppButton variant="danger" icon="sign-out" @click="signOut">Sign out</AppButton>
+          <span class="t-body-sm muted">Elimina tu token del llavero del sistema.</span>
+          <AppButton variant="ghost" @click="confirmingSignOut = false">Cancelar</AppButton>
+          <AppButton variant="danger" icon="sign-out" @click="signOut">Cerrar sesión</AppButton>
         </div>
-        <AppButton v-else variant="secondary" icon="sign-out" @click="confirmingSignOut = true">Sign out…</AppButton>
+        <AppButton v-else variant="secondary" icon="sign-out" @click="confirmingSignOut = true">Cerrar sesión…</AppButton>
       </div>
       <p v-if="dashboard.rateLimit" class="t-caption subtle">
-        API quota: {{ dashboard.rateLimit.remaining }} / {{ dashboard.rateLimit.limit }} · resets at
+        Cuota de la API: {{ dashboard.rateLimit.remaining }} / {{ dashboard.rateLimit.limit }} · se reinicia a las
         {{ clockTime(dashboard.rateLimit.resetAt) }}
       </p>
     </section>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Appearance</h2>
+      <h2 class="t-title">Apariencia</h2>
       <div :class="$style.setting">
-        <span>Theme</span>
-        <SegmentedControl v-model="settings.theme" :options="themes" label="Theme" />
+        <span>Tema</span>
+        <SegmentedControl v-model="settings.theme" :options="themes" label="Tema" />
       </div>
     </section>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Sync</h2>
+      <h2 class="t-title">Sincronización</h2>
       <label :class="$style.setting">
-        <span>Refresh every</span>
+        <span>Actualizar cada</span>
         <AppSelect v-model="settings.pollMinutes" :options="pollOptions" />
       </label>
       <label :class="$style.setting">
         <span>
-          Repositories checked for Actions
-          <span class="t-caption subtle" :class="$style.block">One REST request per repository on every sync</span>
+          Repositorios revisados para Actions
+          <span class="t-caption subtle" :class="$style.block">Una petición REST por repositorio en cada sincronización</span>
         </span>
         <AppSelect v-model="settings.actionsRepoLimit" :options="actionsLimitOptions" />
       </label>
       <label :class="$style.setting">
-        <span>Show archived repositories</span>
+        <span>Mostrar repositorios archivados</span>
         <ToggleSwitch v-model="settings.showArchived" />
       </label>
       <label :class="$style.setting">
-        <span>Show forks</span>
+        <span>Mostrar forks</span>
         <ToggleSwitch v-model="settings.showForks" />
       </label>
     </section>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Notifications</h2>
+      <h2 class="t-title">Notificaciones</h2>
       <label :class="$style.setting">
         <span>
-          Notify on changes
-          <span class="t-caption subtle" :class="$style.block">CI starts failing on a default branch, or a new review is requested</span>
+          Avisar cuando haya cambios
+          <span class="t-caption subtle" :class="$style.block">Cuando falle la CI en una rama principal o te pidan una revisión</span>
         </span>
         <ToggleSwitch v-model="settings.notifications" />
       </label>
     </section>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Pinned repositories</h2>
-      <p v-if="!settings.pinned.length" class="t-body-sm muted">Pin repositories from the Overview list to keep them in the sidebar.</p>
+      <h2 class="t-title">Repositorios fijados</h2>
+      <p v-if="!settings.pinned.length" class="t-body-sm muted">Fija repositorios desde la lista de Resumen para tenerlos en la barra lateral.</p>
       <div v-for="name in settings.pinned" :key="name" :class="$style.setting">
         <RepoName :full="name" />
-        <AppButton size="sm" variant="ghost" icon="x" label="Unpin" icon-only @click="settings.togglePin(name)" />
+        <AppButton size="sm" variant="ghost" icon="x" label="Desfijar" icon-only @click="settings.togglePin(name)" />
       </div>
     </section>
 
     <section class="card" :class="$style.group">
-      <h2 class="t-title">Keyboard shortcuts</h2>
+      <h2 class="t-title">Atajos de teclado</h2>
       <div v-for="[keys, action] in shortcuts" :key="action" :class="[$style.setting, $style.shortcut]">
         <span class="muted">{{ action }}</span>
         <span :class="$style.keys"><KbdKey v-for="k in keys" :key="k">{{ k }}</KbdKey></span>

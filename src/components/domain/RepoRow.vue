@@ -37,7 +37,7 @@ const pushed = computed(() => {
     data-row
     tabindex="0"
     role="group"
-    :aria-label="`${repo.nameWithOwner}, ${health?.label}, ${repo.openPrs} open pull requests, ${repo.openIssues} open issues`"
+    :aria-label="`${repo.nameWithOwner}, ${health?.label}, ${repo.openPrs} pull requests abiertos, ${repo.openIssues} issues abiertos`"
     aria-keyshortcuts="Enter"
     @click="openExternal(repo.url)"
     @keydown.enter.self="openExternal(repo.url)"
@@ -46,8 +46,8 @@ const pushed = computed(() => {
 
     <div :class="$style.name">
       <RepoName :full="repo.nameWithOwner" strong />
-      <OctIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Private" />
-      <OctIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archived" />
+      <OctIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Privado" />
+      <OctIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archivado" />
     </div>
 
     <span class="t-body-sm muted" :class="$style.lang">
@@ -59,24 +59,24 @@ const pushed = computed(() => {
 
     <button
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
-      :title="`${repo.openPrs} open pull requests`"
-      :aria-label="`${repo.openPrs} open pull requests, open on GitHub`"
+      :title="`${repo.openPrs} ${repo.openPrs === 1 ? 'pull request abierto' : 'pull requests abiertos'}`"
+      :aria-label="`${repo.openPrs} pull requests abiertos, abrir en GitHub`"
       @click.stop="openExternal(`${repo.url}/pulls`)"
     >
       <OctIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
     </button>
 
     <span :class="$style.ci">
-      <button v-if="ci" :class="$style['ci-btn']" :aria-label="`${ci.label}, open Actions on GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
+      <button v-if="ci" :class="$style['ci-btn']" :aria-label="`${ci.label}, abrir Actions en GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
         <StatusBadge :meta="ci" compact />
       </button>
-      <span v-else class="subtle" title="No checks on the default branch">—</span>
+      <span v-else class="subtle" title="Sin comprobaciones en la rama principal">—</span>
     </span>
 
     <button
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
-      :title="`${repo.openIssues} open issues`"
-      :aria-label="`${repo.openIssues} open issues, open on GitHub`"
+      :title="`${repo.openIssues} ${repo.openIssues === 1 ? 'issue abierto' : 'issues abiertos'}`"
+      :aria-label="`${repo.openIssues} issues abiertos, abrir en GitHub`"
       @click.stop="openExternal(`${repo.url}/issues`)"
     >
       <OctIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
@@ -89,9 +89,9 @@ const pushed = computed(() => {
 
     <button
       :class="[$style.pin, { [$style['pin--on']]: pinned }]"
-      :aria-label="pinned ? 'Unpin repository' : 'Pin repository'"
+      :aria-label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
       :aria-pressed="pinned"
-      :title="pinned ? 'Unpin' : 'Pin to sidebar'"
+      :title="pinned ? 'Desfijar' : 'Fijar en la barra lateral'"
       @click.stop="settings.togglePin(repo.nameWithOwner)"
     >
       <OctIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />

@@ -24,8 +24,8 @@ const tick = computed(() => now.value)
         <OctIcon name="check-circle" :size="16" />
         <RadarPing trigger="clear" />
       </span>
-      <span class="t-title">Nothing needs attention</span>
-      <span class="t-body-sm muted">No failing CI, pending reviews or stalled PRs.</span>
+      <span class="t-title">Todo en orden</span>
+      <span class="t-body-sm muted">Sin fallos de CI, revisiones pendientes ni PRs parados.</span>
     </div>
     <div v-else class="list">
       <div
@@ -45,7 +45,7 @@ const tick = computed(() => now.value)
         <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
       </div>
       <button v-if="hidden" type="button" class="t-body-sm" :class="$style.more" :aria-expanded="expanded" @click="expanded = !expanded">
-        {{ expanded ? 'Show fewer' : `Show ${hidden} more` }}
+        {{ expanded ? 'Ver menos' : `Ver ${hidden} más` }}
       </button>
     </div>
   </div>

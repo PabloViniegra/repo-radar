@@ -30,7 +30,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
     <SessionScope v-else>
       <div v-if="offline" class="t-body-sm" :class="$style.offline" role="status">
         <OctIcon name="cloud-offline" :size="14" />
-        Offline. Showing data from {{ dashboard.lastSyncedAt ? clockTime(dashboard.lastSyncedAt) : 'the last session' }}
+        Sin conexión. Mostrando datos de {{ dashboard.lastSyncedAt ? clockTime(dashboard.lastSyncedAt) : 'la última sesión' }}
       </div>
       <div :class="[$style.body, $style.shell]">
         <SideNav />

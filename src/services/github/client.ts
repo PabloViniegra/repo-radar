@@ -44,19 +44,19 @@ async function request(
     res = await fetch(`${API}${path}`, { ...init, headers: headers(token, extraHeaders) })
   } catch {
     // fetch only rejects on network failure (offline, DNS, CSP).
-    throw new GitHubError('offline', "Offline: can't reach api.github.com")
+    throw new GitHubError('offline', 'Sin conexión: no se puede conectar con api.github.com')
   }
 
   if (res.status === 401) {
-    throw new GitHubError('auth', 'Token expired or revoked. Reconnect GitHub.')
+    throw new GitHubError('auth', 'Token caducado o revocado. Vuelve a conectar con GitHub.')
   }
 
   if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
-    throw new GitHubError('rate-limit', 'Rate limit reached', resetFrom(res))
+    throw new GitHubError('rate-limit', 'Límite de la API alcanzado', resetFrom(res))
   }
 
   if (!res.ok) {
-    let message = `GitHub responded ${res.status}`
+    let message = `GitHub respondió con ${res.status}`
 
     try {
       // SAFETY: GitHub REST error bodies are `{ message, documentation_url }`; a non-JSON body throws into the catch.
@@ -94,14 +94,14 @@ export async function graphql<T>(token: string, query: string, variables: GraphQ
   if (body.errors?.length) {
     const rate = body.errors.find((e) => e.type === 'RATE_LIMITED')
 
-    if (rate) throw new GitHubError('rate-limit', 'GraphQL rate limit reached', resetFrom(res))
+    if (rate) throw new GitHubError('rate-limit', 'Límite de GraphQL alcanzado', resetFrom(res))
 
     // Partial data is acceptable (e.g. one org with SAML enforcement); only fail if nothing came back.
     if (!body.data) throw new GitHubError('other', body.errors[0].message)
     console.warn('[github] partial GraphQL errors', body.errors)
   }
 
-  if (!body.data) throw new GitHubError('other', 'Empty response from GitHub')
+  if (!body.data) throw new GitHubError('other', 'Respuesta vacía de GitHub')
 
   return body.data
 }

@@ -55,7 +55,7 @@ const updated = computed(() => {
     <div :class="$style.signals">
       <StatusBadge v-if="ci" :meta="ci" compact />
       <StatusBadge v-if="review && review.state !== 'pending'" :meta="review" />
-      <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} comments`">
+      <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
         <OctIcon name="comment" :size="14" />{{ pr.comments }}
       </span>
     </div>

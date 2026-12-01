@@ -11,7 +11,7 @@ import type { UiState } from '@/domain/state'
 const dashboard = useDashboard()
 
 const items = computed<{ to: string; label: string; icon: string; count?: number; state?: UiState }[]>(() => [
-  { to: '/', label: 'Overview', icon: 'home' },
+  { to: '/', label: 'Resumen', icon: 'home' },
   { to: '/pulls', label: 'Pull requests', icon: 'git-pull-request', count: dashboard.openPrCount },
   {
     to: '/actions',
@@ -25,7 +25,7 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
 </script>
 
 <template>
-  <nav :class="$style.sidebar" aria-label="Main">
+  <nav :class="$style.sidebar" aria-label="Principal">
     <div :class="$style.group">
       <RouterLink v-for="item in items" :key="item.to" :to="item.to" :class="$style['nav-item']" active-class="" :exact-active-class="$style['nav-item--active']" :title="item.label">
         <OctIcon :name="item.icon" />
@@ -35,7 +35,7 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
     </div>
 
     <div v-if="dashboard.pinnedRepos.length" :class="$style.group">
-      <p class="t-label-caps subtle" :class="$style['group-title']">Pinned</p>
+      <p class="t-label-caps subtle" :class="$style['group-title']">Fijados</p>
       <button
         v-for="repo in dashboard.pinnedRepos"
         :key="repo.id"
@@ -53,9 +53,9 @@ const items = computed<{ to: string; label: string; icon: string; count?: number
     <div :class="$style.spacer" />
 
     <div :class="$style.group">
-      <RouterLink to="/settings" :class="$style['nav-item']" active-class="" :exact-active-class="$style['nav-item--active']" title="Settings">
+      <RouterLink to="/settings" :class="$style['nav-item']" active-class="" :exact-active-class="$style['nav-item--active']" title="Ajustes">
         <OctIcon name="gear" />
-        <span :class="$style.label">Settings</span>
+        <span :class="$style.label">Ajustes</span>
       </RouterLink>
     </div>
   </nav>

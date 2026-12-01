@@ -16,9 +16,9 @@ const settings = useSettingsStore()
 const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.loaded)
 
 const tabs = computed(() => [
-  { id: 'failing' as const, label: 'Failing', count: dashboard.failingRuns.length, state: 'closed' as const },
-  { id: 'active' as const, label: 'In progress', count: dashboard.activeRuns.length, state: 'pending' as const },
-  { id: 'recent' as const, label: 'Recent', count: dashboard.recentRuns.length },
+  { id: 'failing' as const, label: 'Fallidas', count: dashboard.failingRuns.length, state: 'closed' as const },
+  { id: 'active' as const, label: 'En curso', count: dashboard.activeRuns.length, state: 'pending' as const },
+  { id: 'recent' as const, label: 'Recientes', count: dashboard.recentRuns.length },
 ])
 
 const list = computed(
@@ -31,7 +31,7 @@ const list = computed(
     <header class="page-header">
       <h1 class="t-headline-lg">Actions</h1>
       <p class="t-body-sm muted">
-        Latest runs from pinned repositories and the {{ settings.actionsRepoLimit }} most recently pushed ones.
+        Últimas ejecuciones de los repositorios fijados y de los {{ settings.actionsRepoLimit }} con actividad más reciente.
       </p>
     </header>
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
@@ -42,8 +42,8 @@ const list = computed(
         v-else-if="!list.length"
         :icon="tab === 'failing' ? 'check-circle' : 'play'"
         :positive="tab === 'failing'"
-        :title="tab === 'failing' ? 'No failing runs' : tab === 'active' ? 'Nothing running' : 'No recent runs'"
-        :hint="tab === 'failing' ? 'The latest run of every workflow is passing.' : undefined"
+        :title="tab === 'failing' ? 'Sin ejecuciones fallidas' : tab === 'active' ? 'Nada en curso' : 'Sin ejecuciones recientes'"
+        :hint="tab === 'failing' ? 'La última ejecución de cada flujo ha pasado.' : undefined"
       />
       <div v-else class="card list">
         <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />

@@ -20,16 +20,16 @@ useAnimation(button, (el, reduced) => {
 const text = computed(() => {
   void now.value // re-render as time passes
 
-  if (dashboard.syncing && !dashboard.loaded) return 'Syncing…'
+  if (dashboard.syncing && !dashboard.loaded) return 'Sincronizando…'
 
-  const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Not synced'
+  const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Sin sincronizar'
   const err = dashboard.error
 
   if (!err) return when
 
-  if (err.kind === 'rate-limit') return err.resetAt ? `Rate limited · until ${clockTime(err.resetAt)}` : 'Rate limited'
+  if (err.kind === 'rate-limit') return err.resetAt ? `Límite alcanzado · hasta ${clockTime(err.resetAt)}` : 'Límite alcanzado'
 
-  return `${err.kind === 'offline' ? 'Offline' : 'Sync failed'} · ${when}`
+  return `${err.kind === 'offline' ? 'Sin conexión' : 'Error al sincronizar'} · ${when}`
 })
 
 const tooltip = computed(() => {
@@ -38,15 +38,15 @@ const tooltip = computed(() => {
   if (dashboard.error) {
     parts.push(
       dashboard.error.kind === 'rate-limit' && dashboard.error.resetAt
-        ? `Rate limit reached, resets at ${clockTime(dashboard.error.resetAt)}`
+        ? `Límite de la API alcanzado, se reinicia a las ${clockTime(dashboard.error.resetAt)}`
         : dashboard.error.message,
     )
   }
 
-  if (dashboard.lastSyncedAt) parts.push(`Last synced ${absoluteTime(dashboard.lastSyncedAt)}`)
+  if (dashboard.lastSyncedAt) parts.push(`Última sincronización: ${absoluteTime(dashboard.lastSyncedAt)}`)
 
-  if (dashboard.rateLimit) parts.push(`API: ${dashboard.rateLimit.remaining}/${dashboard.rateLimit.limit} remaining`)
-  parts.push('Press R to refresh')
+  if (dashboard.rateLimit) parts.push(`API: ${dashboard.rateLimit.remaining}/${dashboard.rateLimit.limit} restantes`)
+  parts.push('Pulsa R para actualizar')
 
   return parts.join('\n')
 })
@@ -57,7 +57,7 @@ const tooltip = computed(() => {
     ref="button"
     :class="[$style.sync, { [$style['sync--error']]: failed }]"
     :title="tooltip"
-    :aria-label="`Refresh. ${tooltip}`"
+    :aria-label="`Actualizar. ${tooltip}`"
     :disabled="dashboard.syncing"
     @click="dashboard.sync()"
   >

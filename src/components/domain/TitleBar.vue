@@ -35,26 +35,26 @@ function cycleTheme() {
 
     <button v-if="signedIn" :class="$style.search" @click="palette.show()">
       <OctIcon name="search" />
-      <span class="truncate" :class="$style['search-label']">Search repos, pull requests, issues…</span>
+      <span class="truncate" :class="$style['search-label']">Buscar repositorios, pull requests, issues…</span>
       <KbdKey>{{ isMac ? '⌘' : 'Ctrl' }} K</KbdKey>
     </button>
     <div v-else class="search-spacer" data-tauri-drag-region />
 
     <div :class="$style.actions">
       <SyncIndicator v-if="signedIn" />
-      <button :class="$style['icon-btn']" :aria-label="`Switch to ${settings.resolvedTheme === 'dark' ? 'light' : 'dark'} theme`" :title="'Toggle theme'" @click="cycleTheme">
+      <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" :title="'Cambiar tema'" @click="cycleTheme">
         <OctIcon :name="themeIcon" />
       </button>
       <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
 
       <div v-if="!isMac" :class="$style['window-controls']">
-        <button :class="$style.wc" aria-label="Minimize" @click="appWindow.minimize()">
+        <button :class="$style.wc" aria-label="Minimizar" @click="appWindow.minimize()">
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" /></svg>
         </button>
-        <button :class="$style.wc" aria-label="Maximize" @click="appWindow.toggleMaximize()">
+        <button :class="$style.wc" aria-label="Maximizar" @click="appWindow.toggleMaximize()">
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" /></svg>
         </button>
-        <button :class="[$style.wc, $style['wc--close']]" aria-label="Close" @click="appWindow.close()">
+        <button :class="[$style.wc, $style['wc--close']]" aria-label="Cerrar" @click="appWindow.close()">
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" /></svg>
         </button>
       </div>

@@ -3,13 +3,21 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import { usePalette } from '@/composables/usePalette'
-import { usePaletteCommands, type Command } from '@/composables/usePaletteCommands'
+import { usePaletteCommands, type Command, type CommandGroup } from '@/composables/usePaletteCommands'
 import { rankByQuery } from '@/domain/fuzzy'
 import { dialogIn, fadeOut, transitionHooks } from '@/animations'
 
 const EMPTY_QUERY_REPOS = 8
 const MAX_RESULTS = 40
 const paletteTransition = transitionHooks(dialogIn, fadeOut)
+
+const GROUP_LABELS: Record<CommandGroup, string> = {
+  Navigation: 'Navegación',
+  Repositories: 'Repositorios',
+  'Pull requests': 'Pull requests',
+  Issues: 'Issues',
+  Actions: 'Acciones',
+}
 
 const palette = usePalette()
 const commands = usePaletteCommands()
@@ -30,7 +38,7 @@ const results = computed(() => {
 })
 
 const grouped = computed(() => {
-  const groups = new Map<string, { cmd: Command; index: number }[]>()
+  const groups = new Map<CommandGroup, { cmd: Command; index: number }[]>()
   results.value.forEach((cmd, index) => {
     if (!groups.has(cmd.group)) groups.set(cmd.group, [])
     groups.get(cmd.group)!.push({ cmd, index })
@@ -95,14 +103,14 @@ function onKey(e: KeyboardEvent) {
   <Teleport to="body">
     <Transition v-bind="paletteTransition">
       <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
-        <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
           <div :class="$style['input-row']">
             <OctIcon name="search" class="subtle" />
             <input
               ref="input"
               v-model="query"
               :class="$style.input"
-              placeholder="Search repositories, pull requests, issues or commands…"
+              placeholder="Buscar repositorios, pull requests, issues o comandos…"
               role="combobox"
               aria-expanded="true"
               aria-controls="palette-list"
@@ -115,9 +123,9 @@ function onKey(e: KeyboardEvent) {
           </div>
 
           <div id="palette-list" ref="listEl" :class="$style.results" role="listbox">
-            <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty">No results for “{{ query }}”</p>
+            <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty">Sin resultados para «{{ query }}»</p>
             <div v-for="[group, entries] in grouped" :key="group" :class="$style.group">
-              <p class="t-label-caps subtle" :class="$style['group-title']">{{ group }}</p>
+              <p class="t-label-caps subtle" :class="$style['group-title']">{{ GROUP_LABELS[group] }}</p>
               <div
                 v-for="{ cmd, index } in entries"
                 :id="`cmd-${index}`"
@@ -136,8 +144,8 @@ function onKey(e: KeyboardEvent) {
           </div>
 
           <div class="t-caption subtle" :class="$style.footer">
-            <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> navigate</span>
-            <span><KbdKey>↵</KbdKey> open</span>
+            <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> mover</span>
+            <span><KbdKey>↵</KbdKey> abrir</span>
           </div>
         </div>
       </div>

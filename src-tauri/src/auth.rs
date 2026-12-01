@@ -16,9 +16,9 @@ const DEVICE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 
 #[derive(Debug, thiserror::Error)]
 pub enum AuthError {
-    #[error("Network error: {0}")]
+    #[error("Error de red: {0}")]
     Http(#[from] reqwest::Error),
-    #[error("Keychain error: {0}")]
+    #[error("Error del llavero: {0}")]
     Keyring(#[from] keyring::Error),
     #[error("{0}")]
     GitHub(String),
@@ -116,7 +116,7 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
         Some("expired_token") => Ok(PollResult::Expired),
         Some("access_denied") => Ok(PollResult::Denied),
         Some(other) => Err(github_error(&body, other)),
-        None => Err(AuthError::GitHub("Unexpected response from GitHub".into())),
+        None => Err(AuthError::GitHub("Respuesta inesperada de GitHub".into())),
     }
 }
 

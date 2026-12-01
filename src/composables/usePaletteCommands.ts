@@ -26,12 +26,12 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
   const dashboard = useDashboard()
 
   const navigation: Command[] = [
-    { id: 'nav:o', group: 'Navigation', label: 'Go to Overview', hint: 'G O', icon: 'home', run: () => router.push('/') },
-    { id: 'nav:p', group: 'Navigation', label: 'Go to Pull requests', hint: 'G P', icon: 'git-pull-request', run: () => router.push('/pulls') },
-    { id: 'nav:a', group: 'Navigation', label: 'Go to Actions', hint: 'G A', icon: 'play', run: () => router.push('/actions') },
-    { id: 'nav:i', group: 'Navigation', label: 'Go to Issues', hint: 'G I', icon: 'issue-opened', run: () => router.push('/issues') },
-    { id: 'nav:s', group: 'Navigation', label: 'Go to Settings', hint: 'G S', icon: 'gear', run: () => router.push('/settings') },
-    { id: 'act:sync', group: 'Actions', label: 'Refresh now', hint: 'R', icon: 'sync', run: () => dashboard.sync() },
+    { id: 'nav:o', group: 'Navigation', label: 'Ir a Resumen', hint: 'G O', icon: 'home', run: () => router.push('/') },
+    { id: 'nav:p', group: 'Navigation', label: 'Ir a Pull requests', hint: 'G P', icon: 'git-pull-request', run: () => router.push('/pulls') },
+    { id: 'nav:a', group: 'Navigation', label: 'Ir a Actions', hint: 'G A', icon: 'play', run: () => router.push('/actions') },
+    { id: 'nav:i', group: 'Navigation', label: 'Ir a Issues', hint: 'G I', icon: 'issue-opened', run: () => router.push('/issues') },
+    { id: 'nav:s', group: 'Navigation', label: 'Ir a Ajustes', hint: 'G S', icon: 'gear', run: () => router.push('/settings') },
+    { id: 'act:sync', group: 'Actions', label: 'Actualizar ahora', hint: 'R', icon: 'sync', run: () => dashboard.sync() },
   ]
 
   const prCommand = (p: PullRequest): Command => {

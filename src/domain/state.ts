@@ -15,13 +15,13 @@ export interface StateMeta {
 export function ciMeta(ci: CiState): StateMeta | null {
   switch (ci) {
     case 'SUCCESS':
-      return { state: 'open', icon: 'check-circle-fill', label: 'CI passing' }
+      return { state: 'open', icon: 'check-circle-fill', label: 'CI correcta' }
     case 'FAILURE':
     case 'ERROR':
-      return { state: 'closed', icon: 'x-circle-fill', label: 'CI failing' }
+      return { state: 'closed', icon: 'x-circle-fill', label: 'CI fallando' }
     case 'PENDING':
     case 'EXPECTED':
-      return { state: 'pending', icon: 'dot-fill', label: 'CI running' }
+      return { state: 'pending', icon: 'dot-fill', label: 'CI en curso' }
     default:
       return null
   }
@@ -32,31 +32,31 @@ export function isFailing(ci: CiState): boolean {
 }
 
 export function prMeta(pr: PullRequest): StateMeta {
-  if (pr.state === 'MERGED') return { state: 'merged', icon: 'git-merge', label: 'Merged' }
+  if (pr.state === 'MERGED') return { state: 'merged', icon: 'git-merge', label: 'Fusionado' }
 
-  if (pr.state === 'CLOSED') return { state: 'closed', icon: 'git-pull-request-closed', label: 'Closed' }
+  if (pr.state === 'CLOSED') return { state: 'closed', icon: 'git-pull-request-closed', label: 'Cerrado' }
 
-  if (pr.isDraft) return { state: 'draft', icon: 'git-pull-request-draft', label: 'Draft' }
+  if (pr.isDraft) return { state: 'draft', icon: 'git-pull-request-draft', label: 'Borrador' }
 
-  return { state: 'open', icon: 'git-pull-request', label: 'Open' }
+  return { state: 'open', icon: 'git-pull-request', label: 'Abierto' }
 }
 
 export function issueMeta(issue: Issue): StateMeta {
-  if (issue.state === 'OPEN') return { state: 'open', icon: 'issue-opened', label: 'Open' }
+  if (issue.state === 'OPEN') return { state: 'open', icon: 'issue-opened', label: 'Abierto' }
 
-  if (issue.stateReason === 'NOT_PLANNED') return { state: 'draft', icon: 'skip', label: 'Not planned' }
+  if (issue.stateReason === 'NOT_PLANNED') return { state: 'draft', icon: 'skip', label: 'No planeado' }
 
-  return { state: 'merged', icon: 'issue-closed', label: 'Completed' }
+  return { state: 'merged', icon: 'issue-closed', label: 'Completado' }
 }
 
 export function reviewMeta(decision: ReviewDecision): StateMeta | null {
   switch (decision) {
     case 'APPROVED':
-      return { state: 'open', icon: 'check', label: 'Approved' }
+      return { state: 'open', icon: 'check', label: 'Aprobado' }
     case 'CHANGES_REQUESTED':
-      return { state: 'closed', icon: 'file-diff', label: 'Changes requested' }
+      return { state: 'closed', icon: 'file-diff', label: 'Cambios solicitados' }
     case 'REVIEW_REQUIRED':
-      return { state: 'pending', icon: 'eye', label: 'Review required' }
+      return { state: 'pending', icon: 'eye', label: 'Revisión requerida' }
     default:
       return null
   }
@@ -74,23 +74,23 @@ export function isRunFailed(run: WorkflowRun): boolean {
 
 export function runMeta(run: WorkflowRun): StateMeta {
   if (isRunActive(run)) {
-    return { state: 'pending', icon: 'dot-fill', label: run.status === 'queued' ? 'Queued' : 'In progress' }
+    return { state: 'pending', icon: 'dot-fill', label: run.status === 'queued' ? 'En cola' : 'En curso' }
   }
 
   switch (run.conclusion) {
     case 'success':
-      return { state: 'open', icon: 'check-circle-fill', label: 'Success' }
+      return { state: 'open', icon: 'check-circle-fill', label: 'Correcto' }
     case 'failure':
     case 'startup_failure':
-      return { state: 'closed', icon: 'x-circle-fill', label: 'Failed' }
+      return { state: 'closed', icon: 'x-circle-fill', label: 'Fallido' }
     case 'timed_out':
-      return { state: 'closed', icon: 'x-circle-fill', label: 'Timed out' }
+      return { state: 'closed', icon: 'x-circle-fill', label: 'Tiempo agotado' }
     case 'action_required':
-      return { state: 'pending', icon: 'alert', label: 'Action required' }
+      return { state: 'pending', icon: 'alert', label: 'Acción requerida' }
     case 'cancelled':
-      return { state: 'draft', icon: 'stop', label: 'Cancelled' }
+      return { state: 'draft', icon: 'stop', label: 'Cancelado' }
     default:
-      return { state: 'draft', icon: 'skip', label: run.conclusion ? capitalize(run.conclusion) : 'Skipped' }
+      return { state: 'draft', icon: 'skip', label: run.conclusion ? capitalize(run.conclusion) : 'Omitido' }
   }
 }
 
@@ -98,23 +98,23 @@ const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000
 
 /** Aggregate repo health, in DESIGN.md priority order. */
 export function repoHealth(repo: Repo, reviewRequestedRepos: Set<string>): StateMeta & { pulse: boolean } {
-  if (isFailing(repo.ci)) return { state: 'closed', icon: 'x-circle-fill', label: 'CI failing', pulse: false }
+  if (isFailing(repo.ci)) return { state: 'closed', icon: 'x-circle-fill', label: 'CI fallando', pulse: false }
 
   if (reviewRequestedRepos.has(repo.nameWithOwner)) {
-    return { state: 'pending', icon: 'eye', label: 'Review requested', pulse: false }
+    return { state: 'pending', icon: 'eye', label: 'Revisión pendiente', pulse: false }
   }
 
   if (repo.ci === 'PENDING' || repo.ci === 'EXPECTED') {
-    return { state: 'pending', icon: 'dot-fill', label: 'CI running', pulse: true }
+    return { state: 'pending', icon: 'dot-fill', label: 'CI en curso', pulse: true }
   }
 
   const stale = !repo.pushedAt || Date.now() - new Date(repo.pushedAt).getTime() > NINETY_DAYS
 
   if (repo.isArchived || stale) {
-    return { state: 'draft', icon: 'archive', label: repo.isArchived ? 'Archived' : 'Inactive', pulse: false }
+    return { state: 'draft', icon: 'archive', label: repo.isArchived ? 'Archivado' : 'Inactivo', pulse: false }
   }
 
-  return { state: 'open', icon: 'check-circle-fill', label: 'Healthy', pulse: false }
+  return { state: 'open', icon: 'check-circle-fill', label: 'Correcto', pulse: false }
 }
 
 /** Sort weight for "health" ordering (lower = more urgent). */

@@ -16,5 +16,5 @@ export function shouldRetry(failureCount: number, kind: SyncErrorKind): boolean 
 export function describeSyncError(error: SyncError): SyncError {
   if (error.kind !== 'other') return { kind: error.kind, message: error.message, resetAt: error.resetAt }
 
-  return { kind: 'other', message: describeFailure("Couldn't sync with GitHub", error.message, 'Retry now or wait for the next sync.') }
+  return { kind: 'other', message: describeFailure('No se pudo sincronizar con GitHub', error.message, 'Reintenta ahora o espera a la próxima sincronización.') }
 }

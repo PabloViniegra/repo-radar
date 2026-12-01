@@ -66,7 +66,7 @@ describe('changeNotifications', () => {
   it('names a single new review request', () => {
     const notes = changeNotifications({ changedIds: new Set(), newlyFailing: [], newReviews: [pr('p1', 7)] })
 
-    expect(notes).toEqual([{ title: 'Review requested', body: 'o/r #7 · PR p1' }])
+    expect(notes).toEqual([{ title: 'Revisión pendiente', body: 'o/r #7 · PR p1' }])
   })
 
   it('summarises several review requests and caps failing repos at three', () => {
@@ -77,7 +77,7 @@ describe('changeNotifications', () => {
       'o/a · main',
       'o/b · main',
       'o/c · main',
-      '2 new pull requests are waiting for your review',
+      '2 pull requests nuevos esperan tu revisión',
     ])
   })
 

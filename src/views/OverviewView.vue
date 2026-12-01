@@ -25,15 +25,15 @@ const scope = ref<Scope>('all')
 const sort = ref<SortKey>('health')
 
 const scopes: { id: Scope; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'mine', label: 'Mine' },
-  { id: 'failing', label: 'Failing' },
+  { id: 'all', label: 'Todos' },
+  { id: 'mine', label: 'Míos' },
+  { id: 'failing', label: 'Con fallos' },
 ]
 
 const sorts: { value: SortKey; label: string }[] = [
-  { value: 'health', label: 'Sort: Health' },
-  { value: 'activity', label: 'Sort: Activity' },
-  { value: 'name', label: 'Sort: Name' },
+  { value: 'health', label: 'Orden: Estado' },
+  { value: 'activity', label: 'Orden: Actividad' },
+  { value: 'name', label: 'Orden: Nombre' },
 ]
 
 const repos = computed(() => {
@@ -55,9 +55,9 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
 <template>
   <div class="page">
     <header class="page-header">
-      <h1 class="t-headline-lg">Overview</h1>
+      <h1 class="t-headline-lg">Resumen</h1>
       <p v-if="dashboard.loaded" class="t-body-sm muted">
-        {{ dashboard.visibleRepos.length }} repositories · {{ dashboard.viewer?.login }}
+        {{ dashboard.visibleRepos.length }} {{ dashboard.visibleRepos.length === 1 ? 'repositorio' : 'repositorios' }} · {{ dashboard.viewer?.login }}
       </p>
     </header>
 
@@ -66,7 +66,7 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
     <section class="section">
       <div class="section-header">
         <h2 class="t-headline-md" :class="$style.heading">
-          Needs attention
+          Requiere atención
           <CounterPill v-if="dashboard.loaded" :value="dashboard.attention.length" :state="attentionState" />
         </h2>
       </div>
@@ -74,24 +74,24 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
       <AttentionList v-else :items="dashboard.attention" />
     </section>
 
-    <section class="section card" :class="$style.readout" aria-label="Totals">
-      <SummaryTile label="PRs involving you" :value="dashboard.openPrCount" to="/pulls" />
-      <SummaryTile label="Failing runs" :value="dashboard.failingRuns.length" state="closed" to="/actions?tab=failing" />
-      <SummaryTile label="Review requests" :value="dashboard.reviewRequested.length" state="pending" to="/pulls?tab=review" />
-      <SummaryTile label="Assigned issues" :value="dashboard.assignedIssues.length" to="/issues?tab=assigned" />
+    <section class="section card" :class="$style.readout" aria-label="Totales">
+      <SummaryTile label="PRs relacionados" :value="dashboard.openPrCount" to="/pulls" />
+      <SummaryTile label="Ejecuciones fallidas" :value="dashboard.failingRuns.length" state="closed" to="/actions?tab=failing" />
+      <SummaryTile label="Revisiones pendientes" :value="dashboard.reviewRequested.length" state="pending" to="/pulls?tab=review" />
+      <SummaryTile label="Issues asignados" :value="dashboard.assignedIssues.length" to="/issues?tab=assigned" />
     </section>
 
     <section class="section">
       <div class="section-header">
-        <h2 class="t-headline-md">Repositories</h2>
+        <h2 class="t-headline-md">Repositorios</h2>
         <div :class="$style.controls">
-          <SegmentedControl v-model="scope" :options="scopes" label="Scope" />
+          <SegmentedControl v-model="scope" :options="scopes" label="Filtro" />
           <label :class="$style.filter">
             <OctIcon name="filter" :size="14" class="subtle" />
-            <input v-model="filter" data-filter placeholder="Filter…" spellcheck="false" aria-label="Filter repositories" aria-keyshortcuts="/" />
+            <input v-model="filter" data-filter placeholder="Filtrar…" spellcheck="false" aria-label="Filtrar repositorios" aria-keyshortcuts="/" />
             <KbdKey v-if="!filter" aria-hidden="true">/</KbdKey>
           </label>
-          <AppSelect v-model="sort" :options="sorts" label="Sort repositories" />
+          <AppSelect v-model="sort" :options="sorts" label="Ordenar repositorios" />
         </div>
       </div>
 
@@ -100,8 +100,8 @@ const attentionState = computed(() => attentionCounterState(dashboard.attention)
         v-else-if="!repos.length"
         :icon="scope === 'failing' ? 'check-circle' : 'repo'"
         :positive="scope === 'failing'"
-        :title="scope === 'failing' ? 'No failing repositories' : 'No repositories'"
-        :hint="filter ? `Nothing matches “${filter}”` : undefined"
+        :title="scope === 'failing' ? 'Sin repositorios con fallos' : 'Sin repositorios'"
+        :hint="filter ? `Nada coincide con «${filter}»` : undefined"
       />
       <div v-else class="card list">
         <RepoRow v-for="repo in repos" :key="repo.id" :repo="repo" />

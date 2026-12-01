@@ -12,7 +12,7 @@ useAnimation(root, (el, reduced) => {
 </script>
 
 <template>
-  <div ref="root" class="card list" aria-busy="true" aria-label="Loading">
+  <div ref="root" class="card list" aria-busy="true" aria-label="Cargando">
     <div v-for="i in rows" :key="i" class="row">
       <span data-shimmer :class="[$style.sk, $style['sk-dot']]" />
       <span data-shimmer :class="$style.sk" :style="{ width: `${140 + ((i * 53) % 120)}px` }" />

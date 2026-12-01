@@ -42,9 +42,9 @@ async function submitToken() {
     <div class="card" :class="$style.panel">
       <div :class="$style.head">
         <span :class="$style.mark" aria-hidden="true" />
-        <h1 class="t-headline-md">Connect GitHub</h1>
+        <h1 class="t-headline-md">Conectar con GitHub</h1>
         <p class="t-body-sm muted">
-          Repo Radar reads your repositories, pull requests, issues and Actions runs. Your token stays in the system keychain.
+          Repo Radar lee tus repositorios, pull requests, issues y ejecuciones de Actions. Tu token se guarda solo en el llavero del sistema.
         </p>
       </div>
 
@@ -53,48 +53,48 @@ async function submitToken() {
       </p>
       <template v-if="mode === 'device'">
         <div v-if="auth.device" :class="$style.device">
-          <p class="t-body-sm muted">Enter this code on github.com</p>
-          <button class="t-mono selectable" :class="$style.code" :title="copied ? 'Copied' : 'Copy code'" @click="copyCode">
+          <p class="t-body-sm muted">Introduce este código en github.com</p>
+          <button class="t-mono selectable" :class="$style.code" :title="copied ? 'Copiado' : 'Copiar código'" @click="copyCode">
             {{ auth.device.user_code }}
             <OctIcon :name="copied ? 'check' : 'copy'" :size="16" />
           </button>
           <div :class="$style['row-actions']">
             <AppButton variant="secondary" icon="link-external" @click="openExternal(auth.device.verification_uri)">
-              Open github.com/login/device
+              Abrir github.com/login/device
             </AppButton>
-            <AppButton variant="ghost" @click="auth.cancelDeviceFlow()">Cancel</AppButton>
+            <AppButton variant="ghost" @click="auth.cancelDeviceFlow()">Cancelar</AppButton>
           </div>
-          <p class="t-caption subtle" :class="$style.waiting"><span ref="pulseDot" :class="$style.pulse" /> Waiting for authorization…</p>
+          <p class="t-caption subtle" :class="$style.waiting"><span ref="pulseDot" :class="$style.pulse" /> Esperando autorización…</p>
         </div>
         <template v-else>
           <label :class="$style.field">
-            <span class="t-caption muted">OAuth App client ID</span>
+            <span class="t-caption muted">Client ID de la OAuth App</span>
             <input v-model.trim="settings.clientId" class="t-mono" :class="$style.input" placeholder="Ov23li…" spellcheck="false" />
           </label>
           <AppButton variant="primary" size="lg" icon="mark-github" :disabled="!settings.clientId" @click="auth.startDeviceFlow(settings.clientId)">
-            Continue with GitHub
+            Continuar con GitHub
           </AppButton>
-          <p class="t-caption subtle">Requested scopes: <span class="t-mono">{{ OAUTH_SCOPES }}</span></p>
+          <p class="t-caption subtle">Permisos solicitados: <span class="t-mono">{{ OAUTH_SCOPES }}</span></p>
         </template>
-        <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Use a personal access token instead</button>
+        <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Usar un token de acceso personal</button>
       </template>
       <template v-else>
         <form :class="$style.token" @submit.prevent="submitToken">
           <label :class="$style.field">
-            <span class="t-caption muted">Personal access token</span>
-            <input v-model="pat" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false" />
+            <span class="t-caption muted">Token de acceso personal</span>
+            <input v-model="pat" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… o github_pat_…" autocomplete="off" spellcheck="false" />
           </label>
           <AppButton type="submit" variant="primary" size="lg" :disabled="!pat.trim() || busy">
-            {{ busy ? 'Verifying…' : 'Connect' }}
+            {{ busy ? 'Verificando…' : 'Conectar' }}
           </AppButton>
         </form>
         <p class="t-caption subtle">
-          Classic token with <span class="t-mono">repo</span> and <span class="t-mono">read:org</span>, or a fine-grained token with read access to
-          Actions, Commit statuses, Issues, Metadata and Pull requests.
+          Token clásico con <span class="t-mono">repo</span> y <span class="t-mono">read:org</span>, o un token detallado con lectura en
+          Actions, Commit statuses, Issues, Metadata y Pull requests.
         </p>
         <div :class="$style.links">
-          <button class="t-body-sm" :class="$style.switch" @click="openExternal(PAT_URL)">Create a token on GitHub</button>
-          <button class="t-body-sm" :class="$style.switch" @click="mode = 'device'">Use device flow instead</button>
+          <button class="t-body-sm" :class="$style.switch" @click="openExternal(PAT_URL)">Crear un token en GitHub</button>
+          <button class="t-body-sm" :class="$style.switch" @click="mode = 'device'">Usar código de dispositivo</button>
         </div>
       </template>
     </div>

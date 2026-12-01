@@ -36,7 +36,7 @@ describe('describeSyncError', () => {
 
   it('wraps unclassified errors with a recovery hint', () => {
     expect(describeSyncError({ kind: 'other', message: 'boom.' }).message).toBe(
-      "Couldn't sync with GitHub (boom). Retry now or wait for the next sync.",
+      'No se pudo sincronizar con GitHub (boom). Reintenta ahora o espera a la próxima sincronización.',
     )
   })
 })

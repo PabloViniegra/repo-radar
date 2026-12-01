@@ -3,33 +3,33 @@ export function relativeTime(iso: string | null | undefined, reference = Date.no
   const diff = Math.max(0, reference - new Date(iso).getTime())
   const s = Math.floor(diff / 1000)
 
-  if (s < 45) return 'just now'
+  if (s < 45) return 'ahora'
   const m = Math.floor(s / 60)
 
-  if (m < 60) return `${Math.max(1, m)}m ago`
+  if (m < 60) return `hace ${Math.max(1, m)}m`
   const h = Math.floor(m / 60)
 
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return `hace ${h}h`
   const d = Math.floor(h / 24)
 
-  if (d < 30) return `${d}d ago`
+  if (d < 30) return `hace ${d}d`
   const mo = Math.floor(d / 30)
 
-  if (mo < 12) return `${mo}mo ago`
+  if (mo < 12) return `hace ${mo} mes.`
 
-  return `${Math.floor(d / 365)}y ago`
+  return `hace ${Math.floor(d / 365)}a`
 }
 
 export function absoluteTime(iso: string | null | undefined): string {
   if (!iso) return ''
 
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(iso).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function clockTime(iso: string | null | undefined): string {
   if (!iso) return ''
 
-  return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
 }
 
 export function duration(fromIso: string | null, toIso: string | null, reference = Date.now()): string {

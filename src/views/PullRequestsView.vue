@@ -14,9 +14,9 @@ const dashboard = useDashboard()
 const tab = useRouteTab<Tab>(['review', 'mine', 'assigned'], () => (dashboard.reviewRequested.length ? 'review' : 'mine'), () => dashboard.loaded)
 
 const tabs = computed(() => [
-  { id: 'review' as const, label: 'Review requested', count: dashboard.reviewRequested.length, state: 'pending' as const },
-  { id: 'mine' as const, label: 'Created by me', count: dashboard.myPrs.length },
-  { id: 'assigned' as const, label: 'Assigned', count: dashboard.assignedPrs.length },
+  { id: 'review' as const, label: 'Revisión pendiente', count: dashboard.reviewRequested.length, state: 'pending' as const },
+  { id: 'mine' as const, label: 'Creados por mí', count: dashboard.myPrs.length },
+  { id: 'assigned' as const, label: 'Asignados', count: dashboard.assignedPrs.length },
 ])
 
 const list = computed(() => {
@@ -28,9 +28,9 @@ const list = computed(() => {
 const empty = computed(
   () =>
     ({
-      review: { title: 'No reviews waiting', hint: 'Nobody is waiting on you.' },
-      mine: { title: 'No open pull requests', hint: 'Pull requests you open will show up here.' },
-      assigned: { title: 'Nothing assigned', hint: undefined },
+      review: { title: 'No hay revisiones pendientes', hint: 'Nadie está esperando tu revisión.' },
+      mine: { title: 'No tienes pull requests abiertos', hint: 'Los pull requests que abras aparecerán aquí.' },
+      assigned: { title: 'Nada asignado', hint: undefined },
     })[tab.value],
 )
 </script>

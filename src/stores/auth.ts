@@ -28,7 +28,7 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = await authCommands.getToken()
       status.value = token.value ? 'signed-in' : 'signed-out'
     } catch (err) {
-      error.value = describeFailure("Couldn't read your saved session from the system keychain", err instanceof Error ? err.message : String(err), 'Connect GitHub again below.')
+      error.value = describeFailure('No se pudo leer tu sesión guardada en el llavero del sistema', err instanceof Error ? err.message : String(err), 'Vuelve a conectar con GitHub abajo.')
       status.value = 'signed-out'
     }
   }
@@ -47,8 +47,8 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (err) {
       error.value =
         err instanceof GitHubError && err.kind === 'auth'
-          ? 'GitHub rejected this token. Check that it is complete, not expired, and has the access listed below.'
-          : describeFailure("Couldn't connect with this token", err instanceof Error ? err.message : String(err), 'Check your connection and try again.')
+          ? 'GitHub rechazó este token. Comprueba que esté completo, no haya caducado y tenga los permisos indicados abajo.'
+          : describeFailure('No se pudo conectar con este token', err instanceof Error ? err.message : String(err), 'Comprueba tu conexión e inténtalo de nuevo.')
     }
   }
 
@@ -62,7 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
       polling.value = true
       schedulePoll(clientId, device.value.interval)
     } catch (err) {
-      error.value = describeFailure("Couldn't start sign-in with GitHub", err instanceof Error ? err.message : String(err), 'Check the client ID and your connection, then try again.')
+      error.value = describeFailure('No se pudo iniciar sesión en GitHub', err instanceof Error ? err.message : String(err), 'Comprueba el Client ID y tu conexión, e inténtalo de nuevo.')
     }
   }
 
@@ -89,14 +89,14 @@ export const useAuthStore = defineStore('auth', () => {
 
           return
         case 'expired':
-          error.value = 'The code expired before it was entered. Start again to get a new one.'
+          error.value = 'El código caducó antes de introducirlo. Empieza de nuevo para obtener otro.'
           break
         case 'denied':
-          error.value = 'Access was denied on GitHub. Start again and choose Authorize to connect.'
+          error.value = 'Se denegó el acceso en GitHub. Empieza de nuevo y elige Autorizar para conectar.'
           break
       }
     } catch (err) {
-      error.value = describeFailure('Sign-in with GitHub stopped', err instanceof Error ? err.message : String(err), 'Start again.')
+      error.value = describeFailure('Se interrumpió el inicio de sesión en GitHub', err instanceof Error ? err.message : String(err), 'Empieza de nuevo.')
     }
 
     cancelDeviceFlow()
@@ -124,7 +124,7 @@ export const useAuthStore = defineStore('auth', () => {
   /** Called by the data layer when GitHub returns 401. */
   function markExpired(): void {
     if (status.value === 'signed-out') return
-    error.value = 'Your GitHub session expired. Reconnect to continue.'
+    error.value = 'Tu sesión de GitHub ha caducado. Vuelve a conectar para continuar.'
     authCommands.logout().catch(() => undefined)
     token.value = null
     status.value = 'signed-out'

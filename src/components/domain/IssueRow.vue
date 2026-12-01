@@ -38,7 +38,7 @@ const updated = computed(() => {
       </div>
     </div>
 
-    <span v-if="issue.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${issue.comments} comments`">
+    <span v-if="issue.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${issue.comments} ${issue.comments === 1 ? 'comentario' : 'comentarios'}`">
       <OctIcon name="comment" :size="14" />{{ issue.comments }}
     </span>
 

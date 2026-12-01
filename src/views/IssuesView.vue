@@ -14,9 +14,9 @@ const dashboard = useDashboard()
 const tab = useRouteTab<Tab>(['assigned', 'mine', 'repos'], () => 'assigned')
 
 const tabs = computed(() => [
-  { id: 'assigned' as const, label: 'Assigned to me', count: dashboard.assignedIssues.length },
-  { id: 'mine' as const, label: 'Created by me', count: dashboard.myIssues.length },
-  { id: 'repos' as const, label: 'In my repositories', count: dashboard.repoIssues.length },
+  { id: 'assigned' as const, label: 'Asignados a mí', count: dashboard.assignedIssues.length },
+  { id: 'mine' as const, label: 'Creados por mí', count: dashboard.myIssues.length },
+  { id: 'repos' as const, label: 'En mis repositorios', count: dashboard.repoIssues.length },
 ])
 
 const list = computed(() => {
@@ -33,7 +33,7 @@ const list = computed(() => {
     <TabBar v-model="tab" :tabs="tabs" panel-id="issues-panel" />
     <div id="issues-panel" role="tabpanel" :aria-labelledby="`issues-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.loaded" />
-      <EmptyState v-else-if="!list.length" icon="issue-opened" title="No open issues" />
+      <EmptyState v-else-if="!list.length" icon="issue-opened" title="No hay issues abiertos" />
       <div v-else class="card list">
         <IssueRow v-for="issue in list" :key="issue.id" :issue="issue" />
       </div>
