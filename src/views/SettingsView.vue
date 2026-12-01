@@ -13,6 +13,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore, type ThemePref } from '@/stores/settings'
 import { isMac } from '@/platform/tauri'
 import { clockTime } from '@/domain/time'
+import { shortcutGroups } from '@/domain/shortcuts'
 
 const auth = useAuthStore()
 const dashboard = useDashboard()
@@ -27,20 +28,7 @@ const themes: { id: ThemePref; label: string }[] = [
 const pollOptions = [1, 2, 5, 10, 30].map((m) => ({ value: m, label: m === 1 ? '1 minuto' : `${m} minutos` }))
 const actionsLimitOptions = [5, 10, 15, 25, 40].map((n) => ({ value: n, label: String(n) }))
 
-const shortcuts: [string[], string][] = [
-  [[isMac ? '⌘' : 'Ctrl', 'K'], 'Paleta de comandos'],
-  [[isMac ? '⌘' : 'Ctrl', 'J'], 'Abrir o cerrar agente Eve'],
-  [['/'], 'Filtrar la lista o buscar'],
-  [['R'], 'Actualizar'],
-  [['G', 'O'], 'Ir a Resumen'],
-  [['G', 'P'], 'Ir a Pull requests'],
-  [['G', 'A'], 'Ir a Actions'],
-  [['G', 'I'], 'Ir a Issues'],
-  [['G', 'S'], 'Ir a Ajustes'],
-  [['J'], 'Elemento siguiente'],
-  [['K'], 'Elemento anterior'],
-  [['↵'], 'Abrir en GitHub (también O)'],
-]
+const shortcuts = shortcutGroups(isMac ? '⌘' : 'Ctrl')
 
 const confirmingSignOut = ref(false)
 
@@ -131,9 +119,12 @@ async function signOut() {
 
     <section class="card" :class="$style.group">
       <h2 class="t-title">Atajos de teclado</h2>
-      <div v-for="[keys, action] in shortcuts" :key="action" :class="[$style.setting, $style.shortcut]">
-        <span class="muted">{{ action }}</span>
-        <span :class="$style.keys"><KbdKey v-for="k in keys" :key="k">{{ k }}</KbdKey></span>
+      <div v-for="g in shortcuts" :key="g.title" :class="$style['shortcut-group']">
+        <h3 class="t-label-caps subtle">{{ g.title }}</h3>
+        <div v-for="s in g.shortcuts" :key="s.label" :class="[$style.setting, $style.shortcut]">
+          <span class="muted">{{ s.label }}</span>
+          <span :class="$style.keys"><KbdKey v-for="k in s.keys" :key="k">{{ k }}</KbdKey></span>
+        </div>
       </div>
     </section>
   </div>
@@ -149,7 +140,7 @@ async function signOut() {
   gap: var(--space-3);
   padding: var(--space-4);
 }
-.group + .group {
+.settings > section + section {
   margin-top: var(--space-4);
 }
 .setting {
@@ -161,6 +152,14 @@ async function signOut() {
 }
 .shortcut {
   min-height: 24px;
+}
+.shortcut-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.shortcut-group + .shortcut-group {
+  margin-top: var(--space-2);
 }
 .block {
   display: block;

@@ -69,6 +69,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  container: content / inline-size;
 }
 .offline {
   display: flex;

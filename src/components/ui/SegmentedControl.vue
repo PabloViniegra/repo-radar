@@ -59,6 +59,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
   color: var(--color-text-muted);
   font-size: var(--type-body-sm-size);
   font-weight: var(--type-body-medium-weight);
+  white-space: nowrap;
   transition:
     background-color var(--motion-fast) var(--motion-ease-out),
     color var(--motion-fast) var(--motion-ease-out);

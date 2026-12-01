@@ -127,7 +127,7 @@ watch(scope, (next) => {
     </section>
 
     <section v-if="!failedFirstLoad" class="section">
-      <div class="section-header">
+      <div class="section-header" :class="$style['repos-header']">
         <h2 class="t-headline-md" :class="$style.heading">
           Repositorios
           <CounterPill v-if="dashboard.loaded" :value="repos.length" />
@@ -195,6 +195,8 @@ watch(scope, (next) => {
 }
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
 }
@@ -224,6 +226,9 @@ watch(scope, (next) => {
   background: transparent;
   font-size: var(--type-body-sm-size);
   user-select: text;
+}
+.repos-header {
+  flex-wrap: wrap;
 }
 .more {
   width: 100%;

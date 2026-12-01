@@ -32,38 +32,32 @@ const updated = computed(() => {
 </script>
 
 <template>
-  <div
-    v-flash="dashboard.changed.has(pr.id)"
-    class="row" :class="$style['pr-row']"
-    data-row
-    tabindex="0"
-    role="group"
-    @click="openExternal(pr.url)"
-    @keydown.enter.self="openExternal(pr.url)"
-  >
-    <StatusBadge :meta="state" compact />
+  <div v-flash="dashboard.changed.has(pr.id)" class="row" :class="$style['pr-row']">
+    <a :href="pr.url" data-row :class="$style.link" @click.prevent="openExternal(pr.url)">
+      <StatusBadge :meta="state" compact />
 
-    <div :class="$style.main">
-      <div :class="$style['title-line']">
-        <span class="truncate" :class="[$style.title, { [$style.draft]: pr.isDraft }]" :title="pr.title">{{ pr.title }}</span>
-        <span class="subtle t-body-sm">#{{ pr.number }}</span>
+      <div :class="$style.main">
+        <div :class="$style['title-line']">
+          <span class="truncate" :class="[$style.title, { [$style.draft]: pr.isDraft }]" :title="pr.title">{{ pr.title }}</span>
+          <span class="subtle t-body-sm">#{{ pr.number }}</span>
+        </div>
+        <div class="t-body-sm" :class="$style['sub-line']">
+          <RepoName :full="pr.repo" />
+          <LabelChip v-for="label in pr.labels.slice(0, 3)" :key="label.name" :name="label.name" :color="label.color" />
+        </div>
       </div>
-      <div class="t-body-sm" :class="$style['sub-line']">
-        <RepoName :full="pr.repo" />
-        <LabelChip v-for="label in pr.labels.slice(0, 3)" :key="label.name" :name="label.name" :color="label.color" />
+
+      <div :class="$style.signals">
+        <StatusBadge v-if="ci" :meta="ci" compact />
+        <StatusBadge v-if="review && review.state !== 'pending'" :meta="review" />
+        <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
+          <OctIcon name="comment" :size="14" />{{ pr.comments }}
+        </span>
       </div>
-    </div>
 
-    <div :class="$style.signals">
-      <StatusBadge v-if="ci" :meta="ci" compact />
-      <StatusBadge v-if="review && review.state !== 'pending'" :meta="review" />
-      <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
-        <OctIcon name="comment" :size="14" />{{ pr.comments }}
-      </span>
-    </div>
-
-    <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
-    <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
+      <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
+      <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
+    </a>
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este pull request"
@@ -78,6 +72,26 @@ const updated = computed(() => {
 <style module>
 .pr-row {
   min-height: 56px;
+}
+.pr-row:hover {
+  background: var(--color-surface-subtle);
+}
+.pr-row:has(.link:focus-visible) {
+  background: var(--color-surface-muted);
+}
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
 }
 .main {
   display: flex;
@@ -133,7 +147,7 @@ const updated = computed(() => {
   transition: opacity var(--motion-fast) var(--motion-ease-out);
 }
 .pr-row:hover .ask,
-.pr-row:focus-visible .ask,
+.pr-row:focus-within .ask,
 .ask:focus-visible {
   opacity: 1;
 }

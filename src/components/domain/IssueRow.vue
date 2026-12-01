@@ -24,35 +24,57 @@ const updated = computed(() => {
 </script>
 
 <template>
-  <div class="row" :class="$style['issue-row']" data-row tabindex="0" role="link" @click="openExternal(issue.url)" @keydown.enter="openExternal(issue.url)">
-    <StatusBadge :meta="state" compact />
+  <div class="row" :class="$style['issue-row']">
+    <a :href="issue.url" data-row :class="$style.link" @click.prevent="openExternal(issue.url)">
+      <StatusBadge :meta="state" compact />
 
-    <div :class="$style.main">
-      <div :class="$style['title-line']">
-        <span class="truncate" :class="$style.title" :title="issue.title">{{ issue.title }}</span>
-        <span class="subtle t-body-sm">#{{ issue.number }}</span>
+      <div :class="$style.main">
+        <div :class="$style['title-line']">
+          <span class="truncate" :class="$style.title" :title="issue.title">{{ issue.title }}</span>
+          <span class="subtle t-body-sm">#{{ issue.number }}</span>
+        </div>
+        <div class="t-body-sm" :class="$style['sub-line']">
+          <RepoName :full="issue.repo" />
+          <LabelChip v-for="label in issue.labels.slice(0, 3)" :key="label.name" :name="label.name" :color="label.color" />
+        </div>
       </div>
-      <div class="t-body-sm" :class="$style['sub-line']">
-        <RepoName :full="issue.repo" />
-        <LabelChip v-for="label in issue.labels.slice(0, 3)" :key="label.name" :name="label.name" :color="label.color" />
+
+      <span v-if="issue.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${issue.comments} ${issue.comments === 1 ? 'comentario' : 'comentarios'}`">
+        <OctIcon name="comment" :size="14" />{{ issue.comments }}
+      </span>
+
+      <div :class="$style.assignees">
+        <UserAvatar v-for="a in issue.assignees" :key="a.login" :src="a.avatarUrl" :login="a.login" />
       </div>
-    </div>
 
-    <span v-if="issue.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${issue.comments} ${issue.comments === 1 ? 'comentario' : 'comentarios'}`">
-      <OctIcon name="comment" :size="14" />{{ issue.comments }}
-    </span>
-
-    <div :class="$style.assignees">
-      <UserAvatar v-for="a in issue.assignees" :key="a.login" :src="a.avatarUrl" :login="a.login" />
-    </div>
-
-    <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(issue.updatedAt)">{{ updated }}</span>
+      <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(issue.updatedAt)">{{ updated }}</span>
+    </a>
   </div>
 </template>
 
 <style module>
 .issue-row {
   min-height: 56px;
+}
+.issue-row:hover {
+  background: var(--color-surface-subtle);
+}
+.issue-row:has(.link:focus-visible) {
+  background: var(--color-surface-muted);
+}
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
 }
 .main {
   display: flex;

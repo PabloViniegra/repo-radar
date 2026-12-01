@@ -222,4 +222,20 @@ const pushed = computed(() => {
   background: var(--color-surface-muted);
   color: var(--color-text);
 }
+@container content (max-width: 820px) {
+  .repo-row {
+    grid-template-columns: 8px minmax(140px, 2fr) 52px 28px 52px minmax(96px, 1fr) 28px 28px;
+  }
+  .lang {
+    display: none;
+  }
+}
+@container content (max-width: 600px) {
+  .repo-row {
+    grid-template-columns: 8px minmax(120px, 1fr) 52px 28px 52px 28px 28px;
+  }
+  .meta {
+    display: none;
+  }
+}
 </style>

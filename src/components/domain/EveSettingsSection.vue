@@ -124,7 +124,6 @@ onMounted(() => {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  margin-top: var(--space-4);
 }
 .head,
 .token-head,

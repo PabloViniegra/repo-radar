@@ -30,32 +30,27 @@ const timing = computed(() => {
 </script>
 
 <template>
-  <div
-    class="row" :class="[$style['run-row'], { [$style['run-row--failed']]: failed }]"
-    data-row
-    tabindex="0"
-    role="group"
-    @click="openExternal(run.url)"
-    @keydown.enter.self="openExternal(run.url)"
-  >
-    <StatusBadge :meta="meta" compact />
+  <div class="row" :class="[$style['run-row'], { [$style['run-row--failed']]: failed }]">
+    <a :href="run.url" data-row draggable="false" :class="$style.link" @click.prevent="openExternal(run.url)">
+      <StatusBadge :meta="meta" compact />
 
-    <div :class="$style.main">
-      <div :class="$style['title-line']">
-        <span class="truncate" :class="$style.title">{{ run.name }}</span>
-        <span class="subtle t-body-sm">#{{ run.runNumber }}</span>
+      <div :class="$style.main">
+        <div :class="$style['title-line']">
+          <span class="truncate" :class="$style.title">{{ run.name }}</span>
+          <span class="subtle t-body-sm">#{{ run.runNumber }}</span>
+        </div>
+        <div class="t-body-sm" :class="$style['sub-line']">
+          <RepoName :full="run.repo" />
+          <span class="subtle truncate" :title="run.title">{{ run.title }}</span>
+        </div>
       </div>
-      <div class="t-body-sm" :class="$style['sub-line']">
-        <RepoName :full="run.repo" />
-        <span class="subtle truncate" :title="run.title">{{ run.title }}</span>
-      </div>
-    </div>
 
-    <span class="t-mono truncate" :class="$style.branch" :title="run.branch">{{ run.branch }}</span>
-    <span class="t-mono subtle selectable" :class="$style.sha" :title="run.sha">{{ run.sha.slice(0, 7) }}</span>
-    <span class="t-body-sm subtle" :class="$style.event">{{ run.event.replace(/_/g, ' ') }}</span>
-    <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
-    <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
+      <span class="t-mono truncate" :class="$style.branch" :title="run.branch">{{ run.branch }}</span>
+      <span class="t-mono subtle selectable" :class="$style.sha" :title="run.sha">{{ run.sha.slice(0, 7) }}</span>
+      <span class="t-body-sm subtle" :class="$style.event">{{ run.event.replace(/_/g, ' ') }}</span>
+      <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
+      <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
+    </a>
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre esta ejecución"
@@ -74,6 +69,26 @@ const timing = computed(() => {
 }
 .run-row--failed {
   box-shadow: inset 2px 0 0 var(--color-state-closed);
+}
+.run-row:hover {
+  background: var(--color-surface-subtle);
+}
+.run-row:has(.link:focus-visible) {
+  background: var(--color-surface-muted);
+}
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
 }
 .main {
   display: flex;
@@ -111,6 +126,12 @@ const timing = computed(() => {
   width: 96px;
   white-space: nowrap;
 }
+@container content (max-width: 760px) {
+  .sha,
+  .event {
+    display: none;
+  }
+}
 .dur {
   width: 64px;
   text-align: right;
@@ -136,7 +157,7 @@ const timing = computed(() => {
   transition: opacity var(--motion-fast) var(--motion-ease-out);
 }
 .run-row:hover .ask,
-.run-row:focus-visible .ask,
+.run-row:focus-within .ask,
 .ask:focus-visible {
   opacity: 1;
 }

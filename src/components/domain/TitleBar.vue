@@ -79,7 +79,7 @@ function cycleTheme() {
 <style module>
 .titlebar {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(280px, 520px) minmax(200px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(200px, 520px) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-4);
   height: var(--size-titlebar);

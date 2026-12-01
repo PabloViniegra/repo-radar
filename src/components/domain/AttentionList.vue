@@ -48,7 +48,7 @@ function label(item: AttentionItem): string {
           <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" />
           <RepoName :class="$style.repo" :full="item.repo" strong />
           <span :class="[$style.title, hasSubject(item) && 't-body-sm muted']">{{ item.title }}</span>
-          <span class="truncate t-body-medium" :class="$style.detail" :title="hasSubject(item) ? item.detail : undefined">{{ hasSubject(item) ? item.detail : '' }}</span>
+          <span class="truncate t-body-medium" :class="[$style.detail, hasSubject(item) && $style['detail--subject']]" :title="hasSubject(item) ? item.detail : undefined">{{ hasSubject(item) ? item.detail : '' }}</span>
           <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
         </a>
         <button
@@ -104,10 +104,18 @@ function label(item: AttentionItem): string {
   min-width: 0;
 }
 .title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .detail {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.detail--subject {
+  min-width: 12ch;
 }
 .time {
   white-space: nowrap;
