@@ -19,7 +19,7 @@ const draft = defineModel<string>({ required: true })
 const inputEl = useTemplateRef<HTMLTextAreaElement>('inputEl')
 
 function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault()
     emit('submit')
   }
@@ -45,13 +45,17 @@ onMounted(() => {
       </button>
     </div>
 
+    <label for="eve-question" class="t-caption muted">Pregunta a Eve</label>
     <div :class="$style['input-row']">
       <textarea
+        id="eve-question"
         ref="inputEl"
         v-model="draft"
+        name="question"
+        autocomplete="off"
         :class="$style.textarea"
         rows="2"
-        placeholder="Pregunta a Eve… (Enter para enviar)"
+        placeholder="Enter para enviar"
         :disabled="disabled"
         @keydown="onKeydown"
       />
@@ -109,6 +113,7 @@ onMounted(() => {
 }
 .textarea {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
   max-height: 140px;
   padding: var(--space-2);
@@ -122,7 +127,6 @@ onMounted(() => {
   resize: vertical;
 }
 .textarea:focus {
-  outline: none;
   border-color: var(--color-focus);
 }
 </style>

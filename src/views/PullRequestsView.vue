@@ -38,9 +38,9 @@ const empty = computed(
 <template>
   <div class="page">
     <header class="page-header"><h1 class="t-headline-lg">Pull requests</h1></header>
-    <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
-    <TabBar v-model="tab" :tabs="tabs" panel-id="pulls-panel" />
-    <div id="pulls-panel" role="tabpanel" :aria-labelledby="`pulls-panel-tab-${tab}`">
+    <ErrorBanner v-if="dashboard.snapshotError && (!dashboard.loaded || dashboard.snapshotError.kind !== 'offline')" :error="dashboard.snapshotError" @retry="dashboard.sync()" />
+    <TabBar v-if="dashboard.loaded || !dashboard.snapshotError" v-model="tab" :tabs="tabs" panel-id="pulls-panel" />
+    <div v-if="dashboard.loaded || !dashboard.snapshotError" id="pulls-panel" role="tabpanel" :aria-labelledby="`pulls-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.loaded" />
       <EmptyState v-else-if="!list.length" icon="git-pull-request" :title="empty.title" :hint="empty.hint" />
       <div v-else class="card list">

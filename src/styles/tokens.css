@@ -56,6 +56,7 @@
   --size-sidebar: 240px;
   --size-sidebar-collapsed: 56px;
   --size-row: 44px;
+  --size-workflow-row: 56px;
   --size-content-max: 1200px;
 
   --radius-sm: 4px;
@@ -138,16 +139,16 @@
   --color-tooltip: #171717;
   --color-on-tooltip: #ffffff;
 
-  --color-state-open: #1a7f37;
-  --color-state-open-container: #1a7f371a;
-  --color-state-merged: #8250df;
-  --color-state-merged-container: #8250df1a;
-  --color-state-closed: #cf222e;
-  --color-state-closed-container: #cf222e1a;
-  --color-state-pending: #9a6700;
-  --color-state-pending-container: #9a67001a;
-  --color-state-draft: #6e7781;
-  --color-state-draft-container: #6e77811a;
-  --color-state-info: #0969da;
-  --color-state-info-container: #0969da1a;
+  --color-state-open: #156c2e;
+  --color-state-open-container: #156c2e1a;
+  --color-state-merged: #7040c6;
+  --color-state-merged-container: #7040c61a;
+  --color-state-closed: #b61e2a;
+  --color-state-closed-container: #b61e2a1a;
+  --color-state-pending: #825600;
+  --color-state-pending-container: #8256001a;
+  --color-state-draft: #59626d;
+  --color-state-draft-container: #59626d1a;
+  --color-state-info: #075bbc;
+  --color-state-info-container: #075bbc1a;
 }

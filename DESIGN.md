@@ -48,18 +48,18 @@ colors:
     focus: "#2563EB"
     tooltip: "#171717"
     on-tooltip: "#FFFFFF"
-    state-open: "#1A7F37"
-    state-open-container: "#1A7F371A"
-    state-merged: "#8250DF"
-    state-merged-container: "#8250DF1A"
-    state-closed: "#CF222E"
-    state-closed-container: "#CF222E1A"
-    state-pending: "#9A6700"
-    state-pending-container: "#9A67001A"
-    state-draft: "#6E7781"
-    state-draft-container: "#6E77811A"
-    state-info: "#0969DA"
-    state-info-container: "#0969DA1A"
+    state-open: "#156C2E"
+    state-open-container: "#156C2E1A"
+    state-merged: "#7040C6"
+    state-merged-container: "#7040C61A"
+    state-closed: "#B61E2A"
+    state-closed-container: "#B61E2A1A"
+    state-pending: "#825600"
+    state-pending-container: "#8256001A"
+    state-draft: "#59626D"
+    state-draft-container: "#59626D1A"
+    state-info: "#075BBC"
+    state-info-container: "#075BBC1A"
 typography:
   display:
     fontFamily: Geist
@@ -143,6 +143,7 @@ spacing:
   sidebar: 240px
   sidebar-collapsed: 56px
   row: 44px
+  workflow-row: 56px
   content-max: 1200px
 motion:
   fast:
@@ -421,7 +422,7 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 - **Titlebar:** custom (`decorations: false`), 44px. Empty areas carry `data-tauri-drag-region`. Window controls are 46×44 ghost buttons on the right (Windows/Linux); a hovered close button uses `state-closed`.
 - **Sidebar:** sits on `background`, separated only by a 1px `border` on its right edge. Nav items are 32px tall with counters aligned right.
 - **Content:** `spacing.6` padding, `spacing.8` between sections, `content-max` width.
-- **Rows** are 44px (`spacing.row`), one line, with progressive disclosure on hover or drawer.
+- **Rows** are 44px (`spacing.row`). Workflow runs use 56px (`spacing.workflow-row`). In narrow content areas, attention rows put the reason on its own line.
 - **Window:** minimum 960×600, default 1280×800. Below 1100px the sidebar collapses to icons.
 
 ## Elevation & Depth
@@ -483,7 +484,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Counter** — a GitHub pill, minimum 20px wide, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px Octicon plus label, with a 1px border in the state color at 40%. The compact variant is the icon alone with a tooltip.
 - **StatusDot** — 8px. `pending` pulses.
-- **AttentionCounts** — compact totals under the attention list, never competing with its counter: `body-sm` links of a tabular `body-medium` number plus a plural label (repos with failing CI, pending reviews, your or assigned PRs, assigned issues), each named by its real scope so it never reads as the attention count. A zero renders in `text-subtle`; a non-zero number is colored only when semantic (failing CI → `state-closed`, reviews → `state-pending`). Each links to the list it counts, including the tab. The attention list stays the visual lead; totals never use `display` type.
+- **AttentionCounts** — compact totals under the attention list: a tabular `body-medium` number and a `body-sm` label that names the scope. A zero uses `text-subtle`. CI failures use `state-closed` and pending reviews use `state-pending`. The CI total applies the failing scope and focuses Repositories. The other totals link to the corresponding view or tab. The attention list stays the visual lead.
 - **Tabs** — Vercel underline tabs. The active tab has `text` and a 2px bottom indicator; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`).
 - **Skeleton** — shimmers from `surface-subtle` to `surface-muted` and matches the final row shape. Lists never use generic spinners.
@@ -502,7 +503,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 **Data states.** Every data-backed view designs all of these: first load (skeleton rows), loaded, empty (24px Octicon in `text-subtle` + one line), refreshing (content stays, the sync icon spins, no layout shift) and error (an inline banner on `state-closed-container` with a Retry button; a rate limit shows its reset time). When offline, a 32px banner under the titlebar on `state-pending-container` reads "Offline — showing data from 14:32".
 
-**Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open · `f` cycles the Overview repository scope · `?` shows the shortcut sheet · `Esc` in a filter clears it, then leaves it.
+**Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open · `f` cycles the Overview repository scope · `?` shows the shortcut sheet · `Esc` in a filter clears it, then leaves it. Settings can disable character-only shortcuts.
 
 ## Do's and Don'ts
 

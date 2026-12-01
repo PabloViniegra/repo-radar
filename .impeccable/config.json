@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/domain/WorkflowRunRow.vue"
+        ],
+        "createdAt": "2026-12-01T11:57:15.189Z",
+        "reason": "Project design system: DESIGN.md documents a 2px state-closed leading edge specifically for failed workflow runs as a semantic CI indicator."
+      }
+    ]
+  }
+}

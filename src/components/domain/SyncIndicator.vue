@@ -5,10 +5,12 @@ import OctIcon from '@/components/ui/OctIcon.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { absoluteTime, clockTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
+import { useSettingsStore } from '@/stores/settings'
 
 const now = useNow()
 
 const dashboard = useDashboard()
+const settings = useSettingsStore()
 
 const failed = computed(() => !!dashboard.error)
 const icon = useTemplateRef<HTMLElement>('icon')
@@ -44,7 +46,8 @@ const tooltip = computed(() => {
   if (dashboard.lastSyncedAt) parts.push(`Última sincronización: ${absoluteTime(dashboard.lastSyncedAt)}`)
 
   if (dashboard.rateLimit) parts.push(`API: ${dashboard.rateLimit.remaining}/${dashboard.rateLimit.limit} restantes`)
-  parts.push('Pulsa R para actualizar')
+
+  if (settings.characterShortcuts) parts.push('Pulsa R para actualizar')
 
   return parts.join('\n')
 })

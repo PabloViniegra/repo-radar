@@ -6,19 +6,28 @@ export interface AttentionCount {
   id: string
   value: number
   label: string
-  to: string
+  to?: string
   state?: UiState
 }
 
 defineProps<{ counts: AttentionCount[] }>()
+
+defineEmits<{ showFailing: [] }>()
 </script>
 
 <template>
   <nav :class="$style.counts" aria-label="Totales">
-    <RouterLink v-for="c in counts" :key="c.id" :to="c.to" class="t-body-sm" :class="[$style.count, { [$style.zero]: c.value === 0 }]">
+    <component
+      :is="c.to ? RouterLink : 'button'"
+      v-for="c in counts"
+      :key="c.id"
+      v-bind="c.to ? { to: c.to } : { type: 'button', onClick: () => $emit('showFailing') }"
+      class="t-body-sm"
+      :class="[$style.count, { [$style.zero]: c.value === 0 }]"
+    >
       <span :class="[$style.value, c.value > 0 && c.state && $style[`v-${c.state}`]]">{{ c.value }}</span>
       {{ c.label }}
-    </RouterLink>
+    </component>
   </nav>
 </template>
 
@@ -33,6 +42,9 @@ defineProps<{ counts: AttentionCount[] }>()
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-text-muted);
   text-decoration: none;
   transition: color var(--motion-fast) var(--motion-ease-out);

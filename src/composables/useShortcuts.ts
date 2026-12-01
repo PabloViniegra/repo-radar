@@ -1,8 +1,9 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
 import { useOverviewStore } from '@/stores/overview'
+import { useSettingsStore } from '@/stores/settings'
 import { usePalette } from './usePalette'
 import { useShortcutHelp } from './useShortcutHelp'
 
@@ -45,11 +46,19 @@ export function useShortcuts(): void {
   const palette = usePalette()
   const agent = useAgentStore()
   const overview = useOverviewStore()
+  const settings = useSettingsStore()
   const help = useShortcutHelp()
   let pendingG: ReturnType<typeof setTimeout> | null = null
 
+  function clearPendingGo() {
+    if (pendingG) clearTimeout(pendingG)
+    pendingG = null
+  }
+
+  watch([() => settings.characterShortcuts, palette.open, help.open], clearPendingGo, { flush: 'sync' })
+
   const onKey = (e: KeyboardEvent) => {
-    if (help.open.value) return
+    if (e.defaultPrevented || help.open.value) return
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
@@ -60,16 +69,25 @@ export function useShortcuts(): void {
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
       e.preventDefault()
-      agent.toggle()
+
+      if (!palette.open.value) agent.toggle()
 
       return
     }
 
     if (palette.open.value || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
 
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && focusedRow()) {
+      e.preventDefault()
+      moveRow(e.key === 'ArrowDown' ? 1 : -1)
+
+      return
+    }
+
+    if (!settings.characterShortcuts) return
+
     if (pendingG) {
-      clearTimeout(pendingG)
-      pendingG = null
+      clearPendingGo()
       const target = GO_TARGETS.get(e.key)
 
       if (target) {
@@ -106,20 +124,9 @@ export function useShortcuts(): void {
 
         break
       case 'j':
-      case 'ArrowDown':
-        if (e.key === 'j' || focusedRow()) {
-          e.preventDefault()
-          moveRow(1)
-        }
-
-        break
       case 'k':
-      case 'ArrowUp':
-        if (e.key === 'k' || focusedRow()) {
-          e.preventDefault()
-          moveRow(-1)
-        }
-
+        e.preventDefault()
+        moveRow(e.key === 'j' ? 1 : -1)
         break
       case 'o':
         focusedRow()?.click()
@@ -129,5 +136,8 @@ export function useShortcuts(): void {
   }
 
   onMounted(() => window.addEventListener('keydown', onKey))
-  onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+  onBeforeUnmount(() => {
+    clearPendingGo()
+    window.removeEventListener('keydown', onKey)
+  })
 }

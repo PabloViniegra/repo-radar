@@ -38,6 +38,7 @@ async function handleClearToken(): Promise<void> {
 
 async function handleTest(): Promise<void> {
   testing.value = true
+  health.value = null
   const baseUrl = await agent.resolveBaseUrl(settings.eveUrl)
   health.value = await checkEveHealth(baseUrl, () => agent.readToken())
   testing.value = false
@@ -80,19 +81,22 @@ onMounted(() => {
 
     <div :class="$style.field">
       <div :class="$style['token-head']">
-        <span>
+        <label for="eve-api-token">
           Token Bearer / API key
-          <span class="t-caption subtle" :class="$style.block">Se guarda cifrado en el llavero del sistema, nunca en localStorage</span>
-        </span>
+        </label>
         <span v-if="agent.hasToken" class="t-caption" :class="$style.saved">
           <StatusDot state="open" /> Guardado
         </span>
       </div>
+      <p id="eve-token-hint" class="t-caption subtle">Se guarda cifrado en el llavero del sistema, nunca en localStorage.</p>
 
       <form :class="$style['input-row']" @submit.prevent="handleSaveToken">
         <input
+          id="eve-api-token"
           v-model="tokenInput"
           type="password"
+          name="eve-api-token"
+          aria-describedby="eve-token-hint"
           :class="$style.input"
           :placeholder="agent.hasToken ? 'Pegar nuevo token para reemplazar…' : 'Opcional si el despliegue es público'"
           autocomplete="off"
@@ -100,19 +104,19 @@ onMounted(() => {
         <AppButton type="submit" size="sm" variant="secondary" :disabled="savingToken || !tokenInput.trim()">Guardar</AppButton>
         <AppButton v-if="agent.hasToken" size="sm" variant="ghost" :disabled="savingToken" @click="handleClearToken">Eliminar</AppButton>
       </form>
-      <span v-if="agent.tokenError" class="t-caption" :class="$style.err">{{ agent.tokenError }}</span>
+      <span v-if="agent.tokenError" class="t-caption" :class="$style.err" role="alert">{{ agent.tokenError }}</span>
     </div>
 
     <div :class="$style.footer">
       <AppButton size="sm" variant="secondary" icon="plug" :disabled="testing || !urlValid" @click="handleTest">
         {{ testing ? 'Probando…' : 'Probar conexión' }}
       </AppButton>
-      <span v-if="health?.ok" class="t-caption" :class="$style.ok">
-        <StatusDot state="open" />
-        Conectado{{ health.agentName ? ` · ${health.agentName}` : '' }}{{ health.version ? ` v${health.version}` : '' }}
-      </span>
-      <span v-else-if="health && !health.ok" class="t-caption" :class="$style.err">
-        {{ health.message }}
+      <span class="t-caption" role="status">
+        <span v-if="health?.ok" :class="$style.ok">
+          <StatusDot state="open" />
+          Conectado{{ health.agentName ? ` · ${health.agentName}` : '' }}{{ health.version ? ` v${health.version}` : '' }}
+        </span>
+        <span v-else-if="health && !health.ok" :class="$style.err">{{ health.message }}</span>
       </span>
     </div>
   </section>
@@ -151,6 +155,7 @@ onMounted(() => {
 }
 .input {
   flex: 1;
+  min-width: 0;
   height: 32px;
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);
@@ -160,7 +165,6 @@ onMounted(() => {
   font-size: var(--type-body-sm-size);
 }
 .input:focus {
-  outline: none;
   border-color: var(--color-focus);
 }
 .saved,

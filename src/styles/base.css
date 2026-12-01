@@ -206,6 +206,12 @@ input {
 .section + .section {
   margin-top: var(--space-8);
 }
+@media (max-height: 960px) {
+  .list[data-defer-rows] > .row:nth-child(n + 21) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--size-row) - 1px);
+  }
+}
 .section-header {
   display: flex;
   align-items: center;

@@ -64,7 +64,7 @@ const timing = computed(() => {
 
 <style module>
 .run-row {
-  min-height: 56px;
+  --size-row: var(--size-workflow-row);
   box-shadow: inset 0 0 0 transparent;
 }
 .run-row--failed {

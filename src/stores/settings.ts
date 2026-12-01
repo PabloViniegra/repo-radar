@@ -11,6 +11,7 @@ interface PersistedSettings {
   showArchived: boolean
   showForks: boolean
   notifications: boolean
+  characterShortcuts: boolean
   pinned: string[]
   clientId: string
   eveUrl: string
@@ -25,6 +26,7 @@ const defaults: PersistedSettings = {
   showArchived: false,
   showForks: true,
   notifications: true,
+  characterShortcuts: true,
   pinned: [],
   clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
   eveUrl: DEFAULT_EVE_URL,
@@ -51,6 +53,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const showArchived = ref(initial.showArchived)
   const showForks = ref(initial.showForks)
   const notifications = ref(initial.notifications)
+  const characterShortcuts = ref(initial.characterShortcuts)
   const pinned = ref<string[]>(initial.pinned)
   const clientId = ref(initial.clientId)
   const eveUrl = ref(initial.eveUrl)
@@ -67,7 +70,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, pinned, clientId, eveUrl],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, characterShortcuts, pinned, clientId, eveUrl],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -76,6 +79,7 @@ export const useSettingsStore = defineStore('settings', () => {
         showArchived: showArchived.value,
         showForks: showForks.value,
         notifications: notifications.value,
+        characterShortcuts: characterShortcuts.value,
         pinned: pinned.value,
         clientId: clientId.value,
         eveUrl: eveUrl.value,
@@ -108,6 +112,7 @@ export const useSettingsStore = defineStore('settings', () => {
     showArchived,
     showForks,
     notifications,
+    characterShortcuts,
     pinned,
     clientId,
     eveUrl,

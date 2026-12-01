@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import OctIcon from '@/components/ui/OctIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
+import CommandPaletteModal from './CommandPaletteModal.vue'
 import { usePalette } from '@/composables/usePalette'
 import { usePaletteCommands, type Command, type CommandGroup } from '@/composables/usePaletteCommands'
 import { rankByQuery } from '@/domain/fuzzy'
@@ -17,15 +18,15 @@ const GROUP_LABELS: Record<CommandGroup, string> = {
   Actions: 'Acciones',
 }
 
-const palette = usePalette()
+const { open } = usePalette()
 const commands = usePaletteCommands()
 
 const query = ref('')
 const active = ref(0)
-const input = useTemplateRef<HTMLInputElement>('input')
 const listEl = useTemplateRef<HTMLElement>('listEl')
 
 const results = computed(() => {
+  if (!open.value) return []
   const q = query.value.trim().toLowerCase()
 
   if (q) return rankByQuery(commands.value, q, MAX_RESULTS)
@@ -47,24 +48,16 @@ const grouped = computed(() => {
 
 watch(query, () => (active.value = 0))
 
-let returnFocus: HTMLElement | null = null
-
-watch(palette.open, async (open) => {
-  if (open) {
-    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+watch(open, (opened) => {
+  if (opened) {
     query.value = ''
     active.value = 0
-    await nextTick()
-    input.value?.focus()
-  } else {
-    returnFocus?.focus()
-    returnFocus = null
   }
-})
+}, { flush: 'sync' })
 
 function execute(cmd: Command | undefined) {
   if (!cmd) return
-  palette.hide()
+  open.value = false
   cmd.run()
 }
 
@@ -78,6 +71,8 @@ async function move(delta: number) {
 }
 
 function onKey(e: KeyboardEvent) {
+  if (e.isComposing) return
+
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     move(1)
@@ -87,91 +82,61 @@ function onKey(e: KeyboardEvent) {
   } else if (e.key === 'Enter') {
     e.preventDefault()
     execute(results.value[active.value])
-  } else if (e.key === 'Escape') {
-    e.preventDefault()
-    palette.hide()
-  } else if (e.key === 'Tab') {
-    // The input is the dialog's only focusable element; keep focus inside the modal.
-    e.preventDefault()
   }
 }
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="palette.open.value" :class="$style.backdrop" @mousedown.self.prevent="palette.hide()">
-      <div :class="$style.palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
-        <div :class="$style['input-row']">
-          <OctIcon name="search" class="subtle" />
-          <input
-            ref="input"
-            v-model="query"
-            :class="$style.input"
-            placeholder="Buscar repositorios, pull requests, issues o comandos…"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-list"
-            :aria-activedescendant="results[active] ? `cmd-${active}` : undefined"
-            spellcheck="false"
-            autocomplete="off"
-            @keydown="onKey"
-          />
-          <KbdKey>Esc</KbdKey>
-        </div>
+  <CommandPaletteModal v-model="open">
+    <div :class="$style['input-row']">
+      <OctIcon name="search" class="subtle" />
+      <input
+        v-model="query"
+        :class="$style.input"
+        placeholder="Buscar repositorios, pull requests, issues o comandos…"
+        role="combobox"
+        aria-label="Buscar en la paleta de comandos"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        aria-controls="palette-list"
+        :aria-activedescendant="results[active] ? `cmd-${active}` : undefined"
+        spellcheck="false"
+        autocomplete="off"
+        autofocus
+        @keydown="onKey"
+      />
+      <KbdKey aria-hidden="true">Esc</KbdKey>
+    </div>
 
-        <div id="palette-list" ref="listEl" :class="$style.results" role="listbox">
-          <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty">Sin resultados para «{{ query }}»</p>
-          <div v-for="[group, entries] in grouped" :key="group" :class="$style.group">
-            <p class="t-label-caps subtle" :class="$style['group-title']">{{ GROUP_LABELS[group] }}</p>
-            <div
-              v-for="{ cmd, index } in entries"
-              :id="`cmd-${index}`"
-              :key="cmd.id"
-              :class="$style.item"
-              role="option"
-              :aria-selected="index === active"
-              @mousemove="active = index"
-              @click="execute(cmd)"
-            >
-              <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
-              <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
-              <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="t-caption subtle" :class="$style.footer">
-          <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> mover</span>
-          <span><KbdKey>↵</KbdKey> abrir</span>
+    <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty" role="status">Sin resultados para «{{ query }}»</p>
+    <div id="palette-list" ref="listEl" :class="$style.results" role="listbox" aria-label="Resultados">
+      <div v-for="[group, entries] in grouped" :key="group" :class="$style.group" role="group" :aria-label="GROUP_LABELS[group]">
+        <p class="t-label-caps subtle" :class="$style['group-title']" aria-hidden="true">{{ GROUP_LABELS[group] }}</p>
+        <div
+          v-for="{ cmd, index } in entries"
+          :id="`cmd-${index}`"
+          :key="cmd.id"
+          :class="$style.item"
+          role="option"
+          :aria-selected="index === active"
+          @mousemove="active = index"
+          @click="execute(cmd)"
+        >
+          <OctIcon :name="cmd.icon" :class="{ subtle: !cmd.state }" :style="cmd.state && { color: `var(--color-state-${cmd.state})` }" />
+          <span class="truncate" :class="$style.label">{{ cmd.label }}</span>
+          <span v-if="cmd.hint" class="t-body-sm subtle truncate" :class="$style.hint">{{ cmd.hint }}</span>
         </div>
       </div>
     </div>
-  </Teleport>
+
+    <div class="t-caption subtle" :class="$style.footer">
+      <span><KbdKey>↑</KbdKey> <KbdKey>↓</KbdKey> mover</span>
+      <span><KbdKey>↵</KbdKey> abrir</span>
+    </div>
+  </CommandPaletteModal>
 </template>
 
 <style module>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  justify-content: center;
-  padding-top: 12vh;
-  background: var(--backdrop);
-  backdrop-filter: blur(4px);
-}
-.palette {
-  display: flex;
-  flex-direction: column;
-  width: 640px;
-  max-width: calc(100vw - 48px);
-  max-height: 60vh;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-modal);
-  overflow: hidden;
-}
 .input-row {
   display: flex;
   align-items: center;
@@ -182,8 +147,8 @@ function onKey(e: KeyboardEvent) {
 }
 .input {
   flex: 1;
+  min-width: 0;
   border: 0;
-  outline: 0;
   background: transparent;
   font-size: var(--type-body-size);
   user-select: text;
@@ -194,6 +159,7 @@ function onKey(e: KeyboardEvent) {
 .results {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-2);
 }
 .group + .group {

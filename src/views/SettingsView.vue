@@ -119,6 +119,13 @@ async function signOut() {
 
     <section class="card" :class="$style.group">
       <h2 class="t-title">Atajos de teclado</h2>
+      <label :class="$style.setting">
+        <span>
+          Atajos sin modificador
+          <span class="t-caption subtle" :class="$style.block">Letras y signos como J, K o /. Los atajos con Ctrl o ⌘ siguen disponibles.</span>
+        </span>
+        <ToggleSwitch v-model="settings.characterShortcuts" />
+      </label>
       <div v-for="g in shortcuts" :key="g.title" :class="$style['shortcut-group']">
         <h3 class="t-label-caps subtle">{{ g.title }}</h3>
         <div v-for="s in g.shortcuts" :key="s.label" :class="[$style.setting, $style.shortcut]">

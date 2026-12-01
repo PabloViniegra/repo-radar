@@ -45,10 +45,10 @@ function label(item: AttentionItem): string {
     <div v-else class="list">
       <div v-for="item in visible" :key="item.id" class="row" :class="$style['att-row']">
         <a :href="item.url" data-row :class="$style.link" :aria-label="label(item)" @click.prevent="openExternal(item.url)">
-          <OctIcon :name="item.icon" :class="$style[`c-${item.state}`]" />
+          <OctIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
           <RepoName :class="$style.repo" :full="item.repo" strong />
           <span :class="[$style.title, hasSubject(item) && 't-body-sm muted']">{{ item.title }}</span>
-          <span class="truncate t-body-medium" :class="[$style.detail, hasSubject(item) && $style['detail--subject']]" :title="hasSubject(item) ? item.detail : undefined">{{ hasSubject(item) ? item.detail : '' }}</span>
+          <span v-if="hasSubject(item)" class="truncate t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
           <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
         </a>
         <button
@@ -112,9 +112,6 @@ function label(item: AttentionItem): string {
 }
 .detail {
   flex: 1 1 0;
-  min-width: 0;
-}
-.detail--subject {
   min-width: 12ch;
 }
 .time {
@@ -170,5 +167,45 @@ function label(item: AttentionItem): string {
 .ask:hover {
   background: var(--color-surface-muted);
   color: var(--color-text);
+}
+@container content (max-width: 640px) {
+  .link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr) auto;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+  .icon {
+    grid-area: 1 / 1;
+  }
+  .title {
+    grid-area: 1 / 2 / 2 / 4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .repo {
+    grid-area: 2 / 2 / 3 / 5;
+    display: flex;
+  }
+  .repo > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .repo > span:last-child {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+  .repo:has(+ .title + .detail) {
+    grid-column-end: 3;
+  }
+  .detail {
+    grid-area: 2 / 3 / 3 / 5;
+    min-width: 0;
+  }
+  .time {
+    grid-area: 1 / 4;
+  }
 }
 </style>

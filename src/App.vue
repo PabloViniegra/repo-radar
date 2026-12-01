@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { RouterView } from 'vue-router'
 import TitleBar from '@/components/domain/TitleBar.vue'
 import SideNav from '@/components/domain/SideNav.vue'
@@ -15,6 +15,7 @@ import { clockTime } from '@/domain/time'
 
 const auth = useAuthStore()
 const dashboard = provideDashboard()
+const main = useTemplateRef<HTMLElement>('main')
 
 onMounted(() => auth.init())
 
@@ -23,6 +24,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
 
 <template>
   <div :class="$style.app">
+    <a v-if="auth.status === 'signed-in'" href="#contenido-principal" :class="$style.skip" @click.prevent="main?.focus()">Saltar al contenido principal</a>
     <TitleBar />
 
     <div v-if="auth.status === 'loading'" :class="$style.boot" />
@@ -32,11 +34,11 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
     <SessionScope v-else>
       <div v-if="offline" class="t-body-sm" :class="$style.offline" role="status">
         <OctIcon name="cloud-offline" :size="14" />
-        Sin conexión. Mostrando datos de {{ dashboard.lastSyncedAt ? clockTime(dashboard.lastSyncedAt) : 'la última sesión' }}
+        {{ dashboard.lastSyncedAt ? `Sin conexión. Mostrando datos de las ${clockTime(dashboard.lastSyncedAt)}` : 'Sin conexión.' }}
       </div>
       <div :class="[$style.body, $style.shell]">
         <SideNav />
-        <main :class="$style.content">
+        <main id="contenido-principal" ref="main" :class="$style.content" tabindex="-1">
           <RouterView v-slot="{ Component }">
             <component :is="Component" />
           </RouterView>
@@ -55,6 +57,19 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
   flex-direction: column;
   height: 100vh;
 }
+.skip {
+  position: fixed;
+  z-index: 1;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
 .body {
   flex: 1;
   min-height: 0;
@@ -70,6 +85,9 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
   min-width: 0;
   overflow-y: auto;
   container: content / inline-size;
+}
+.content:focus-visible {
+  outline-offset: -2px;
 }
 .offline {
   display: flex;

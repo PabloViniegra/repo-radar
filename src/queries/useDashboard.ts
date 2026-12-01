@@ -47,6 +47,7 @@ function createDashboard() {
   const describe = (cause: Error | null) => (cause ? describeSyncError(toSyncError(cause)) : null)
   const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value))
   const snapshotError = computed<SyncError | null>(() => describe(dashboardQuery.error.value))
+  const runsError = computed<SyncError | null>(() => describe(runsQuery.error.value) ?? (!loaded.value ? snapshotError.value : null))
 
   const reviewRequestedRepos = computed(() => new Set(reviewRequested.value.map((p) => p.repo)))
 
@@ -106,6 +107,7 @@ function createDashboard() {
     lastSyncedAt,
     error,
     snapshotError,
+    runsError,
     changed,
     loaded,
     runsLoaded,

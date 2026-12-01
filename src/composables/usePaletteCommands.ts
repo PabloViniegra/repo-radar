@@ -5,6 +5,7 @@ import type { Issue, PullRequest } from '@/domain/types'
 import { isMac, openExternal } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
+import { useSettingsStore } from '@/stores/settings'
 
 export type CommandGroup = 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
 
@@ -26,6 +27,7 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
   const router = useRouter()
   const dashboard = useDashboard()
   const agent = useAgentStore()
+  const settings = useSettingsStore()
 
   const navigation: Command[] = [
     { id: 'nav:o', group: 'Navigation', label: 'Ir a Resumen', hint: 'G O', icon: 'home', run: () => router.push('/') },
@@ -59,6 +61,10 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
     const prs = uniqueById([...dashboard.reviewRequested, ...dashboard.myPrs, ...dashboard.assignedPrs]).map(prCommand)
     const issues = uniqueById([...dashboard.assignedIssues, ...dashboard.myIssues, ...dashboard.repoIssues]).map(issueCommand)
 
-    return [...navigation, ...repos, ...prs, ...issues]
+    const shortcuts = settings.characterShortcuts
+      ? navigation
+      : navigation.map((cmd) => (cmd.id === 'act:agent' ? cmd : { ...cmd, hint: undefined }))
+
+    return [...shortcuts, ...repos, ...prs, ...issues]
   })
 }

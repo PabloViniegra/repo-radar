@@ -29,9 +29,9 @@ const list = computed(() => {
 <template>
   <div class="page">
     <header class="page-header"><h1 class="t-headline-lg">Issues</h1></header>
-    <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
-    <TabBar v-model="tab" :tabs="tabs" panel-id="issues-panel" />
-    <div id="issues-panel" role="tabpanel" :aria-labelledby="`issues-panel-tab-${tab}`">
+    <ErrorBanner v-if="dashboard.snapshotError && (!dashboard.loaded || dashboard.snapshotError.kind !== 'offline')" :error="dashboard.snapshotError" @retry="dashboard.sync()" />
+    <TabBar v-if="dashboard.loaded || !dashboard.snapshotError" v-model="tab" :tabs="tabs" panel-id="issues-panel" />
+    <div v-if="dashboard.loaded || !dashboard.snapshotError" id="issues-panel" role="tabpanel" :aria-labelledby="`issues-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.loaded" />
       <EmptyState v-else-if="!list.length" icon="issue-opened" title="No hay issues abiertos" />
       <div v-else class="card list">

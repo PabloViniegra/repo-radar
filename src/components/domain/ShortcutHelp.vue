@@ -6,8 +6,10 @@ import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { shortcutGroups } from '@/domain/shortcuts'
 import { isMac } from '@/platform/tauri'
 import { dialogIn, fadeOut, transitionHooks } from '@/animations'
+import { useSettingsStore } from '@/stores/settings'
 
 const help = useShortcutHelp()
+const settings = useSettingsStore()
 const groups = shortcutGroups(isMac ? '⌘' : 'Ctrl')
 const transition = transitionHooks(dialogIn, fadeOut)
 const dialog = useTemplateRef<HTMLElement>('dialog')
@@ -15,7 +17,7 @@ const dialog = useTemplateRef<HTMLElement>('dialog')
 let returnFocus: HTMLElement | null = null
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' || e.key === '?') {
+  if (e.key === 'Escape' || (e.key === '?' && settings.characterShortcuts)) {
     e.preventDefault()
     help.hide()
   } else if (e.key === 'Tab') {
@@ -45,6 +47,7 @@ watch(help.open, async (open) => {
             <h2 id="shortcut-help-title" class="t-title">Atajos de teclado</h2>
             <AppButton variant="ghost" size="sm" icon="x" label="Cerrar" icon-only @click="help.hide()" />
           </header>
+          <p v-if="!settings.characterShortcuts" class="t-body-sm muted" :class="$style['group-title']">Los atajos sin modificador están desactivados en Ajustes.</p>
           <section v-for="g in groups" :key="g.title" :class="$style.group">
             <h3 class="t-label-caps subtle" :class="$style['group-title']">{{ g.title }}</h3>
             <dl :class="$style.list">

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import OctIcon from '@/components/ui/OctIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -12,9 +11,11 @@ import AppSelect from '@/components/ui/AppSelect.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import AttentionList from '@/components/domain/AttentionList.vue'
 import AttentionCounts, { type AttentionCount } from '@/components/domain/AttentionCounts.vue'
+import RepoNameFilter from '@/components/domain/RepoNameFilter.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useOverviewStore } from '@/stores/overview'
+import { useSettingsStore } from '@/stores/settings'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { attentionCounterState } from '@/domain/attention'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
@@ -23,7 +24,9 @@ const REPO_LIMIT = 12
 
 const dashboard = useDashboard()
 const { scope, sort, filter } = storeToRefs(useOverviewStore())
+const settings = useSettingsStore()
 const help = useShortcutHelp()
+const repoHeading = useTemplateRef<HTMLElement>('repoHeading')
 
 const showAll = ref(false)
 
@@ -60,7 +63,7 @@ const counts = computed<AttentionCount[]>(() => {
   const issues = dashboard.assignedIssues.length
 
   return [
-    { id: 'ci', value: ci, label: plural(ci, 'repo con CI fallando', 'repos con CI fallando'), to: '/actions?tab=failing', state: 'closed' },
+    { id: 'ci', value: ci, label: plural(ci, 'repo con CI fallando', 'repos con CI fallando'), state: 'closed' },
     { id: 'reviews', value: reviews, label: plural(reviews, 'revisión pendiente', 'revisiones pendientes'), to: '/pulls?tab=review', state: 'pending' },
     { id: 'prs', value: prs, label: plural(prs, 'PR tuyo o asignado', 'PRs tuyos o asignados'), to: '/pulls' },
     { id: 'issues', value: issues, label: plural(issues, 'issue asignado', 'issues asignados'), to: '/issues?tab=assigned' },
@@ -70,6 +73,8 @@ const counts = computed<AttentionCount[]>(() => {
 const announcement = computed(() => {
   if (!dashboard.loaded) return ''
   const n = dashboard.attention.length
+
+  if (!n && staleSince.value) return ''
 
   return n ? `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención` : 'Todo en orden'
 })
@@ -84,9 +89,11 @@ const empty = computed(() => {
   return { icon: 'repo', positive: false, title: 'Sin repositorios', hint: 'Si esperabas repositorios de una organización, revisa que el token tenga acceso a ella.' }
 })
 
-function onFilterEscape(e: KeyboardEvent) {
-  if (filter.value) filter.value = ''
-  else if (e.target instanceof HTMLElement) e.target.blur()
+async function showFailingRepos() {
+  filter.value = ''
+  scope.value = 'failing'
+  await nextTick()
+  repoHeading.value?.focus()
 }
 
 watch([scope, sort, filter], () => (showAll.value = false))
@@ -102,8 +109,8 @@ watch(scope, (next) => {
   <div class="page">
     <header class="page-header">
       <h1 class="t-headline-lg">Resumen</h1>
-      <AppButton :class="$style.help" size="sm" variant="ghost" aria-keyshortcuts="?" @click="help.show()">
-        Atajos <KbdKey aria-hidden="true">?</KbdKey>
+      <AppButton :class="$style.help" size="sm" variant="ghost" :aria-keyshortcuts="settings.characterShortcuts ? '?' : undefined" @click="help.show()">
+        Atajos <KbdKey v-if="settings.characterShortcuts" aria-hidden="true">?</KbdKey>
       </AppButton>
     </header>
 
@@ -123,33 +130,21 @@ watch(scope, (next) => {
       </EmptyState>
       <SkeletonRows v-else-if="!dashboard.loaded" :rows="3" />
       <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
-      <AttentionCounts v-if="dashboard.loaded" :class="$style.counts" :counts="counts" />
+      <AttentionCounts v-if="dashboard.loaded" :class="$style.counts" :counts="counts" @show-failing="showFailingRepos" />
     </section>
 
     <section v-if="!failedFirstLoad" class="section">
       <div class="section-header" :class="$style['repos-header']">
-        <h2 class="t-headline-md" :class="$style.heading">
+        <h2 ref="repoHeading" tabindex="-1" class="t-headline-md" :class="$style.heading">
           Repositorios
           <CounterPill v-if="dashboard.loaded" :value="repos.length" />
         </h2>
         <div :class="$style.controls">
           <span :class="$style.scope">
-            <SegmentedControl v-model="scope" :options="scopes" label="Alcance" keyshortcuts="f" />
-            <KbdKey aria-hidden="true">f</KbdKey>
+            <SegmentedControl v-model="scope" :options="scopes" label="Alcance" :keyshortcuts="settings.characterShortcuts ? 'f' : undefined" />
+            <KbdKey v-if="settings.characterShortcuts" aria-hidden="true">f</KbdKey>
           </span>
-          <label :class="$style.filter">
-            <OctIcon name="filter" :size="14" class="subtle" />
-            <input
-              v-model="filter"
-              data-filter
-              placeholder="Filtrar…"
-              spellcheck="false"
-              aria-label="Filtrar repositorios"
-              aria-keyshortcuts="/"
-              @keydown.esc.stop="onFilterEscape"
-            />
-            <KbdKey v-if="!filter" aria-hidden="true">/</KbdKey>
-          </label>
+          <RepoNameFilter v-model="filter" :shortcut-enabled="settings.characterShortcuts" />
           <AppSelect v-model="sort" :options="sorts" label="Ordenar repositorios" />
         </div>
       </div>
@@ -158,7 +153,7 @@ watch(scope, (next) => {
       <EmptyState v-else-if="!repos.length" :icon="empty.icon" :positive="empty.positive" :title="empty.title" :hint="empty.hint">
         <AppButton v-if="filter" size="sm" variant="ghost" @click="filter = ''">Limpiar filtro</AppButton>
       </EmptyState>
-      <div v-else class="card list">
+      <div v-else class="card list" :data-defer-rows="shownRepos.length > 50 || undefined">
         <RepoRow v-for="repo in shownRepos" :key="repo.id" :repo="repo" />
         <button v-if="hiddenRepos || showAll" type="button" class="t-body-sm" :class="$style.more" :aria-expanded="showAll" @click="showAll = !showAll">
           {{ showAll ? 'Ver menos' : `Ver ${hiddenRepos} más` }}
@@ -199,33 +194,6 @@ watch(scope, (next) => {
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
-}
-.filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-  transition: border-color var(--motion-fast) var(--motion-ease-out);
-}
-.filter:hover,
-.filter:focus-within {
-  border-color: var(--color-border-strong);
-}
-.filter:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-.filter input {
-  width: 18ch;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: var(--type-body-sm-size);
-  user-select: text;
 }
 .repos-header {
   flex-wrap: wrap;

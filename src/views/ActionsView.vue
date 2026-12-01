@@ -31,21 +31,20 @@ const list = computed(
     <header class="page-header">
       <h1 class="t-headline-lg">Actions</h1>
       <p class="t-body-sm muted">
-        Últimas ejecuciones de los repositorios fijados y de los {{ settings.actionsRepoLimit }} con actividad más reciente.
+        Últimas ejecuciones de los repositorios consultados. Se priorizan los fijados y los de actividad más reciente. Límite configurado: {{ settings.actionsRepoLimit }}.
       </p>
     </header>
-    <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline'" :error="dashboard.error" @retry="dashboard.sync()" />
-    <TabBar v-model="tab" :tabs="tabs" panel-id="actions-panel" />
-    <div id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">
+    <ErrorBanner v-if="dashboard.runsError && (!dashboard.runsLoaded || dashboard.runsError.kind !== 'offline')" :error="dashboard.runsError" @retry="dashboard.sync()" />
+    <TabBar v-if="dashboard.runsLoaded || !dashboard.runsError" v-model="tab" :tabs="tabs" panel-id="actions-panel" />
+    <div v-if="dashboard.runsLoaded || !dashboard.runsError" id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.runsLoaded" />
       <EmptyState
         v-else-if="!list.length"
         :icon="tab === 'failing' ? 'check-circle' : 'play'"
         :positive="tab === 'failing'"
-        :title="tab === 'failing' ? 'Sin ejecuciones fallidas' : tab === 'active' ? 'Nada en curso' : 'Sin ejecuciones recientes'"
-        :hint="tab === 'failing' ? 'La última ejecución de cada flujo ha pasado.' : undefined"
+        :title="tab === 'failing' ? 'Sin fallos en las ejecuciones consultadas' : tab === 'active' ? 'Nada en curso' : 'Sin ejecuciones recientes'"
       />
-      <div v-else class="card list">
+      <div v-else class="card list" :data-defer-rows="list.length > 50 || undefined">
         <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
       </div>
     </div>
