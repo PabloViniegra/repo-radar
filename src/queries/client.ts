@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, focusManager } from '@tanstack/vue-query'
+import { MutationCache, QueryCache, QueryClient, focusManager } from '@tanstack/vue-query'
 import { toSyncError } from '@/services/github/client'
 import { shouldRetry } from '@/domain/errors'
 
@@ -19,12 +19,13 @@ function refetchOnWindowFocus(client: QueryClient): void {
 }
 
 export function createQueryClient(onAuthError: () => void): QueryClient {
+  const onError = (error: Error) => {
+    if (toSyncError(error).kind === 'auth') onAuthError()
+  }
+
   const client = new QueryClient({
-    queryCache: new QueryCache({
-      onError: (error) => {
-        if (toSyncError(error).kind === 'auth') onAuthError()
-      },
-    }),
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         staleTime: MINUTE_MS,
@@ -34,6 +35,9 @@ export function createQueryClient(onAuthError: () => void): QueryClient {
         networkMode: 'always',
         refetchOnWindowFocus: false,
         refetchOnReconnect: true,
+      },
+      mutations: {
+        networkMode: 'always',
       },
     },
   })

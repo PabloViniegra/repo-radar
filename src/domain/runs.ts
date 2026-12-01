@@ -3,6 +3,14 @@ import type { WorkflowRun } from './types'
 
 const RECENT_RUNS_LIMIT = 60
 
+export type RerunMode = 'failed' | 'all'
+
+export function rerunMode(run: WorkflowRun): RerunMode | null {
+  if (run.status !== 'completed') return null
+
+  return isRunFailed(run) ? 'failed' : 'all'
+}
+
 /** Latest run per (repo, workflow, branch): what is actually broken right now. */
 export function latestRuns(runs: WorkflowRun[]): WorkflowRun[] {
   const seen = new Map<string, WorkflowRun>()

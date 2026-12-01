@@ -41,7 +41,8 @@ async function request(
   let res: Response
 
   try {
-    res = await fetch(`${API}${path}`, { ...init, headers: headers(token, extraHeaders) })
+    // GitHub sends `max-age=60`; revalidating keeps post-mutation refetches fresh while 304s stay free of rate limit.
+    res = await fetch(`${API}${path}`, { ...init, cache: 'no-cache', headers: headers(token, extraHeaders) })
   } catch {
     // fetch only rejects on network failure (offline, DNS, CSP).
     throw new GitHubError('offline', 'Sin conexión: no se puede conectar con api.github.com')
@@ -104,6 +105,10 @@ export async function graphql<T>(token: string, query: string, variables: GraphQ
   if (!body.data) throw new GitHubError('other', 'Respuesta vacía de GitHub')
 
   return body.data
+}
+
+export async function post(token: string, path: string): Promise<void> {
+  await request(token, path, { method: 'POST' })
 }
 
 export async function rest<T>(token: string, path: string): Promise<{ data: T; rateLimit: RateLimit | null }> {

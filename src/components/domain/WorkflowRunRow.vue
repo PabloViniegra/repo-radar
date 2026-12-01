@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
+import RerunButton from './RerunButton.vue'
 import type { WorkflowRun } from '@/domain/types'
 import { isRunActive, isRunFailed, runMeta } from '@/domain/state'
+import { rerunMode } from '@/domain/runs'
 import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
@@ -17,6 +19,7 @@ const agent = useAgentStore()
 
 const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
+const rerun = computed(() => rerunMode(props.run))
 
 const timing = computed(() => {
   void now.value
@@ -51,6 +54,7 @@ const timing = computed(() => {
       <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
       <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
     </a>
+    <RerunButton v-if="rerun" :class="$style.ask" :run="run" :mode="rerun" />
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre esta ejecución"
@@ -159,8 +163,15 @@ const timing = computed(() => {
 }
 .run-row:hover .ask,
 .run-row:focus-within .ask,
-.ask:focus-visible {
+.ask:focus-visible,
+.ask[data-state] {
   opacity: 1;
+}
+.ask[aria-disabled='true'] {
+  cursor: progress;
+}
+.ask[data-state='error'] {
+  color: var(--color-state-alert);
 }
 .ask:hover {
   background: var(--color-surface);

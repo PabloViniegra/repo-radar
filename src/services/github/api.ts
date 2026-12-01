@@ -1,4 +1,4 @@
-import { GitHubError, graphql, mapLimit, rest } from './client'
+import { GitHubError, graphql, mapLimit, post, rest } from './client'
 import {
   REPO_IDS_QUERY,
   REPOS_QUERY,
@@ -11,6 +11,7 @@ import {
   type ReposResponse,
   type SearchResponse,
 } from './queries'
+import type { RerunMode } from '@/domain/runs'
 import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, Viewer, WorkflowRun } from '@/domain/types'
 
 function isNode<T extends { id: string }>(n: T | Record<string, never> | null): n is T {
@@ -164,4 +165,8 @@ export async function fetchWorkflowRuns(
   })
 
   return { runs: perRepo.flat(), rateLimit }
+}
+
+export async function rerunWorkflowRun(token: string, run: WorkflowRun, mode: RerunMode): Promise<void> {
+  await post(token, `/repos/${run.repo}/actions/runs/${run.id}/${mode === 'failed' ? 'rerun-failed-jobs' : 'rerun'}`)
 }

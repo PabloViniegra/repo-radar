@@ -1,8 +1,9 @@
 import { computed, type Ref } from 'vue'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { fetchDashboard, fetchWorkflowRuns } from '@/services/github/api'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { fetchDashboard, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
-import type { Repo } from '@/domain/types'
+import type { RerunMode } from '@/domain/runs'
+import type { Repo, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { githubKeys } from './keys'
@@ -46,5 +47,17 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
     placeholderData: keepPreviousData,
     refetchInterval: usePollInterval(),
     refetchIntervalInBackground: true,
+  })
+}
+
+export function useRerunWorkflowRun() {
+  const auth = useAuthStore()
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ run, mode }: { run: WorkflowRun; mode: RerunMode }) => rerunWorkflowRun(requireToken(auth.token), run, mode),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: githubKeys.workflowRunsAll() })
+    },
   })
 }
