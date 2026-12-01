@@ -6,6 +6,7 @@ import StatusDot from '@/components/ui/StatusDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import SyncIndicator from './SyncIndicator.vue'
+import appIcon from '@/assets/app-icon.png'
 import { appWindow, isMac } from '@/platform/tauri'
 import { usePalette } from '@/composables/usePalette'
 import { useAgentStore } from '@/stores/agent'
@@ -31,6 +32,7 @@ function cycleTheme() {
   <header :class="[$style.titlebar, { [$style['titlebar--mac']]: isMac }]" data-tauri-drag-region>
     <div :class="$style.brand" data-tauri-drag-region>
       <span :class="[$style['brand-mark'], { [$style['brand-mark--error']]: dashboard.error }]" aria-hidden="true">
+        <img :src="appIcon" alt="" :class="$style['brand-icon']" />
         <RadarPing :trigger="dashboard.error ? null : dashboard.lastSyncedAt" />
       </span>
       <span class="t-title" data-tauri-drag-region>Repo Radar</span>
@@ -101,16 +103,19 @@ function cycleTheme() {
 }
 .brand-mark {
   position: relative;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-full);
-  border: 1.5px solid currentColor;
-  background: radial-gradient(circle, currentColor 0 2px, transparent 2.5px);
+  display: flex;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
   color: var(--color-text);
-  transition: color var(--motion-base) var(--motion-ease-out);
 }
 .brand-mark--error {
   color: var(--color-state-closed);
+  box-shadow: 0 0 0 1.5px var(--color-state-closed);
+}
+.brand-icon {
+  width: 100%;
+  height: 100%;
 }
 .search {
   display: flex;
