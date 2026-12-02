@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { describeFailure } from '@/domain/errors'
 import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
 import { eveCommands } from '@/platform/tauri'
+import { checkEveHealth, type EveHealthOptions, type EveHealthStatus } from '@/services/eve/client'
 
 const SESSION_KEY = 'repo-radar:eve-session'
 
@@ -141,6 +142,10 @@ export const useAgentStore = defineStore('agent', () => {
     }
   }
 
+  async function checkConnection(rawUrl: string, options?: EveHealthOptions): Promise<EveHealthStatus> {
+    return checkEveHealth(await resolveBaseUrl(rawUrl), readToken, options)
+  }
+
   function setBusy(value: boolean): void {
     busy.value = value
   }
@@ -168,5 +173,6 @@ export const useAgentStore = defineStore('agent', () => {
     saveToken,
     clearToken,
     resolveBaseUrl,
+    checkConnection,
   }
 })

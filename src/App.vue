@@ -7,6 +7,7 @@ import AgentDrawer from '@/components/domain/AgentDrawer.vue'
 import QuickPeekDrawer from '@/components/domain/QuickPeekDrawer.vue'
 import CommandPalette from '@/components/domain/CommandPalette.vue'
 import ShortcutHelp from '@/components/domain/ShortcutHelp.vue'
+import EveOnboardingDialog from '@/components/domain/EveOnboardingDialog.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AuthView from '@/views/AuthView.vue'
@@ -49,6 +50,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
       </div>
       <CommandPalette />
       <ShortcutHelp />
+      <EveOnboardingDialog />
     </SessionScope>
   </div>
 </template>

@@ -1,6 +1,7 @@
 import { Client } from 'eve/client'
 import { describeFailure } from '@/domain/errors'
 import { normalizeEveUrl } from '@/domain/eve'
+import { EVE_KEY_ENV } from '@/domain/eveSetup'
 
 export type EveHealthStatus =
   | { ok: true; agentName?: string; version?: string }
@@ -18,7 +19,11 @@ export function buildEveHeaders(readToken: TokenReader): () => Promise<Readonly<
   }
 }
 
-export async function checkEveHealth(baseUrl: string, readToken: TokenReader): Promise<EveHealthStatus> {
+export interface EveHealthOptions {
+  requireAuth?: boolean
+}
+
+export async function checkEveHealth(baseUrl: string, readToken: TokenReader, { requireAuth = false }: EveHealthOptions = {}): Promise<EveHealthStatus> {
   const normalized = normalizeEveUrl(baseUrl)
 
   if (!normalized) {
@@ -41,7 +46,13 @@ export async function checkEveHealth(baseUrl: string, readToken: TokenReader): P
         agentName: info.agent?.name,
         version: String(info.version),
       }
-    } catch {
+    } catch (err) {
+      if (requireAuth) {
+        const detail = err instanceof Error ? err.message : ''
+
+        return { ok: false, message: describeFailure('El servidor responde pero rechazó la clave', detail, `Comprueba que coincide con ${EVE_KEY_ENV} y que volviste a desplegar.`) }
+      }
+
       // /info can require stricter auth than /health; healthy is still a valid connection check.
       return { ok: true }
     }

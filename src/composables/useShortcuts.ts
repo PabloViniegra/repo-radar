@@ -5,6 +5,7 @@ import { useAgentStore } from '@/stores/agent'
 import { useOverviewStore } from '@/stores/overview'
 import { useSettingsStore } from '@/stores/settings'
 import { usePalette } from './usePalette'
+import { useEveOnboarding } from './useEveOnboarding'
 import { useShortcutHelp } from './useShortcutHelp'
 
 const GO_TARGETS = new Map([
@@ -55,6 +56,7 @@ export function useShortcuts(): void {
   const overview = useOverviewStore()
   const settings = useSettingsStore()
   const help = useShortcutHelp()
+  const eveOnboarding = useEveOnboarding()
   let pendingG: ReturnType<typeof setTimeout> | null = null
 
   function clearPendingGo() {
@@ -62,10 +64,10 @@ export function useShortcuts(): void {
     pendingG = null
   }
 
-  watch([() => settings.characterShortcuts, palette.open, help.open], clearPendingGo, { flush: 'sync' })
+  watch([() => settings.characterShortcuts, palette.open, help.open, eveOnboarding.open], clearPendingGo, { flush: 'sync' })
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || help.open.value) return
+    if (e.defaultPrevented || help.open.value || eveOnboarding.open.value) return
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
