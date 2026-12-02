@@ -4,6 +4,7 @@ import { RouterView } from 'vue-router'
 import TitleBar from '@/components/domain/TitleBar.vue'
 import SideNav from '@/components/domain/SideNav.vue'
 import AgentDrawer from '@/components/domain/AgentDrawer.vue'
+import QuickPeekDrawer from '@/components/domain/QuickPeekDrawer.vue'
 import CommandPalette from '@/components/domain/CommandPalette.vue'
 import ShortcutHelp from '@/components/domain/ShortcutHelp.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
@@ -43,6 +44,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
             <component :is="Component" />
           </RouterView>
         </main>
+        <QuickPeekDrawer />
         <AgentDrawer />
       </div>
       <CommandPalette />

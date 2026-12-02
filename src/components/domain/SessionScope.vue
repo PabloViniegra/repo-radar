@@ -7,14 +7,19 @@ import { onBeforeUnmount } from 'vue'
 import { usePalette } from '@/composables/usePalette'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useSyncChanges } from '@/queries/useSyncChanges'
+import { usePeekStore } from '@/stores/peek'
 
 const palette = usePalette()
+const peek = usePeekStore()
 
 useSyncChanges()
 
 useShortcuts()
 
-onBeforeUnmount(palette.hide)
+onBeforeUnmount(() => {
+  palette.hide()
+  peek.close()
+})
 </script>
 
 <template>

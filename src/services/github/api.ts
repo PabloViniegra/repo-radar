@@ -1,18 +1,37 @@
 import { GitHubError, graphql, mapLimit, post, rest } from './client'
 import {
+  PR_DETAIL_QUERY,
   REPO_IDS_QUERY,
   REPOS_QUERY,
   SEARCH_QUERY,
+  type RawCheckAnnotation,
+  type RawCheckContext,
   type RawIssue,
   type RawPr,
+  type RawPrDetailResponse,
   type RawRepo,
+  type RawWorkflowJobsResponse,
   type RawWorkflowRuns,
   type RepoIdsResponse,
   type ReposResponse,
   type SearchResponse,
 } from './queries'
+import { isJobFailing, safeExternalUrl, splitRepo } from '@/domain/peek'
 import type { RerunMode } from '@/domain/runs'
-import type { DashboardSnapshot, Issue, PullRequest, RateLimit, Repo, Viewer, WorkflowRun } from '@/domain/types'
+import type {
+  DashboardSnapshot,
+  Issue,
+  PrCheck,
+  PullRequest,
+  PullRequestDetail,
+  RateLimit,
+  Repo,
+  Viewer,
+  WorkflowAnnotation,
+  WorkflowJob,
+  WorkflowRun,
+  WorkflowRunDetail,
+} from '@/domain/types'
 
 function isNode<T extends { id: string }>(n: T | Record<string, never> | null): n is T {
   return !!n && 'id' in n
@@ -169,4 +188,102 @@ export async function fetchWorkflowRuns(
 
 export async function rerunWorkflowRun(token: string, run: WorkflowRun, mode: RerunMode): Promise<void> {
   await post(token, `/repos/${run.repo}/actions/runs/${run.id}/${mode === 'failed' ? 'rerun-failed-jobs' : 'rerun'}`)
+}
+
+function mapCheckContext(ctx: RawCheckContext): PrCheck {
+  if (ctx.__typename === 'CheckRun') {
+    return {
+      id: ctx.id,
+      name: ctx.name,
+      status: ctx.status,
+      conclusion: ctx.conclusion,
+      url: safeExternalUrl(ctx.detailsUrl),
+    }
+  }
+
+  const conclusion = ctx.state === 'PENDING' || ctx.state === 'EXPECTED' ? null : ctx.state
+
+  return { id: ctx.id, name: ctx.context, status: ctx.state, conclusion, url: safeExternalUrl(ctx.targetUrl) }
+}
+
+export async function fetchPullRequestDetail(token: string, pr: PullRequest): Promise<PullRequestDetail> {
+  const parts = splitRepo(pr.repo)
+
+  if (!parts) throw new GitHubError('other', `Repositorio inválido: ${pr.repo}`)
+
+  const data = await graphql<RawPrDetailResponse>(token, PR_DETAIL_QUERY, {
+    owner: parts.owner,
+    name: parts.name,
+    number: pr.number,
+  })
+
+  const node = data.repository?.pullRequest
+
+  if (!node) throw new GitHubError('other', `No se encontró el PR #${pr.number}.`)
+
+  const contexts = node.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? []
+
+  return {
+    body: node.body,
+    mergeable: node.mergeable,
+    headRefName: node.headRefName,
+    baseRefName: node.baseRefName,
+    additions: node.additions,
+    deletions: node.deletions,
+    changedFiles: node.changedFiles,
+    checks: contexts.filter((c): c is RawCheckContext => c !== null).map(mapCheckContext),
+    files: (node.files?.nodes ?? []).filter((f): f is NonNullable<typeof f> => f !== null),
+    comments: (node.comments?.nodes ?? [])
+      .filter((c): c is NonNullable<typeof c> => c !== null)
+      .map((c) => ({
+        id: c.id,
+        author: c.author?.login ?? 'ghost',
+        body: c.body,
+        createdAt: c.createdAt,
+      })),
+  }
+}
+
+export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): Promise<WorkflowRunDetail> {
+  const { data } = await rest<RawWorkflowJobsResponse>(token, `/repos/${run.repo}/actions/runs/${run.id}/jobs?per_page=30`)
+
+  const jobs: WorkflowJob[] = data.jobs.map((job) => ({
+    id: job.id,
+    name: job.name,
+    url: safeExternalUrl(job.html_url) ?? run.url,
+    status: job.status,
+    conclusion: job.conclusion,
+    startedAt: job.started_at,
+    completedAt: job.completed_at,
+    steps: (job.steps ?? []).map((s) => ({
+      name: s.name,
+      number: s.number,
+      status: s.status,
+      conclusion: s.conclusion,
+    })),
+  }))
+
+  const failedJobs = jobs.filter(isJobFailing).slice(0, 3)
+
+  const annotations = (
+    await mapLimit(failedJobs, 3, async (job): Promise<WorkflowAnnotation[]> => {
+      try {
+        const res = await rest<RawCheckAnnotation[]>(token, `/repos/${run.repo}/check-runs/${job.id}/annotations?per_page=10`)
+
+        return res.data.map((a) => ({
+          jobName: job.name,
+          path: a.path,
+          startLine: a.start_line,
+          level: a.annotation_level,
+          message: a.message,
+        }))
+      } catch (err) {
+        if (err instanceof GitHubError && err.kind !== 'other') throw err
+
+        return []
+      }
+    })
+  ).flat()
+
+  return { jobs, annotations }
 }

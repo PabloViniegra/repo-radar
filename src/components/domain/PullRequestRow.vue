@@ -12,6 +12,7 @@ import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
+import { usePeekStore } from '@/stores/peek'
 import { vFlash } from '@/animations'
 
 const now = useNow()
@@ -19,6 +20,7 @@ const now = useNow()
 const props = defineProps<{ pr: PullRequest }>()
 const dashboard = useDashboard()
 const agent = useAgentStore()
+const peek = usePeekStore()
 
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
@@ -58,6 +60,15 @@ const updated = computed(() => {
       <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
       <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
     </a>
+    <button
+      data-peek
+      :class="$style.ask"
+      aria-label="Inspección rápida de este pull request"
+      title="Inspección rápida (Espacio)"
+      @click.stop="peek.toggle({ kind: 'pr', pr })"
+    >
+      <AppIcon name="eye" :size="14" />
+    </button>
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este pull request"

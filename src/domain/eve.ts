@@ -1,6 +1,7 @@
 import type { IconName } from './icons'
 import type { AttentionItem } from './attention'
-import type { PullRequest, Repo, WorkflowRun } from './types'
+import { summarizePrForEve, summarizeRunForEve } from './peek'
+import type { MergeableState, PullRequest, PullRequestDetail, Repo, WorkflowRun, WorkflowRunDetail } from './types'
 
 export const DEFAULT_EVE_URL = 'https://github-manager-eve.vercel.app'
 
@@ -12,8 +13,8 @@ export const EVE_STARTER_PROMPTS = [
 
 export type AgentContext =
   | { kind: 'repo'; repo: Repo }
-  | { kind: 'pr'; pr: PullRequest }
-  | { kind: 'run'; run: WorkflowRun }
+  | { kind: 'pr'; pr: PullRequest; detail?: PullRequestDetail }
+  | { kind: 'run'; run: WorkflowRun; detail?: WorkflowRunDetail }
   | { kind: 'attention'; item: AttentionItem }
 
 export type ToolTone = 'caution' | 'ok' | 'alert' | 'idle'
@@ -147,6 +148,12 @@ export type EveClientContext =
       isDraft: boolean
       ci: string
       reviewDecision: string
+      mergeable?: MergeableState
+      branch?: string
+      diffStats?: string
+      failedChecks?: string[]
+      changedFiles?: string[]
+      recentComments?: { author: string; snippet: string }[]
     }
   | {
       source: 'repo-radar'
@@ -160,6 +167,8 @@ export type EveClientContext =
       status: string
       conclusion: string
       url: string
+      failedJobs?: { name: string; failedSteps: string[] }[]
+      annotations?: { job: string; path: string; line: number; message: string }[]
     }
   | {
       source: 'repo-radar'
@@ -192,8 +201,8 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         openIssues: ctx.repo.openIssues,
         ci: ctx.repo.ci ?? 'none',
       }
-    case 'pr':
-      return {
+    case 'pr': {
+      const base: EveClientContext = {
         source: 'repo-radar',
         viewer,
         kind: 'pull_request',
@@ -205,8 +214,14 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         ci: ctx.pr.ci ?? 'none',
         reviewDecision: ctx.pr.reviewDecision ?? 'none',
       }
-    case 'run':
-      return {
+
+      if (!ctx.detail) return base
+
+      return { ...base, ...summarizePrForEve(ctx.detail) }
+    }
+
+    case 'run': {
+      const base: EveClientContext = {
         source: 'repo-radar',
         viewer,
         kind: 'workflow_run',
@@ -219,6 +234,12 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         conclusion: ctx.run.conclusion ?? 'none',
         url: ctx.run.url,
       }
+
+      if (!ctx.detail) return base
+
+      return { ...base, ...summarizeRunForEve(ctx.detail) }
+    }
+
     case 'attention':
       return {
         source: 'repo-radar',

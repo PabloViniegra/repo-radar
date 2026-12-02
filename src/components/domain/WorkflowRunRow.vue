@@ -11,11 +11,13 @@ import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useAgentStore } from '@/stores/agent'
+import { usePeekStore } from '@/stores/peek'
 
 const now = useNow()
 
 const props = defineProps<{ run: WorkflowRun }>()
 const agent = useAgentStore()
+const peek = usePeekStore()
 
 const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
@@ -54,6 +56,15 @@ const timing = computed(() => {
       <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
       <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
     </a>
+    <button
+      data-peek
+      :class="$style.ask"
+      aria-label="Inspección rápida de esta ejecución"
+      title="Inspección rápida (Espacio)"
+      @click.stop="peek.toggle({ kind: 'run', run })"
+    >
+      <AppIcon name="eye" :size="14" />
+    </button>
     <RerunButton v-if="rerun" :class="$style.ask" :run="run" :mode="rerun" />
     <button
       :class="$style.ask"

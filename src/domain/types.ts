@@ -122,3 +122,70 @@ export interface DashboardSnapshot {
   repoIssues: Issue[]
   rateLimit: RateLimit | null
 }
+
+export type MergeableState = 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
+
+export interface PrCheck {
+  id: string
+  name: string
+  status: string
+  conclusion: string | null
+  url: string | null
+}
+
+export interface PrFile {
+  path: string
+  additions: number
+  deletions: number
+}
+
+export interface PrComment {
+  id: string
+  author: string
+  body: string
+  createdAt: string
+}
+
+export interface PullRequestDetail {
+  body: string
+  mergeable: MergeableState
+  headRefName: string
+  baseRefName: string
+  additions: number
+  deletions: number
+  changedFiles: number
+  checks: PrCheck[]
+  files: PrFile[]
+  comments: PrComment[]
+}
+
+export interface WorkflowStep {
+  name: string
+  number: number
+  status: string
+  conclusion: string | null
+}
+
+export interface WorkflowAnnotation {
+  jobName: string
+  path: string
+  startLine: number
+  level: string
+  message: string
+}
+
+export interface WorkflowJob {
+  id: number
+  name: string
+  url: string
+  status: string
+  conclusion: string | null
+  startedAt: string | null
+  completedAt: string | null
+  steps: WorkflowStep[]
+}
+
+export interface WorkflowRunDetail {
+  jobs: WorkflowJob[]
+  annotations: WorkflowAnnotation[]
+}

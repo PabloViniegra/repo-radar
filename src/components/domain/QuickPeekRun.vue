@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import ErrorBanner from '@/components/ui/ErrorBanner.vue'
+import SkeletonRows from '@/components/ui/SkeletonRows.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
+import RerunButton from './RerunButton.vue'
+import { describeSyncError } from '@/domain/errors'
+import { eveQuickPrompts, isStepFailing, jobState, sortJobs } from '@/domain/peek'
+import { rerunMode } from '@/domain/runs'
+import { runMeta } from '@/domain/state'
+import { duration, relativeTime } from '@/domain/time'
+import type { SyncError, WorkflowRun } from '@/domain/types'
+import { openExternal } from '@/platform/tauri'
+import { useWorkflowRunDetailQuery } from '@/queries/github'
+import { toSyncError } from '@/services/github/client'
+import { useAgentStore } from '@/stores/agent'
+import { usePeekStore } from '@/stores/peek'
+
+const props = defineProps<{ run: WorkflowRun }>()
+const agent = useAgentStore()
+const peek = usePeekStore()
+
+const runRef = computed(() => props.run)
+const query = useWorkflowRunDetailQuery(runRef)
+
+const meta = computed(() => runMeta(props.run))
+const rerun = computed(() => rerunMode(props.run))
+const jobs = computed(() => sortJobs(query.data.value?.jobs ?? []))
+const annotations = computed(() => query.data.value?.annotations ?? [])
+const prompts = computed(() => eveQuickPrompts({ kind: 'run', run: props.run }))
+
+const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
+
+function askEve(prompt: string): void {
+  const detail = query.data.value
+  peek.close()
+  agent.askAbout({ kind: 'run', run: props.run, detail }, prompt)
+}
+</script>
+
+<template>
+  <div :class="$style.stack">
+    <div :class="$style.meta">
+      <StatusBadge :meta="meta" />
+      <span class="t-mono" :class="$style.chip">{{ run.branch }}</span>
+      <span class="t-mono subtle" :class="$style.sha">{{ run.sha.slice(0, 7) }}</span>
+      <span class="t-body-sm subtle">{{ relativeTime(run.updatedAt) }}</span>
+    </div>
+
+    <p v-if="run.title && run.title !== run.name" class="t-body-sm muted" :class="$style.commit">{{ run.title }}</p>
+
+    <div :class="$style.actions">
+      <AppButton size="sm" variant="secondary" icon="link-external" @click="openExternal(run.url)">GitHub</AppButton>
+      <RerunButton v-if="rerun" :run="run" :mode="rerun" />
+      <AppButton
+        v-for="item in prompts"
+        :key="item.label"
+        size="sm"
+        variant="ghost"
+        icon="sparkle-fill"
+        @click="askEve(item.prompt)"
+      >
+        {{ item.label }}
+      </AppButton>
+    </div>
+
+    <ErrorBanner v-if="error" :error="error" @retry="query.refetch()" />
+    <SkeletonRows v-else-if="query.isPending.value" :rows="4" />
+
+    <template v-else>
+      <section :class="$style.section">
+        <h3 class="t-label muted">Jobs ({{ jobs.length }})</h3>
+        <div v-if="!jobs.length" class="t-body-sm subtle">Sin jobs registrados para esta ejecución.</div>
+        <div v-else :class="$style.list">
+          <div v-for="job in jobs" :key="job.id" :class="$style.card">
+            <a :href="job.url" :class="$style['job-head']" @click.prevent="openExternal(job.url)">
+              <AppIcon :name="jobState(job).icon" :size="14" :class="$style[`c-${jobState(job).state}`]" />
+              <span class="truncate t-body-medium" :class="$style['job-name']">{{ job.name }}</span>
+              <span v-if="job.startedAt" class="t-mono subtle" :class="$style.dur">
+                {{ duration(job.startedAt, job.completedAt) }}
+              </span>
+            </a>
+            <ul v-if="job.steps.some(isStepFailing)" :class="$style.steps">
+              <li v-for="step in job.steps.filter(isStepFailing)" :key="step.number" class="t-body-sm" :class="$style['step-fail']">
+                <AppIcon name="x-circle" :size="12" :class="$style['c-alert']" />
+                <span>{{ step.number }}. {{ step.name }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="annotations.length" :class="$style.section">
+        <h3 class="t-label muted">Anotaciones ({{ annotations.length }})</h3>
+        <div :class="$style.list">
+          <div v-for="item in annotations" :key="`${item.jobName}-${item.path}-${item.startLine}-${item.message.slice(0, 32)}`" :class="$style.annotation">
+            <div class="t-mono subtle" :class="$style['ann-path']">
+              {{ item.path ? `${item.path}:${item.startLine}` : item.jobName }}
+            </div>
+            <pre class="t-mono selectable" :class="$style['ann-msg']">{{ item.message }}</pre>
+          </div>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style module>
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chip {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  font-size: var(--type-caption-size);
+}
+.sha,
+.dur,
+.ann-path {
+  font-size: var(--type-caption-size);
+}
+.commit {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.card,
+.annotation {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+.job-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+.job-head:hover .job-name {
+  text-decoration: underline;
+}
+.job-name {
+  flex: 1;
+  min-width: 0;
+}
+.steps {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.step-fail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-state-alert);
+}
+.ann-msg {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--type-caption-size);
+  color: var(--color-text);
+}
+.c-alert {
+  color: var(--color-state-alert);
+}
+.c-caution {
+  color: var(--color-state-caution);
+}
+.c-ok {
+  color: var(--color-state-ok);
+}
+.c-idle {
+  color: var(--color-state-idle);
+}
+</style>

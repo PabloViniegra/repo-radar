@@ -3,11 +3,16 @@ import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
+import { safeExternalUrl } from '@/domain/peek'
 
 export const isMac = /Mac/i.test(navigator.userAgent)
 
 export function openExternal(url: string): void {
-  openUrl(url).catch((err) => console.error('[opener]', err))
+  const safe = safeExternalUrl(url)
+
+  if (!safe) return
+
+  openUrl(safe).catch((err) => console.error('[opener]', err))
 }
 
 export const appWindow = {

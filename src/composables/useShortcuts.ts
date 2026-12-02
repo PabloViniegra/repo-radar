@@ -91,6 +91,17 @@ export function useShortcuts(): void {
       return
     }
 
+    if (e.key === ' ') {
+      const trigger = focusedRow()?.closest('.row')?.querySelector<HTMLButtonElement>('[data-peek]')
+
+      if (trigger) {
+        e.preventDefault()
+        trigger.click()
+
+        return
+      }
+    }
+
     if (!settings.characterShortcuts) return
 
     if (pendingG) {

@@ -221,3 +221,132 @@ export interface RawWorkflowRuns {
   total_count: number
   workflow_runs: RawWorkflowRun[]
 }
+
+export const PR_DETAIL_QUERY = /* GraphQL */ `
+  query PullRequestDetail($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) {
+        body
+        mergeable
+        headRefName
+        baseRefName
+        additions
+        deletions
+        changedFiles
+        files(first: 20) {
+          nodes {
+            path
+            additions
+            deletions
+          }
+        }
+        comments(last: 3) {
+          nodes {
+            id
+            body
+            createdAt
+            author { login }
+          }
+        }
+        commits(last: 1) {
+          nodes {
+            commit {
+              statusCheckRollup {
+                contexts(first: 30) {
+                  nodes {
+                    __typename
+                    ... on CheckRun {
+                      id
+                      name
+                      status
+                      conclusion
+                      detailsUrl
+                    }
+                    ... on StatusContext {
+                      id
+                      context
+                      state
+                      targetUrl
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`
+
+export type RawCheckContext =
+  | {
+      __typename: 'CheckRun'
+      id: string
+      name: string
+      status: string
+      conclusion: string | null
+      detailsUrl: string | null
+    }
+  | {
+      __typename: 'StatusContext'
+      id: string
+      context: string
+      state: string
+      targetUrl: string | null
+    }
+
+export interface RawPrDetailResponse {
+  repository: {
+    pullRequest: {
+      body: string
+      mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
+      headRefName: string
+      baseRefName: string
+      additions: number
+      deletions: number
+      changedFiles: number
+      files: { nodes: ({ path: string; additions: number; deletions: number } | null)[] } | null
+      comments: { nodes: ({ id: string; body: string; createdAt: string; author: { login: string } | null } | null)[] } | null
+      commits: {
+        nodes: {
+          commit: {
+            statusCheckRollup: {
+              contexts: { nodes: (RawCheckContext | null)[] }
+            } | null
+          }
+        }[]
+      }
+    } | null
+  } | null
+}
+
+export interface RawWorkflowStep {
+  name: string
+  number: number
+  status: string
+  conclusion: string | null
+}
+
+export interface RawWorkflowJob {
+  id: number
+  name: string
+  html_url: string
+  status: string
+  conclusion: string | null
+  started_at: string | null
+  completed_at: string | null
+  steps?: RawWorkflowStep[]
+}
+
+export interface RawWorkflowJobsResponse {
+  total_count: number
+  jobs: RawWorkflowJob[]
+}
+
+export interface RawCheckAnnotation {
+  path: string
+  start_line: number
+  annotation_level: string
+  message: string
+}

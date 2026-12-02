@@ -1,9 +1,9 @@
 import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { fetchDashboard, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
+import { fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
 import type { RerunMode } from '@/domain/runs'
-import type { Repo, WorkflowRun } from '@/domain/types'
+import type { PullRequest, Repo, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { githubKeys } from './keys'
@@ -56,8 +56,39 @@ export function useRerunWorkflowRun() {
 
   return useMutation({
     mutationFn: ({ run, mode }: { run: WorkflowRun; mode: RerunMode }) => rerunWorkflowRun(requireToken(auth.token), run, mode),
-    onSuccess: () => {
+    onSuccess: (_data, { run }) => {
       void client.invalidateQueries({ queryKey: githubKeys.workflowRunsAll() })
+      void client.invalidateQueries({ queryKey: githubKeys.runDetail(run.repo, run.id) })
     },
+  })
+}
+
+export function usePullRequestDetailQuery(pr: Readonly<Ref<PullRequest | null>>) {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: () => githubKeys.prDetail(pr.value?.repo ?? '', pr.value?.number ?? 0),
+    queryFn: () => {
+      if (!pr.value) throw new Error('No pull request selected')
+
+      return fetchPullRequestDetail(requireToken(auth.token), pr.value)
+    },
+    enabled: () => !!auth.token && !!pr.value,
+    staleTime: MINUTE_MS,
+  })
+}
+
+export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun | null>>) {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: () => githubKeys.runDetail(run.value?.repo ?? '', run.value?.id ?? 0),
+    queryFn: () => {
+      if (!run.value) throw new Error('No workflow run selected')
+
+      return fetchWorkflowRunDetail(requireToken(auth.token), run.value)
+    },
+    enabled: () => !!auth.token && !!run.value,
+    staleTime: MINUTE_MS,
   })
 }

@@ -221,3 +221,66 @@ describe('interactionPhase', () => {
     expect(interactionPhase({ ...base, status: 'settled', answered: true })).toBe('settled')
   })
 })
+
+describe('buildClientContext with enriched detail', () => {
+  it('attaches failed jobs and annotations for workflow runs', () => {
+    const ctx = buildClientContext(
+      {
+        kind: 'run',
+        run: sampleRun,
+        detail: {
+          jobs: [
+            {
+              id: 1,
+              name: 'test',
+              url: 'https://github.com/pablo/repo-radar/actions/runs/99/job/1',
+              status: 'completed',
+              conclusion: 'failure',
+              startedAt: null,
+              completedAt: null,
+              steps: [{ name: 'vitest', number: 2, status: 'completed', conclusion: 'failure' }],
+            },
+          ],
+          annotations: [{ jobName: 'test', path: 'src/a.ts', startLine: 5, level: 'failure', message: 'Boom' }],
+        },
+      },
+      'pablo',
+    )
+
+    expect(ctx).toMatchObject({
+      kind: 'workflow_run',
+      failedJobs: [{ name: 'test', failedSteps: ['vitest'] }],
+      annotations: [{ job: 'test', path: 'src/a.ts', line: 5, message: 'Boom' }],
+    })
+  })
+
+  it('attaches mergeable state, diff stats and failed checks for PRs', () => {
+    const ctx = buildClientContext(
+      {
+        kind: 'pr',
+        pr: samplePr,
+        detail: {
+          body: 'Notes',
+          mergeable: 'MERGEABLE',
+          headRefName: 'feat/x',
+          baseRefName: 'main',
+          additions: 40,
+          deletions: 5,
+          changedFiles: 2,
+          checks: [{ id: 'chk-1', name: 'build', status: 'COMPLETED', conclusion: 'FAILURE', url: null }],
+          files: [{ path: 'src/a.ts', additions: 40, deletions: 5 }],
+          comments: [],
+        },
+      },
+      'pablo',
+    )
+
+    expect(ctx).toMatchObject({
+      kind: 'pull_request',
+      mergeable: 'MERGEABLE',
+      branch: 'feat/x -> main',
+      diffStats: '+40 -5 (2 files)',
+      failedChecks: ['build'],
+    })
+  })
+})

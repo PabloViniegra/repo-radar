@@ -4,13 +4,18 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
+import { resolveAttentionPeekTarget, type PeekTarget } from '@/domain/peek'
 import { absoluteTime, clockTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
+import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
+import { usePeekStore } from '@/stores/peek'
 
 const now = useNow()
+const dashboard = useDashboard()
 const agent = useAgentStore()
+const peek = usePeekStore()
 
 const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number; staleSince?: string | null }>(), { limit: 6, staleSince: null })
 const expanded = ref(false)
@@ -18,12 +23,35 @@ const hidden = computed(() => Math.max(0, props.items.length - props.limit))
 const visible = computed(() => (expanded.value ? props.items : props.items.slice(0, props.limit)))
 const tick = computed(() => now.value)
 
+const peekTargets = computed(() => {
+  const map = new Map<string, PeekTarget>()
+
+  const data = {
+    failingRuns: dashboard.failingRuns,
+    prs: [...dashboard.reviewRequested, ...dashboard.myPrs, ...dashboard.assignedPrs],
+  }
+
+  for (const item of visible.value) {
+    const target = resolveAttentionPeekTarget(item, data)
+
+    if (target) map.set(item.id, target)
+  }
+
+  return map
+})
+
 function hasSubject(item: AttentionItem): boolean {
   return item.detail !== item.repo
 }
 
 function label(item: AttentionItem): string {
   return `${item.title}: ${hasSubject(item) ? `${item.detail}, ` : ''}${item.repo}. Abrir en GitHub`
+}
+
+function inspectItem(id: string): void {
+  const target = peekTargets.value.get(id)
+
+  if (target) peek.toggle(target)
 }
 </script>
 
@@ -51,6 +79,16 @@ function label(item: AttentionItem): string {
           <span v-if="hasSubject(item)" class="truncate t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
           <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
         </a>
+        <button
+          v-if="peekTargets.has(item.id)"
+          data-peek
+          :class="$style.ask"
+          aria-label="Inspección rápida de este elemento"
+          title="Inspección rápida (Espacio)"
+          @click="inspectItem(item.id)"
+        >
+          <AppIcon name="eye" :size="14" />
+        </button>
         <button
           :class="$style.ask"
           aria-label="Preguntar a Eve sobre este elemento"
