@@ -178,7 +178,7 @@ jobs:
 
           case "$RUNNER_OS" in
             Linux)
-              files=("$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm "$bundle_dir"/appimage/*.AppImage "$bundle_dir"/appimage/*.AppImage.sig)
+              files=("$bundle_dir"/deb/*.deb "$bundle_dir"/deb/*.deb.sig "$bundle_dir"/rpm/*.rpm "$bundle_dir"/rpm/*.rpm.sig "$bundle_dir"/appimage/*.AppImage "$bundle_dir"/appimage/*.AppImage.sig)
               ;;
             macOS)
               files=("$bundle_dir"/dmg/*.dmg "$bundle_dir"/macos/*.app.tar.gz "$bundle_dir"/macos/*.app.tar.gz.sig)

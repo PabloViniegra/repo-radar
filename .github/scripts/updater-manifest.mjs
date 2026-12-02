@@ -10,6 +10,8 @@ if (!output) {
 
 const PLATFORMS = {
   'linux-x86_64': (name) => name.endsWith('.AppImage'),
+  'linux-x86_64-deb': (name) => name.endsWith('_amd64.deb'),
+  'linux-x86_64-rpm': (name) => name.endsWith('.x86_64.rpm'),
   'darwin-aarch64': (name) => name.endsWith('_aarch64.app.tar.gz'),
   'darwin-x86_64': (name) => name.endsWith('_x86_64.app.tar.gz'),
   'windows-x86_64': (name) => name.endsWith('-setup.exe'),
