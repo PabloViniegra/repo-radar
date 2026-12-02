@@ -10,8 +10,8 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-close",
     "core:window:allow-is-maximized",
-    "opener:default",
-    "notification:default",
-    "window-state:default"
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
+    "notification:default"
   ]
 }

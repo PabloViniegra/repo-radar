@@ -26,6 +26,17 @@ export function useSyncStatus() {
     return `${err.kind === 'offline' ? 'Sin conexión' : 'Error al sincronizar'} · ${when}`
   })
 
+  // Excludes the relative time so screen readers are not re-notified every minute.
+  const announcement = computed(() => {
+    const err = dashboard.error
+
+    if (!err) return ''
+
+    if (err.kind === 'rate-limit') return err.resetAt ? `Límite de la API alcanzado hasta las ${clockTime(err.resetAt)}` : 'Límite de la API alcanzado'
+
+    return err.kind === 'offline' ? 'Sin conexión' : 'Error al sincronizar'
+  })
+
   const tooltip = computed(() => {
     const parts: string[] = []
 
@@ -46,5 +57,5 @@ export function useSyncStatus() {
     return parts.join('\n')
   })
 
-  return { failed, text, tooltip }
+  return { failed, text, tooltip, announcement }
 }

@@ -20,13 +20,20 @@ export function fuzzyScore(text: string, query: string): number {
 }
 
 const HINT_PENALTY = 100
+const SECONDARY_PENALTY = 100
 
-export function rankByQuery<T extends { label: string; hint?: string }>(items: T[], query: string, limit: number): T[] {
+export interface Rankable {
+  label: string
+  hint?: string
+  secondary?: boolean
+}
+
+export function rankByQuery<T extends Rankable>(items: T[], query: string, limit: number): T[] {
   return items
     .flatMap((item) => {
       const score = Math.max(fuzzyScore(item.label, query), fuzzyScore(item.hint ?? '', query) - HINT_PENALTY)
 
-      return score >= 0 ? [{ item, score }] : []
+      return score >= 0 ? [{ item, score: item.secondary ? score - SECONDARY_PENALTY : score }] : []
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

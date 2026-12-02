@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { shimmer, spin, useAnimation } from '@/animations'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { ActivitySummary } from '@/domain/eve'
@@ -9,8 +9,18 @@ const props = defineProps<{ activity: ActivitySummary }>()
 const iconWrap = useTemplateRef<HTMLElement>('iconWrap')
 const shimmerWrap = useTemplateRef<HTMLElement>('shimmerWrap')
 
+const finished = ref(false)
+
 const isWaiting = computed(() => props.activity.phase === 'waiting')
 const showSkeleton = computed(() => props.activity.phase === 'thinking' || props.activity.phase === 'resuming')
+const announcement = computed(() => (props.activity.active ? props.activity.label : finished.value ? 'Eve ha terminado' : ''))
+
+watch(
+  () => props.activity.active,
+  (active, wasActive) => {
+    finished.value = !active && wasActive
+  },
+)
 
 useAnimation(
   iconWrap,
@@ -32,7 +42,8 @@ useAnimation(
 </script>
 
 <template>
-  <div v-if="activity.active" :class="[$style.bar, { [$style['bar--waiting']]: isWaiting }]" role="status" aria-live="polite">
+  <p :class="$style['sr-only']" role="status">{{ announcement }}</p>
+  <div v-if="activity.active" :class="[$style.bar, { [$style['bar--waiting']]: isWaiting }]" aria-hidden="true">
     <div :class="$style.row">
       <span ref="iconWrap" :class="[$style.icon, isWaiting ? $style['icon-waiting'] : $style['icon-active']]">
         <AppIcon :name="isWaiting ? 'shield' : 'sync'" :size="14" />
@@ -48,6 +59,14 @@ useAnimation(
 </template>
 
 <style module>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .bar {
   display: flex;
   flex-direction: column;

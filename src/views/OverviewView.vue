@@ -116,7 +116,7 @@ watch(scope, (next) => {
 
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline' && !failedFirstLoad" :error="dashboard.error" @retry="dashboard.sync()" />
 
-    <DialRow v-if="dashboard.loaded" :class="$style.dials" :dials="dials" @show-failing="showFailingRepos" />
+    <DialRow v-if="!failedFirstLoad" :class="$style.dials" :dials="dials" :loading="!dashboard.loaded" @show-failing="showFailingRepos" />
 
     <section class="section">
       <div class="section-header">

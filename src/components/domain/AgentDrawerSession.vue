@@ -130,11 +130,8 @@ watch(
   { immediate: true },
 )
 
-watch(
-  () => [eve.messages.value, activity.value.label],
-  () => scrollToBottom(),
-  { deep: true },
-)
+// eve rebuilds the messages array on every streamed update, so a shallow watch is enough.
+watch([() => eve.messages.value, () => activity.value.label], () => scrollToBottom())
 
 onMounted(() => scrollToBottom())
 
@@ -161,7 +158,7 @@ onBeforeUnmount(() => agentStore.setBusy(false))
       <ErrorBanner :error="bannerError" @retry="resetSession" />
     </div>
 
-    <div ref="feedEl" :class="$style.feed">
+    <div ref="feedEl" :class="$style.feed" role="log" tabindex="0" aria-label="Conversación">
       <div v-if="!eve.messages.value.length" :class="$style.empty">
         <AppIcon name="sparkle-fill" :size="20" class="subtle" />
         <p class="t-title">GitHub Manager</p>

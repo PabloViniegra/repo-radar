@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import RepoName from './RepoName.vue'
 import QuickPeekPr from './QuickPeekPr.vue'
 import QuickPeekRun from './QuickPeekRun.vue'
+import { useFocusReturn } from '@/composables/useFocusReturn'
 import { usePalette } from '@/composables/usePalette'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { useAgentStore } from '@/stores/agent'
@@ -14,6 +15,9 @@ const peek = usePeekStore()
 const agent = useAgentStore()
 const palette = usePalette()
 const help = useShortcutHelp()
+const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
+
+useFocusReturn(() => peek.open, drawerEl)
 
 const header = computed(() => {
   const current = peek.target
@@ -66,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <aside v-if="peek.target && header" :class="$style.drawer" aria-label="Inspección rápida">
+  <aside v-if="peek.target && header" ref="drawerEl" :class="$style.drawer" aria-label="Inspección rápida">
     <header :class="$style.header">
       <div :class="$style.heading">
         <div :class="$style['repo-line']">
@@ -79,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <AppButton variant="ghost" size="sm" icon="x" icon-only label="Cerrar inspección rápida" @click="peek.close()" />
     </header>
 
-    <div :class="$style.body">
+    <div :class="$style.body" role="region" tabindex="0" aria-label="Detalle">
       <QuickPeekPr v-if="peek.target.kind === 'pr'" :key="peek.target.pr.id" :pr="peek.target.pr" />
       <QuickPeekRun v-else :key="peek.target.run.id" :run="peek.target.run" />
     </div>

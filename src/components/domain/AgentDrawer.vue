@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import AgentDrawerSession from './AgentDrawerSession.vue'
+import { useFocusReturn } from '@/composables/useFocusReturn'
 import { usePalette } from '@/composables/usePalette'
 import { normalizeEveUrl } from '@/domain/eve'
 import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
+// Keeps the Eve SDK out of the startup bundle until the drawer is first opened.
+const AgentDrawerSession = defineAsyncComponent(() => import('./AgentDrawerSession.vue'))
+
 const router = useRouter()
 const agentStore = useAgentStore()
 const settings = useSettingsStore()
 const palette = usePalette()
+const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
+
+useFocusReturn(() => agentStore.open, drawerEl)
 
 const targetUrl = computed(() => normalizeEveUrl(settings.eveUrl))
 const resolved = ref<{ target: string; proxy: string } | null>(null)
@@ -60,7 +66,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside v-if="agentStore.open" :class="$style.drawer" aria-label="Agente Eve">
+  <aside v-if="agentStore.open" ref="drawerEl" :class="$style.drawer" aria-label="Agente Eve">
     <AgentDrawerSession v-if="resolved" :key="`${resolved.target}|${resolved.proxy}`" :base-url="resolved.proxy" :session-key="resolved.target" />
     <div v-else-if="!targetUrl" :class="$style.unconfigured">
       <EmptyState

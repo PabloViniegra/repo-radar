@@ -18,7 +18,7 @@ const agent = useAgentStore()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const palette = usePalette()
-const { failed: syncFailed, text: syncText, tooltip: syncTooltip } = useSyncStatus()
+const { failed: syncFailed, text: syncText, tooltip: syncTooltip, announcement: syncAnnouncement } = useSyncStatus()
 
 const signedIn = computed(() => auth.status === 'signed-in')
 const themeIcon = computed(() => (settings.resolvedTheme === 'dark' ? 'moon' : 'sun'))
@@ -43,6 +43,7 @@ function cycleTheme() {
     <div v-else class="search-spacer" data-tauri-drag-region />
 
     <div :class="$style.actions">
+      <span v-if="signedIn" :class="$style['sr-only']" role="status">{{ syncAnnouncement }}</span>
       <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" :title="syncTooltip">{{ syncText }}</span>
       <button
         v-if="signedIn"
@@ -76,6 +77,14 @@ function cycleTheme() {
 </template>
 
 <style module>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .titlebar {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(200px, 520px) minmax(max-content, 1fr);

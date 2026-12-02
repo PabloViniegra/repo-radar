@@ -33,7 +33,7 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
     <AuthView v-else-if="auth.status === 'signed-out'" :class="$style.body" />
 
     <SessionScope v-else>
-      <div v-if="offline" class="t-body-sm" :class="$style.offline" role="status">
+      <div v-if="offline" class="t-body-sm" :class="$style.offline">
         <AppIcon name="cloud-offline" :size="14" />
         {{ dashboard.lastSyncedAt ? `Sin conexión. Mostrando datos de las ${clockTime(dashboard.lastSyncedAt)}` : 'Sin conexión.' }}
       </div>
@@ -93,14 +93,21 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
 .content:focus-visible {
   outline: 0;
 }
+/* Floats outside the layout so connectivity changes never shift content; announced from TitleBar. */
 .offline {
+  position: fixed;
+  z-index: 1;
+  bottom: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  height: 32px;
-  flex-shrink: 0;
-  background: var(--color-state-caution-container);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
   color: var(--color-state-caution);
+  pointer-events: none;
 }
 </style>

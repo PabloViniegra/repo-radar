@@ -45,8 +45,9 @@ watch(
   },
 )
 
+// Notifications default to on, so a fresh install would never be prompted otherwise.
 onMounted(() => {
-  if (settings.notifications) void refreshNotificationPermission(false)
+  if (settings.notifications) void refreshNotificationPermission(true)
 })
 </script>
 

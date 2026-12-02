@@ -8,7 +8,8 @@ Repo Radar is a single-user desktop dashboard for the owner's GitHub repositorie
 
 Hard constraints:
 
-- No telemetry or third-party network calls. The CSP only allows `api.github.com` and GitHub avatars.
+- No telemetry or third-party network calls. The CSP only allows `api.github.com`, GitHub avatars and the loopback Eve proxy (`http://127.0.0.1:*`).
+- Approved exception: the opt-in Eve agent talks to the user-configured Eve URL only through the Rust loopback proxy in `src-tauri/src/eve_proxy.rs`; its token lives in the OS keychain like the GitHub one.
 - The GitHub token lives only in the OS keychain (Rust side). Never persist it in `localStorage`, files or `.env`.
 - New dependencies (e.g. zod, drizzle, test runners, linters) require explicit approval from the owner first.
 

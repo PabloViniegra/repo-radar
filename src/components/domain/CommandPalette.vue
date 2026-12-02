@@ -31,7 +31,7 @@ const results = computed(() => {
 
   if (q) return rankByQuery(commands.value, q, MAX_RESULTS)
   const quick = commands.value.filter((c) => c.group === 'Navigation' || c.group === 'Actions')
-  const repos = commands.value.filter((c) => c.group === 'Repositories').slice(0, EMPTY_QUERY_REPOS)
+  const repos = commands.value.filter((c) => c.group === 'Repositories' && !c.secondary).slice(0, EMPTY_QUERY_REPOS)
 
   return [...quick, ...repos]
 })
@@ -108,7 +108,7 @@ function onKey(e: KeyboardEvent) {
       <KbdKey aria-hidden="true">Esc</KbdKey>
     </div>
 
-    <p v-if="!results.length" class="t-body-sm muted" :class="$style.empty" role="status">Sin resultados para «{{ query }}»</p>
+    <p :class="[!results.length ? $style.empty : $style['sr-only'], 't-body-sm', 'muted']" role="status">{{ results.length ? '' : `Sin resultados para «${query}»` }}</p>
     <div id="palette-list" ref="listEl" :class="$style.results" role="listbox" aria-label="Resultados">
       <div v-for="[group, entries] in grouped" :key="group" :class="$style.group" role="group" :aria-label="GROUP_LABELS[group]">
         <p class="t-caption subtle" :class="$style['group-title']" aria-hidden="true">{{ GROUP_LABELS[group] }}</p>
@@ -137,6 +137,14 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style module>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .input-row {
   display: flex;
   align-items: center;

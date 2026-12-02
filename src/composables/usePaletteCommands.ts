@@ -17,6 +17,7 @@ export interface Command {
   hint?: string
   icon: IconName
   state?: UiState
+  secondary?: boolean
   run: () => void
 }
 
@@ -53,10 +54,15 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
   }
 
   return computed(() => {
-    const repos = dashboard.visibleRepos.map<Command>((r) => {
+    const repos = dashboard.visibleRepos.flatMap<Command>((r) => {
       const health = dashboard.healthById.get(r.id)
 
-      return { id: `repo:${r.id}`, group: 'Repositories', label: r.nameWithOwner, hint: health?.label, icon: 'repo', state: health?.state, run: () => openExternal(r.url) }
+      return [
+        { id: `repo:${r.id}`, group: 'Repositories', label: r.nameWithOwner, hint: health?.label, icon: 'repo', state: health?.state, run: () => openExternal(r.url) },
+        { id: `repo:${r.id}:pulls`, group: 'Repositories', secondary: true, label: `${r.nameWithOwner} · Pull requests`, hint: `${r.openPrs} abiertos`, icon: 'git-pull-request', run: () => openExternal(`${r.url}/pulls`) },
+        { id: `repo:${r.id}:actions`, group: 'Repositories', secondary: true, label: `${r.nameWithOwner} · Actions`, icon: 'play', run: () => openExternal(`${r.url}/actions`) },
+        { id: `repo:${r.id}:issues`, group: 'Repositories', secondary: true, label: `${r.nameWithOwner} · Issues`, hint: `${r.openIssues} abiertos`, icon: 'issue-opened', run: () => openExternal(`${r.url}/issues`) },
+      ]
     })
 
     const prs = uniqueById([...dashboard.reviewRequested, ...dashboard.myPrs, ...dashboard.assignedPrs]).map(prCommand)

@@ -3,13 +3,16 @@ import { RouterLink } from 'vue-router'
 import DialRing from '@/components/ui/DialRing.vue'
 import type { Dial } from '@/domain/dials'
 
-defineProps<{ dials: Dial[] }>()
+defineProps<{ dials: Dial[]; loading?: boolean }>()
 
 defineEmits<{ showFailing: [] }>()
 </script>
 
 <template>
-  <nav :class="$style.dials" aria-label="Totales">
+  <div v-if="loading" :class="$style.dials" aria-hidden="true">
+    <span v-for="d in dials" :key="d.id" :class="[$style.dial, $style.placeholder]" />
+  </div>
+  <nav v-else :class="$style.dials" aria-label="Totales">
     <component
       :is="d.to ? RouterLink : 'button'"
       v-for="d in dials"
@@ -56,6 +59,9 @@ defineEmits<{ showFailing: [] }>()
 .lead {
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-raised);
+}
+.placeholder {
+  block-size: calc(var(--size-dial) + 36px);
 }
 .text {
   display: flex;

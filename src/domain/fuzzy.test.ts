@@ -22,6 +22,19 @@ describe('rankByQuery', () => {
     expect(rankByQuery(items, 'radar', 10).map((i) => i.label)).toEqual(['owner/radar', 'Fix flaky test'])
   })
 
+  it('ranks secondary items below primary matches of similar strength', () => {
+    const ranked = rankByQuery(
+      [
+        { label: 'r · Pull requests', secondary: true },
+        { label: 'Update the pull request template' },
+      ],
+      'pull',
+      10,
+    )
+
+    expect(ranked.map((i) => i.label)).toEqual(['Update the pull request template', 'r · Pull requests'])
+  })
+
   it('respects the limit', () => {
     expect(rankByQuery(items, 'o', 1)).toHaveLength(1)
   })

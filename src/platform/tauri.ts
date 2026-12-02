@@ -39,11 +39,8 @@ export async function checkNotificationPermission(request = false): Promise<Noti
 
 export async function notify(title: string, body: string): Promise<void> {
   try {
-    let granted = await isPermissionGranted()
-
-    if (!granted) granted = (await requestPermission()) === 'granted'
-
-    if (granted) sendNotification({ title, body })
+    // Permission is requested from Settings; prompting here would interrupt a background sync.
+    if (await isPermissionGranted()) sendNotification({ title, body })
   } catch (err) {
     console.warn('[notification]', err)
   }

@@ -32,8 +32,8 @@ A local dashboard for one person's repositories across their account and organiz
 - Views: Overview (Needs attention, summary tiles, repository list), Pull requests, Actions, Issues, Settings, sign-in.
 - Authentication: GitHub OAuth Device Flow (public client ID, no secret) or a personal access token. The token lives in the OS keychain through the Rust side, never in `localStorage`.
 - Data: GitHub GraphQL for repositories and searches, REST for workflow runs, with a configurable per-sync request budget.
-- No telemetry: no data leaves the machine except requests to GitHub.
-- Undecided: whether the app will ever write to GitHub (re-running workflows, merging). Today it only reads.
+- No telemetry: no data leaves the machine except requests to GitHub and, when enabled, to the user-configured Eve agent.
+- Writes to GitHub: only re-running workflow runs. Merging is still undecided.
 
 ## Brand Commitments
 

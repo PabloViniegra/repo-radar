@@ -109,7 +109,7 @@ Components use CSS Modules (`<style module>`) and consume only the design tokens
 
 ## Privacy
 
-No telemetry. The app talks only to `api.github.com` (and GitHub avatars), enforced by the Tauri CSP.
+No telemetry. The app talks only to `api.github.com` (and GitHub avatars), enforced by the Tauri CSP. The one exception is the opt-in Eve agent: it reaches the Eve URL you configure through a loopback proxy on the Rust side.
 
 ## Roadmap ideas
 
