@@ -38,6 +38,9 @@ importers:
       pinia:
         specifier: ^3.0.0
         version: 3.0.4(typescript@5.8.3)(vue@3.5.46(typescript@5.8.3))
+      simple-icons:
+        specifier: ^16.39.0
+        version: 16.39.0
       vue:
         specifier: ^3.5.0
         version: 3.5.46(typescript@5.8.3)
@@ -1197,6 +1200,10 @@ packages:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
 
+  simple-icons@16.39.0:
+    resolution: {integrity: sha512-LHSABBcOUtTnBTclT0cNigYQkcYrJQONMD3E3FTIfkg3i2BOH7y8U8dYJapwxODMLgK5QRNlmKGzLZF1gLE6mQ==}
+    engines: {node: '>=0.12.18'}
+
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
@@ -2292,6 +2299,8 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
+
+  simple-icons@16.39.0: {}
 
   source-map-js@1.2.4: {}
 

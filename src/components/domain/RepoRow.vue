@@ -6,6 +6,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
 import type { Repo } from '@/domain/types'
 import { ciMeta } from '@/domain/state'
+import { languageIcon } from '@/domain/languages'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
@@ -62,7 +63,7 @@ const pushed = computed(() => {
 
     <span class="t-body-sm muted" :class="$style.lang">
       <template v-if="repo.language">
-        <span :class="$style['lang-dot']" :style="{ background: repo.language.color ?? 'var(--color-text-subtle)' }" />
+        <AppIcon :name="languageIcon(repo.language.name)" :size="14" />
         {{ repo.language.name }}
       </template>
     </span>
@@ -150,12 +151,6 @@ const pushed = computed(() => {
   gap: 6px;
   white-space: nowrap;
   overflow: hidden;
-}
-.lang-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
 }
 .metric {
   display: inline-flex;

@@ -22,7 +22,7 @@ Hard constraints:
 - GSAP for all animation, through the engine in `src/animations/`.
 - TypeScript ~5.8 in strict mode, Vite 7.
 - CSS Modules (`<style module>`) on top of design tokens in `src/styles/tokens.css`.
-- `@phosphor-icons/core` icons through `AppIcon` (names in `src/domain/icons.ts`, glyph map in `src/components/ui/icons.ts`), Hanken Grotesk / Geist Mono fonts.
+- `@phosphor-icons/core` icons through `AppIcon` (names in `src/domain/icons.ts`, glyph map in `src/components/ui/icons.ts`) and `simple-icons` official language logos through the same map, Hanken Grotesk / Geist Mono fonts.
 
 ## Commands
 
@@ -80,7 +80,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 - Composables start with `use`, return refs/computed and clean up timers, listeners and watchers.
 - Pinia stores use the setup syntax; async actions handle loading, success and error.
 - Presentational components have no store access or side effects; containers own data.
-- `v-html` only for trusted bundled content (Phosphor SVGs), never for GitHub data.
+- `v-html` only for trusted bundled content (Phosphor and `simple-icons` SVGs), never for GitHub data.
 - **Components must stay at or under 250 lines.** Extract logic to `src/domain/` or a composable, or split into child components, before crossing it.
 
 ## Data fetching rules

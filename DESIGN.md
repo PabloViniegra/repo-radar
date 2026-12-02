@@ -515,7 +515,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 **Domain**
 
-- **RepoRow** — health lamp · `owner/name` · language swatch + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin · round open button. Click opens the repo on GitHub; the pin toggles pinned state. The name is the row's real link and its only `j`/`k` target; Eve and pin stay in the Tab order, while the PR, CI and issue shortcuts are pointer-only because the repo link reaches the same pages.
+- **RepoRow** — health lamp · `owner/name` · language logo (`lang-*`: official Simple Icons mark, monochrome in `text-muted`, inset to Phosphor's optical size; a Phosphor glyph when no official mark exists, `lang-generic` when unmapped) + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin · round open button. Click opens the repo on GitHub; the pin toggles pinned state. The name is the row's real link and its only `j`/`k` target; Eve and pin stay in the Tab order, while the PR, CI and issue shortcuts are pointer-only because the repo link reaches the same pages.
 - **PullRequestRow** — state icon · title (`body-medium`; `text-muted` if draft) · `#number` (`text-subtle`) · repo · labels · CI badge · review decision · author avatar · relative time.
 - **WorkflowRunRow** — status icon · workflow name · branch chip (`mono`) · 7-char SHA · event · duration (`mono`, tabular) · relative time. Failed runs sit on `surface-raised` with a lit `state-alert` lamp.
 - **IssueRow** — state icon · title · `#number` · labels · assignee avatars (at most 3 stacked) · comment count · relative time.
