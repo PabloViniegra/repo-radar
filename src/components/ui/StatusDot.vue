@@ -16,8 +16,9 @@ useAnimation(dot, (el, reduced) => {
   <span
     ref="dot"
     :class="[$style.dot, $style[`dot--${state}`]]"
-    role="img"
+    :role="label ? 'img' : undefined"
     :aria-label="label"
+    :aria-hidden="label ? undefined : 'true'"
     :title="label"
   />
 </template>

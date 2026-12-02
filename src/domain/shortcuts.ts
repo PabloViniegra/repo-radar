@@ -16,7 +16,7 @@ export function shortcutGroups(mod: string): ShortcutGroup[] {
         { keys: [mod, 'K'], label: 'Paleta de comandos' },
         { keys: [mod, 'J'], label: 'Agente Eve' },
         { keys: ['r'], label: 'Sincronizar' },
-        { keys: ['?'], label: 'Mostrar esta ayuda' },
+        { keys: ['?'], label: 'Atajos de teclado' },
       ],
     },
     {

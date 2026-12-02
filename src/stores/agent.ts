@@ -1,6 +1,7 @@
 import type { ClientSessionState } from 'eve/client'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { describeFailure } from '@/domain/errors'
 import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
 import { eveCommands } from '@/platform/tauri'
 
@@ -107,7 +108,8 @@ export const useAgentStore = defineStore('agent', () => {
 
       return true
     } catch (err) {
-      tokenError.value = err instanceof Error ? err.message : String(err)
+      const detail = err instanceof Error ? err.message : String(err)
+      tokenError.value = describeFailure('No se pudo guardar la clave en el llavero', detail, 'Comprueba el llavero del sistema y vuelve a intentarlo.')
 
       return false
     }
@@ -121,7 +123,8 @@ export const useAgentStore = defineStore('agent', () => {
       hasToken.value = false
       tokenLoaded.value = true
     } catch (err) {
-      tokenError.value = err instanceof Error ? err.message : String(err)
+      const detail = err instanceof Error ? err.message : String(err)
+      tokenError.value = describeFailure('No se pudo eliminar la clave del llavero', detail, 'Vuelve a intentarlo en unos segundos.')
     }
   }
 

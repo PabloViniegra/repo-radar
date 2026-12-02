@@ -21,6 +21,22 @@ export const appWindow = {
   close: () => getCurrentWindow().close(),
 }
 
+export type NotificationPermissionState = 'granted' | 'denied' | 'unknown'
+
+export async function checkNotificationPermission(request = false): Promise<NotificationPermissionState> {
+  try {
+    const granted = await isPermissionGranted()
+
+    if (granted) return 'granted'
+
+    if (!request) return 'denied'
+
+    return (await requestPermission()) === 'granted' ? 'granted' : 'denied'
+  } catch {
+    return 'unknown'
+  }
+}
+
 export async function notify(title: string, body: string): Promise<void> {
   try {
     let granted = await isPermissionGranted()

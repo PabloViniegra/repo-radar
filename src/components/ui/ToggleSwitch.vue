@@ -2,6 +2,12 @@
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { killAnimations, slideTo } from '@/animations'
 
+defineProps<{
+  id?: string
+  ariaLabel?: string
+  ariaDescribedby?: string
+}>()
+
 const checked = defineModel<boolean>({ required: true })
 
 const knob = useTemplateRef<HTMLElement>('knob')
@@ -23,7 +29,15 @@ onBeforeUnmount(() => {
 
 <template>
   <span :class="$style.switch">
-    <input v-model="checked" type="checkbox" :class="$style.track" />
+    <input
+      :id="id"
+      v-model="checked"
+      type="checkbox"
+      role="switch"
+      :aria-label="ariaLabel"
+      :aria-describedby="ariaDescribedby"
+      :class="$style.track"
+    />
     <span ref="knob" :class="$style.knob" aria-hidden="true" />
   </span>
 </template>

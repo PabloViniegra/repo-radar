@@ -1,4 +1,5 @@
 import { Client } from 'eve/client'
+import { describeFailure } from '@/domain/errors'
 import { normalizeEveUrl } from '@/domain/eve'
 
 export type EveHealthStatus =
@@ -45,7 +46,8 @@ export async function checkEveHealth(baseUrl: string, readToken: TokenReader): P
       return { ok: true }
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'No se pudo conectar con el agente Eve.'
+    const detail = err instanceof Error ? err.message : ''
+    const message = describeFailure('No se pudo conectar con Eve', detail, 'Revisa la dirección, la clave y tu conexión.')
 
     return { ok: false, message }
   }

@@ -1,23 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import KbdKey from '@/components/ui/KbdKey.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
+import KbdKey from '@/components/ui/KbdKey.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
-import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AccountSettingsSection from '@/components/domain/AccountSettingsSection.vue'
 import EveSettingsSection from '@/components/domain/EveSettingsSection.vue'
-import RepoName from '@/components/domain/RepoName.vue'
-import { useAuthStore } from '@/stores/auth'
+import PinnedReposSection from '@/components/domain/PinnedReposSection.vue'
+import { useShortcutHelp } from '@/composables/useShortcutHelp'
+import { actionsLimitOptions, estimateActionsRequestsPerHour, pollMinuteOptions } from '@/domain/settings'
+import { checkNotificationPermission, isMac, type NotificationPermissionState } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore, type ThemePref } from '@/stores/settings'
-import { isMac } from '@/platform/tauri'
-import { clockTime } from '@/domain/time'
-import { shortcutGroups } from '@/domain/shortcuts'
 
-const auth = useAuthStore()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
+const shortcutHelp = useShortcutHelp()
 
 const themes: { id: ThemePref; label: string }[] = [
   { id: 'system', label: 'Sistema' },
@@ -25,171 +24,178 @@ const themes: { id: ThemePref; label: string }[] = [
   { id: 'light', label: 'Claro' },
 ]
 
-const pollOptions = [1, 2, 5, 10, 30].map((m) => ({ value: m, label: m === 1 ? '1 minuto' : `${m} minutos` }))
-const actionsLimitOptions = [5, 10, 15, 25, 40].map((n) => ({ value: n, label: String(n) }))
+const modKey = isMac ? '⌘' : 'Ctrl'
+const notifPermission = ref<NotificationPermissionState>('unknown')
 
-const shortcuts = shortcutGroups(isMac ? '⌘' : 'Ctrl')
+const pollOptions = computed(() => pollMinuteOptions(settings.pollMinutes))
+const actionsOptions = computed(() => actionsLimitOptions(settings.actionsRepoLimit))
 
-const confirmingSignOut = ref(false)
+const actionsQuota = computed(() =>
+  estimateActionsRequestsPerHour(settings.pollMinutes, settings.actionsRepoLimit, dashboard.rateLimit?.limit ?? 5000),
+)
 
-async function signOut() {
-  await auth.signOut()
+async function refreshNotificationPermission(request = false): Promise<void> {
+  notifPermission.value = await checkNotificationPermission(request)
 }
+
+watch(
+  () => settings.notifications,
+  (enabled) => {
+    if (enabled) void refreshNotificationPermission(true)
+  },
+)
+
+onMounted(() => {
+  if (settings.notifications) void refreshNotificationPermission(false)
+})
 </script>
 
 <template>
-  <div class="page" :class="$style.settings">
+  <div class="page">
     <header class="page-header"><h1 class="t-headline-lg">Ajustes</h1></header>
 
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Cuenta</h2>
-      <div :class="$style.setting">
-        <div v-if="dashboard.viewer" :class="$style.account">
-          <UserAvatar :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="32" />
-          <div>
-            <p class="t-title">{{ dashboard.viewer.name ?? dashboard.viewer.login }}</p>
-            <p class="t-body-sm muted">@{{ dashboard.viewer.login }}</p>
+    <div :class="$style.grid">
+      <div :class="$style.column">
+        <AccountSettingsSection />
+
+        <section class="section">
+          <div class="section-header"><h2 class="t-headline-md">Sincronización</h2></div>
+          <div class="panel">
+            <div class="list">
+              <div :class="$style.setting">
+                <span>Actualizar cada</span>
+                <AppSelect v-model="settings.pollMinutes" :options="pollOptions" label="Actualizar cada" />
+              </div>
+
+              <div :class="$style.setting">
+                <div :class="$style.copy">
+                  <span>Repositorios revisados para Actions</span>
+                  <span class="t-caption" :class="actionsQuota.high ? $style.caution : 'subtle'">
+                    Consumo estimado: <span class="t-mono">~{{ actionsQuota.perHour }} req/h</span>
+                    <template v-if="actionsQuota.high"> · alto frente a tu cuota por hora</template>
+                  </span>
+                </div>
+                <AppSelect v-model="settings.actionsRepoLimit" :options="actionsOptions" label="Repositorios revisados para Actions" />
+              </div>
+            </div>
           </div>
-        </div>
-        <div v-if="confirmingSignOut" :class="$style.confirm">
-          <span class="t-body-sm muted">Elimina tu token del llavero del sistema.</span>
-          <AppButton variant="ghost" @click="confirmingSignOut = false">Cancelar</AppButton>
-          <AppButton variant="danger" icon="sign-out" @click="signOut">Cerrar sesión</AppButton>
-        </div>
-        <AppButton v-else variant="secondary" icon="sign-out" @click="confirmingSignOut = true">Cerrar sesión…</AppButton>
+        </section>
+
+        <section class="section">
+          <div class="section-header"><h2 class="t-headline-md">Visibilidad</h2></div>
+          <div class="panel">
+            <div class="list">
+              <div :class="$style.setting">
+                <label for="setting-archived">Mostrar repositorios archivados</label>
+                <ToggleSwitch id="setting-archived" v-model="settings.showArchived" />
+              </div>
+
+              <div :class="$style.setting">
+                <label for="setting-forks">Mostrar forks</label>
+                <ToggleSwitch id="setting-forks" v-model="settings.showForks" />
+              </div>
+
+              <div :class="$style.setting">
+                <div :class="$style.copy">
+                  <label for="setting-bots">Incluir PRs de bots en contadores y alertas</label>
+                  <p id="setting-bots-hint" class="t-caption subtle">Cuando está desactivado, Dependabot y Renovate se agrupan al final de Pull requests.</p>
+                </div>
+                <ToggleSwitch id="setting-bots" v-model="settings.showBotPrs" aria-describedby="setting-bots-hint" />
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-      <p v-if="dashboard.rateLimit" class="t-caption subtle">
-        Cuota de la API: {{ dashboard.rateLimit.remaining }} / {{ dashboard.rateLimit.limit }} · se reinicia a las
-        {{ clockTime(dashboard.rateLimit.resetAt) }}
-      </p>
-    </section>
 
-    <EveSettingsSection />
+      <div :class="$style.column">
+        <section class="section">
+          <div class="section-header"><h2 class="t-headline-md">Notificaciones</h2></div>
+          <div class="panel">
+            <div class="list">
+              <div :class="$style.setting">
+                <div :class="$style.copy">
+                  <label for="setting-notifications">Avisar cuando haya cambios</label>
+                  <p id="setting-notifications-hint" class="t-caption subtle">Cuando falle la CI en una rama principal o te pidan una revisión.</p>
+                </div>
+                <ToggleSwitch id="setting-notifications" v-model="settings.notifications" aria-describedby="setting-notifications-hint" />
+              </div>
 
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Apariencia</h2>
-      <div :class="$style.setting">
-        <span>Tema</span>
-        <SegmentedControl v-model="settings.theme" :options="themes" label="Tema" />
+              <div v-if="settings.notifications && notifPermission === 'denied'" :class="$style.setting" role="status">
+                <span class="t-caption" :class="$style.caution">Permiso del sistema desactivado: no recibirás avisos hasta habilitarlo.</span>
+                <AppButton size="sm" variant="ghost" @click="refreshNotificationPermission(true)">Solicitar permiso</AppButton>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header"><h2 class="t-headline-md">Apariencia y teclado</h2></div>
+          <div class="panel">
+            <div class="list">
+              <div :class="$style.setting">
+                <span>Tema</span>
+                <SegmentedControl v-model="settings.theme" :options="themes" label="Tema" />
+              </div>
+
+              <div :class="$style.setting">
+                <div :class="$style.copy">
+                  <label for="setting-char-shortcuts">Atajos sin modificador</label>
+                  <p id="setting-char-shortcuts-hint" class="t-caption subtle">Teclas directas como j, k o /. Los atajos con {{ modKey }} siguen disponibles.</p>
+                </div>
+                <ToggleSwitch id="setting-char-shortcuts" v-model="settings.characterShortcuts" aria-describedby="setting-char-shortcuts-hint" />
+              </div>
+
+              <div :class="$style.setting">
+                <div :class="$style.copy">
+                  <span>Referencia de atajos</span>
+                  <p class="t-caption subtle">Lista completa de navegación, listas y comandos.</p>
+                </div>
+                <AppButton size="sm" variant="secondary" @click="shortcutHelp.show()">
+                  Ver atajos <KbdKey>?</KbdKey>
+                </AppButton>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <PinnedReposSection />
+        <EveSettingsSection />
       </div>
-    </section>
-
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Sincronización</h2>
-      <label :class="$style.setting">
-        <span>Actualizar cada</span>
-        <AppSelect v-model="settings.pollMinutes" :options="pollOptions" label="Actualizar cada" />
-      </label>
-      <label :class="$style.setting">
-        <span>
-          Repositorios revisados para Actions
-          <span class="t-caption subtle" :class="$style.block">Una petición REST por repositorio en cada sincronización</span>
-        </span>
-        <AppSelect v-model="settings.actionsRepoLimit" :options="actionsLimitOptions" label="Repositorios revisados para Actions" />
-      </label>
-      <label :class="$style.setting">
-        <span>Mostrar repositorios archivados</span>
-        <ToggleSwitch v-model="settings.showArchived" />
-      </label>
-      <label :class="$style.setting">
-        <span>Mostrar forks</span>
-        <ToggleSwitch v-model="settings.showForks" />
-      </label>
-      <label :class="$style.setting">
-        <span>
-          Incluir PRs de bots en contadores y alertas
-          <span class="t-caption subtle" :class="$style.block">Cuando está desactivado, Dependabot y Renovate se agrupan al final de Pull requests</span>
-        </span>
-        <ToggleSwitch v-model="settings.showBotPrs" />
-      </label>
-    </section>
-
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Notificaciones</h2>
-      <label :class="$style.setting">
-        <span>
-          Avisar cuando haya cambios
-          <span class="t-caption subtle" :class="$style.block">Cuando falle la CI en una rama principal o te pidan una revisión</span>
-        </span>
-        <ToggleSwitch v-model="settings.notifications" />
-      </label>
-    </section>
-
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Repositorios fijados</h2>
-      <p v-if="!settings.pinned.length" class="t-body-sm muted">Fija repositorios desde la lista de Resumen para verlos en el filtro Fijados.</p>
-      <div v-for="name in settings.pinned" :key="name" :class="$style.setting">
-        <RepoName :full="name" />
-        <AppButton size="sm" variant="ghost" icon="x" label="Desfijar" icon-only @click="settings.togglePin(name)" />
-      </div>
-    </section>
-
-    <section class="panel" :class="$style.group">
-      <h2 class="t-title">Atajos de teclado</h2>
-      <label :class="$style.setting">
-        <span>
-          Atajos sin modificador
-          <span class="t-caption subtle" :class="$style.block">Letras y signos como J, K o /. Los atajos con Ctrl o ⌘ siguen disponibles.</span>
-        </span>
-        <ToggleSwitch v-model="settings.characterShortcuts" />
-      </label>
-      <div v-for="g in shortcuts" :key="g.title" :class="$style['shortcut-group']">
-        <h3 class="t-caption subtle">{{ g.title }}</h3>
-        <div v-for="s in g.shortcuts" :key="s.label" :class="[$style.setting, $style.shortcut]">
-          <span class="muted">{{ s.label }}</span>
-          <span :class="$style.keys"><KbdKey v-for="k in s.keys" :key="k">{{ k }}</KbdKey></span>
-        </div>
-      </div>
-    </section>
+    </div>
   </div>
 </template>
 
 <style module>
-.settings > section {
-  max-width: 672px;
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
 }
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
+@container content (min-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
 }
-.settings > section + section {
-  margin-top: var(--space-4);
+.column {
+  min-width: 0;
 }
 .setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: 32px;
+  padding: var(--space-3);
+  min-height: 44px;
 }
-.shortcut {
-  min-height: 24px;
-}
-.shortcut-group {
+.copy {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+  min-width: 0;
 }
-.shortcut-group + .shortcut-group {
-  margin-top: var(--space-2);
-}
-.block {
-  display: block;
-}
-.account {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.confirm {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.keys {
-  display: inline-flex;
-  gap: var(--space-1);
+.caution {
+  color: var(--color-state-caution);
 }
 </style>
