@@ -182,6 +182,10 @@ motion:
     duration: 1400ms
     delay: 0ms
     timingFunction: linear
+  shimmer-stagger:
+    duration: 60ms
+    delay: 0ms
+    timingFunction: linear
 components:
   titlebar:
     backgroundColor: "{colors.dark.background}"
@@ -472,6 +476,7 @@ Motion is functional and short, like a mechanism. Only opacity and transform are
 - `pulse` — the lamp for running CI (opacity 1 → 0.4, looping).
 - `tooltip` — 400ms delay before showing.
 - `flash`, `ping`, `spin`, `shimmer` — row change flash, radar ping, sync icon spin and skeleton shimmer.
+- `shimmer-stagger` — offset between skeleton rows so the shimmer travels down the list. Under reduced motion skeletons pulse their opacity instead.
 
 All motion runs through the GSAP engine in `src/animations/`, which reads these tokens.
 
@@ -505,7 +510,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Dial** — a `panel` holding a ring (`spacing.dial`) whose arc shows the value over a `surface-sunken` track: the CI dial fills by failing repos of all repos, the others fill completely when non-zero. The arc uses the dial's state foreground (`state-alert`, `state-caution`) or `text` when it has no state; the number in `display` at its centre, a `title` label and a `body-sm` caption naming the subject ("billing-api on main, 12m"). A zero renders the number in `text-subtle` with an empty arc. The CI dial applies the failing scope and focuses Repositories; the others link to their view or tab.
 - **Tabs** — a `segmented` switch, not underline tabs; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`).
-- **Skeleton** — shimmers from `surface` to `surface-raised` and matches the final row or dial shape. Lists never use generic spinners.
+- **Skeleton** — `surface-raised` bars with a `border-strong` shimmer, matching the final row or dial shape. Lists never use generic spinners.
 - **Kbd** — raised `mono-sm` keycaps.
 
 **Domain**

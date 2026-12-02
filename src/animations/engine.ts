@@ -78,8 +78,8 @@ export function settleSpin(target: Element, instant = false): gsap.core.Tween | 
   })
 }
 
-export function shimmer(target: gsap.TweenTarget): gsap.core.Tween {
-  return gsap.fromTo(target, { x: 0, xPercent: -100 }, { xPercent: 100, duration: duration('shimmer'), ease: ease('shimmer-ease'), repeat: -1 })
+export function shimmer(target: gsap.TweenTarget, delay = 0): gsap.core.Tween {
+  return gsap.fromTo(target, { x: 0, xPercent: -100 }, { xPercent: 100, duration: duration('shimmer'), ease: ease('shimmer-ease'), repeat: -1, delay })
 }
 
 export function ping(target: gsap.TweenTarget): gsap.core.Tween {

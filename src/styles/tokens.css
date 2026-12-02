@@ -81,6 +81,7 @@
   --motion-spin-ease: linear;
   --motion-shimmer: 1400ms;
   --motion-shimmer-ease: linear;
+  --motion-shimmer-stagger: 60ms;
 
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.28);
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.4);

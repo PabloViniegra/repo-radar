@@ -1,4 +1,4 @@
-export type DurationToken = 'fast' | 'base' | 'slow' | 'exit' | 'pulse' | 'flash' | 'ping' | 'spin' | 'shimmer'
+export type DurationToken = 'fast' | 'base' | 'slow' | 'exit' | 'pulse' | 'flash' | 'ping' | 'spin' | 'shimmer' | 'shimmer-stagger'
 
 export type EaseToken = 'ease-out' | 'exit-ease' | 'pulse-ease' | 'flash-ease' | 'ping-ease' | 'spin-ease' | 'shimmer-ease'
 

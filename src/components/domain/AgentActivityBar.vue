@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { shimmer, spin, useAnimation } from '@/animations'
+import { pulse, shimmer, spin, useAnimation } from '@/animations'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { ActivitySummary } from '@/domain/eve'
 
@@ -35,7 +35,10 @@ useAnimation(
 useAnimation(
   shimmerWrap,
   (el, reduced) => {
-    if (showSkeleton.value && !reduced) shimmer(el.querySelectorAll('[data-shimmer]'))
+    if (!showSkeleton.value) return
+
+    if (reduced) pulse(el.children)
+    else shimmer(el.querySelectorAll('[data-shimmer]'))
   },
   () => showSkeleton.value,
 )

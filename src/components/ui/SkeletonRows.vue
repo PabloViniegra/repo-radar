@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import { shimmer, useAnimation } from '@/animations'
+import { duration, pulse, shimmer, useAnimation } from '@/animations'
 
 const props = withDefaults(defineProps<{ rows?: number }>(), { rows: 6 })
 
 const root = useTemplateRef<HTMLElement>('root')
 
 useAnimation(root, (el, reduced) => {
-  if (!reduced) shimmer(el.querySelectorAll('[data-shimmer]'))
+  if (reduced) {
+    pulse(el.children)
+
+    return
+  }
+
+  const stagger = duration('shimmer-stagger')
+
+  Array.from(el.children, (row, i) => shimmer(row.querySelectorAll('[data-shimmer]'), i * stagger))
 }, () => props.rows)
 </script>
 
@@ -35,7 +43,7 @@ useAnimation(root, (el, reduced) => {
 .glow {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, var(--color-surface-raised) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-border-strong) 50%, transparent 100%);
   transform: translateX(-100%);
 }
 .sk-dot {
