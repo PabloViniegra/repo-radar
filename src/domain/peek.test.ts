@@ -192,6 +192,7 @@ describe('peek helpers', () => {
 
     expect(resolveAttentionPeekTarget(ciItem, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'run', run })
     expect(resolveAttentionPeekTarget(prItem, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'pr', pr })
+    expect(resolveAttentionPeekTarget({ ...prItem, id: 'ready:pr-1' }, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'pr', pr })
     expect(resolveAttentionPeekTarget({ ...prItem, id: 'rr:missing' }, { failingRuns: [run], prs: [pr] })).toBeNull()
   })
 })

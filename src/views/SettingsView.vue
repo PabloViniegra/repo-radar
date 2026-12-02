@@ -95,6 +95,13 @@ async function signOut() {
         <span>Mostrar forks</span>
         <ToggleSwitch v-model="settings.showForks" />
       </label>
+      <label :class="$style.setting">
+        <span>
+          Incluir PRs de bots en contadores y alertas
+          <span class="t-caption subtle" :class="$style.block">Cuando está desactivado, Dependabot y Renovate se agrupan al final de Pull requests</span>
+        </span>
+        <ToggleSwitch v-model="settings.showBotPrs" />
+      </label>
     </section>
 
     <section class="panel" :class="$style.group">

@@ -62,7 +62,7 @@ const dials = computed(() =>
   buildDials({
     repoCount: dashboard.visibleRepos.length,
     failingRepos: dashboard.failingRepos,
-    reviewRequested: dashboard.reviewRequested,
+    reviewRequested: dashboard.visibleReviewRequested,
     openPrCount: dashboard.openPrCount,
     assignedIssues: dashboard.assignedIssues,
   }),

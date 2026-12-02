@@ -1,4 +1,5 @@
 import type { IconName } from './icons'
+import { isReadyToShip } from './prs'
 import { isFailing, type UiState } from './state'
 import { daysSince } from './time'
 import type { PullRequest, Repo } from './types'
@@ -36,6 +37,10 @@ function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
 
   if (pr.reviewDecision === 'CHANGES_REQUESTED') {
     return { ...base, id: `cr:${pr.id}`, state: 'caution', icon: 'file-diff', title: 'Cambios solicitados', url: pr.url, severity: 2 }
+  }
+
+  if (isReadyToShip(pr)) {
+    return { ...base, id: `ready:${pr.id}`, state: 'ok', icon: 'git-merge', title: 'Lista para mergear', url: pr.url, severity: 2.5 }
   }
 
   const idle = daysSince(pr.updatedAt, reference)

@@ -5,6 +5,7 @@ import type { Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/
 import { isFailing, repoHealth } from '@/domain/state'
 import { describeSyncError } from '@/domain/errors'
 import { buildAttention } from '@/domain/attention'
+import { filterBotPrs } from '@/domain/prs'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
 import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
 import { useNow } from '@/composables/useNow'
@@ -49,7 +50,8 @@ function createDashboard() {
   const snapshotError = computed<SyncError | null>(() => describe(dashboardQuery.error.value))
   const runsError = computed<SyncError | null>(() => describe(runsQuery.error.value) ?? (!loaded.value ? snapshotError.value : null))
 
-  const reviewRequestedRepos = computed(() => new Set(reviewRequested.value.map((p) => p.repo)))
+  const visibleReviewRequested = computed(() => filterBotPrs(reviewRequested.value, settings.showBotPrs))
+  const reviewRequestedRepos = computed(() => new Set(visibleReviewRequested.value.map((p) => p.repo)))
 
   const visibleRepos = computed(() => filterVisible(repos.value, settings))
 
@@ -67,11 +69,13 @@ function createDashboard() {
   const activeRuns = computed(() => selectActiveRuns(runs.value))
   const recentRuns = computed(() => selectRecentRuns(runs.value))
 
-  const openPrCount = computed(() => new Set([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value].map((p) => p.id)).size)
+  const openPrCount = computed(() =>
+    new Set(filterBotPrs([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value], settings.showBotPrs).map((p) => p.id)).size,
+  )
 
   const attention = computed(() =>
     buildAttention(
-      { failingRepos: failingRepos.value, reviewRequested: reviewRequested.value, myPrs: myPrs.value },
+      { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value },
       now.value,
     ),
   )
@@ -90,6 +94,7 @@ function createDashboard() {
     viewer,
     repos,
     reviewRequested,
+    visibleReviewRequested,
     myPrs,
     assignedPrs,
     assignedIssues,

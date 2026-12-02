@@ -1,5 +1,6 @@
 import { watch } from 'vue'
 import { changeNotifications, diffSync } from '@/domain/changes'
+import { filterBotPrs } from '@/domain/prs'
 import { notify } from '@/platform/tauri'
 import { useChangesStore } from '@/stores/changes'
 import { useSettingsStore } from '@/stores/settings'
@@ -12,7 +13,11 @@ export function useSyncChanges(): void {
 
   watch(data, (next, prev) => {
     if (!next || !prev) return
-    const diff = diffSync(prev, next)
+
+    const diff = diffSync(
+      { ...prev, reviewRequested: filterBotPrs(prev.reviewRequested, settings.showBotPrs) },
+      { ...next, reviewRequested: filterBotPrs(next.reviewRequested, settings.showBotPrs) },
+    )
 
     changes.flash(diff.changedIds)
 

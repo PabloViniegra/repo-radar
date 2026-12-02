@@ -10,6 +10,7 @@ interface PersistedSettings {
   actionsRepoLimit: number
   showArchived: boolean
   showForks: boolean
+  showBotPrs: boolean
   notifications: boolean
   characterShortcuts: boolean
   pinned: string[]
@@ -25,6 +26,7 @@ const defaults: PersistedSettings = {
   actionsRepoLimit: 15,
   showArchived: false,
   showForks: true,
+  showBotPrs: false,
   notifications: true,
   characterShortcuts: true,
   pinned: [],
@@ -52,6 +54,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const actionsRepoLimit = ref(initial.actionsRepoLimit)
   const showArchived = ref(initial.showArchived)
   const showForks = ref(initial.showForks)
+  const showBotPrs = ref(initial.showBotPrs)
   const notifications = ref(initial.notifications)
   const characterShortcuts = ref(initial.characterShortcuts)
   const pinned = ref<string[]>(initial.pinned)
@@ -70,7 +73,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, notifications, characterShortcuts, pinned, clientId, eveUrl],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -78,6 +81,7 @@ export const useSettingsStore = defineStore('settings', () => {
         actionsRepoLimit: actionsRepoLimit.value,
         showArchived: showArchived.value,
         showForks: showForks.value,
+        showBotPrs: showBotPrs.value,
         notifications: notifications.value,
         characterShortcuts: characterShortcuts.value,
         pinned: pinned.value,
@@ -111,6 +115,7 @@ export const useSettingsStore = defineStore('settings', () => {
     actionsRepoLimit,
     showArchived,
     showForks,
+    showBotPrs,
     notifications,
     characterShortcuts,
     pinned,

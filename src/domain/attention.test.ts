@@ -39,4 +39,21 @@ describe('buildAttention', () => {
     expect(ci).toMatchObject({ id: 'ci:r1', at: null })
     expect(stale.title).toBe('Sin actividad desde hace 9 días')
   })
+
+  it('surfaces approved green PRs as ready to ship ahead of stale PRs', () => {
+    const readyPr: PullRequest = {
+      ...idlePr,
+      id: 'p2',
+      number: 9,
+      title: 'Ship it',
+      updatedAt: '2026-01-09T12:00:00Z',
+      reviewDecision: 'APPROVED',
+      ci: 'SUCCESS',
+    }
+
+    const items = buildAttention({ failingRepos: [], reviewRequested: [], myPrs: [idlePr, readyPr] }, Date.parse('2026-01-10T00:00:00Z'))
+
+    expect(items.map((i) => i.id)).toEqual(['ready:p2', 'stale:p1'])
+    expect(items[0]).toMatchObject({ state: 'ok', icon: 'git-merge', title: 'Lista para mergear' })
+  })
 })

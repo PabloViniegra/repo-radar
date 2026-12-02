@@ -47,7 +47,7 @@ export function resolveAttentionPeekTarget(
     return run ? { kind: 'run', run } : null
   }
 
-  if (prefix === 'rr' || prefix === 'prci' || prefix === 'cr' || prefix === 'stale') {
+  if (prefix === 'rr' || prefix === 'prci' || prefix === 'cr' || prefix === 'ready' || prefix === 'stale') {
     const pr = data.prs.find((p) => p.id === rawId)
 
     return pr ? { kind: 'pr', pr } : null

@@ -6,7 +6,8 @@ import LabelChip from '@/components/domain/LabelChip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import RepoName from './RepoName.vue'
 import type { PullRequest } from '@/domain/types'
-import { ciMeta, prMeta, reviewMeta } from '@/domain/state'
+import { isReadyToShip } from '@/domain/prs'
+import { ciMeta, prMeta, reviewMeta, type StateMeta } from '@/domain/state'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
@@ -22,9 +23,12 @@ const dashboard = useDashboard()
 const agent = useAgentStore()
 const peek = usePeekStore()
 
+const READY_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Lista para mergear' }
+
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
-const review = computed(() => reviewMeta(props.pr.reviewDecision))
+const ready = computed(() => isReadyToShip(props.pr))
+const review = computed(() => (ready.value ? READY_META : reviewMeta(props.pr.reviewDecision)))
 
 const updated = computed(() => {
   void now.value
