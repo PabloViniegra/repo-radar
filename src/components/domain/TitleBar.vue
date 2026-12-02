@@ -4,6 +4,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
+import UpdateButton from '@/components/domain/UpdateButton.vue'
 import appIcon from '@/assets/app-icon.png'
 import { appWindow, isMac } from '@/platform/tauri'
 import { usePalette } from '@/composables/usePalette'
@@ -43,6 +44,7 @@ function cycleTheme() {
     <div v-else class="search-spacer" data-tauri-drag-region />
 
     <div :class="$style.actions">
+      <UpdateButton />
       <span v-if="signedIn" :class="$style['sr-only']" role="status">{{ syncAnnouncement }}</span>
       <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" :title="syncTooltip">{{ syncText }}</span>
       <button

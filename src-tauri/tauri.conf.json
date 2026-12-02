@@ -27,6 +27,12 @@
       "devCsp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.github.com http://127.0.0.1:* http://localhost:* ws://localhost:*; img-src 'self' data: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkyOEVENzI4MDlFRDFENjkKUldScEhlMEpLTmVPa3RUbDNRNCtZTWZvS3lzYk5qaDJRWDlCcGRjblBnNEtvYlltSDlUc3pucnIK",
+      "endpoints": ["https://github.com/PabloViniegra/repo-radar/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

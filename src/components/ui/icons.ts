@@ -12,6 +12,7 @@ import copy from '@phosphor-icons/core/assets/regular/copy.svg?raw'
 import creditCard from '@phosphor-icons/core/assets/regular/credit-card.svg?raw'
 import dot from '@phosphor-icons/core/assets/regular/dot-outline.svg?raw'
 import dotFill from '@phosphor-icons/core/assets/fill/circle-fill.svg?raw'
+import download from '@phosphor-icons/core/assets/regular/download-simple.svg?raw'
 import eye from '@phosphor-icons/core/assets/regular/eye.svg?raw'
 import fileDiff from '@phosphor-icons/core/assets/regular/git-diff.svg?raw'
 import filter from '@phosphor-icons/core/assets/regular/funnel-simple.svg?raw'
@@ -124,6 +125,7 @@ export const icons: Record<IconName, string> = {
   'credit-card': creditCard,
   'dot': dot,
   'dot-fill': dotFill,
+  'download': download,
   'eye': eye,
   'file-diff': fileDiff,
   'filter': filter,

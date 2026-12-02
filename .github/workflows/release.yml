@@ -149,18 +149,22 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           VITE_GITHUB_CLIENT_ID: ${{ vars.VITE_GITHUB_CLIENT_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          # Only CI holds the signing key, so updater artifacts are enabled here instead of in tauri.conf.json.
+          args=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
           if [ -n "$TARGET" ]; then
-            pnpm tauri build --target "$TARGET"
-          else
-            pnpm tauri build
+            args+=(--target "$TARGET")
           fi
+          pnpm tauri build "${args[@]}"
 
       - name: Collect release artifacts
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
           RUNNER_OS: ${{ runner.os }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
           if [ -n "$TARGET" ]; then
@@ -174,13 +178,13 @@ jobs:
 
           case "$RUNNER_OS" in
             Linux)
-              files=("$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm "$bundle_dir"/appimage/*.AppImage)
+              files=("$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm "$bundle_dir"/appimage/*.AppImage "$bundle_dir"/appimage/*.AppImage.sig)
               ;;
             macOS)
-              files=("$bundle_dir"/dmg/*.dmg)
+              files=("$bundle_dir"/dmg/*.dmg "$bundle_dir"/macos/*.app.tar.gz "$bundle_dir"/macos/*.app.tar.gz.sig)
               ;;
             Windows)
-              files=("$bundle_dir"/nsis/*.exe "$bundle_dir"/msi/*.msi)
+              files=("$bundle_dir"/nsis/*.exe "$bundle_dir"/nsis/*.exe.sig "$bundle_dir"/msi/*.msi "$bundle_dir"/msi/*.msi.sig)
               ;;
           esac
 
@@ -189,8 +193,13 @@ jobs:
             exit 1
           fi
 
+          # GitHub rewrites spaces in asset names, and both macOS builds emit the same .app.tar.gz name,
+          # so normalise names here to keep the URLs in latest.json valid.
           for file in "${files[@]}"; do
-            cp "$file" release-assets/
+            name="$(basename "$file")"
+            name="${name// /-}"
+            name="${name/.app.tar.gz/_${VERSION}_${TARGET%%-*}.app.tar.gz}"
+            cp "$file" "release-assets/$name"
           done
           ls -lh release-assets/
 
@@ -209,6 +218,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-notes
@@ -219,6 +232,16 @@ jobs:
           pattern: bundle-*
           path: assets
           merge-multiple: true
+
+      - name: Generate updater manifest
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          node .github/scripts/updater-manifest.mjs assets "$REPO" "$TAG" "$VERSION" assets/latest.json
+          mkdir -p signatures
+          mv assets/*.sig signatures/
 
       - name: Generate SHA256 checksums
         run: |

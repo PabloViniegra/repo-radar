@@ -3,6 +3,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
+import { check } from '@tauri-apps/plugin-updater'
+import { relaunch } from '@tauri-apps/plugin-process'
 import { safeExternalUrl } from '@/domain/peek'
 
 export const isMac = /Mac/i.test(navigator.userAgent)
@@ -43,6 +45,43 @@ export async function notify(title: string, body: string): Promise<void> {
     if (await isPermissionGranted()) sendNotification({ title, body })
   } catch (err) {
     console.warn('[notification]', err)
+  }
+}
+
+export interface DownloadProgress {
+  downloaded: number
+  total: number | null
+}
+
+export interface AppUpdate {
+  version: string
+  install: (onProgress: (progress: DownloadProgress) => void) => Promise<void>
+}
+
+// The updater plugin verifies the bundle signature against the pubkey in tauri.conf.json before installing.
+export async function checkForUpdate(): Promise<AppUpdate | null> {
+  if (import.meta.env.DEV) return null
+
+  const update = await check()
+
+  if (!update) return null
+
+  return {
+    version: update.version,
+    install: async (onProgress) => {
+      let downloaded = 0
+      let total: number | null = null
+
+      await update.downloadAndInstall((event) => {
+        if (event.event === 'Started') total = event.data.contentLength ?? null
+
+        if (event.event === 'Progress') downloaded += event.data.chunkLength
+
+        onProgress({ downloaded, total })
+      })
+
+      await relaunch()
+    },
   }
 }
 

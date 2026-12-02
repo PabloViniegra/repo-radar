@@ -12,6 +12,8 @@
     "core:window:allow-is-maximized",
     "opener:allow-open-url",
     "opener:allow-default-urls",
-    "notification:default"
+    "notification:default",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

@@ -13,6 +13,7 @@ export type IconName =
   | 'credit-card'
   | 'dot'
   | 'dot-fill'
+  | 'download'
   | 'eye'
   | 'file-diff'
   | 'filter'

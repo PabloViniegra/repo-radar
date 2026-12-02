@@ -10,3 +10,7 @@ export const githubKeys = {
     [...ALL, 'run-detail', repo, runId, ...(attempt === undefined ? [] : [attempt])] as const,
   runAttempt: (repo: string, runId: number, attempt: number) => [...ALL, 'run-attempt', repo, runId, attempt] as const,
 }
+
+export const appKeys = {
+  update: () => ['app', 'update'] as const,
+}
