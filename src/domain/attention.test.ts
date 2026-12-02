@@ -24,7 +24,7 @@ describe('attentionCounterState', () => {
 describe('buildAttention', () => {
   const failing: Repo = {
     id: 'r1', name: 'r', owner: 'o', nameWithOwner: 'o/r', url: 'https://github.com/o/r', description: null, isPrivate: false,
-    isArchived: false, isFork: false, pushedAt: '2026-01-05T00:00:00Z', stargazerCount: 0, language: null, defaultBranch: 'main',
+    isArchived: false, isFork: false, pushedAt: '2026-01-05T00:00:00Z', stargazerCount: 0, language: null, defaultBranch: 'main', defaultBranchSha: null,
     ci: 'FAILURE', openPrs: 0, openIssues: 0,
   }
 

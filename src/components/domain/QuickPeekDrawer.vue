@@ -17,7 +17,7 @@ const palette = usePalette()
 const help = useShortcutHelp()
 const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 
-useFocusReturn(() => peek.open, drawerEl)
+useFocusReturn(() => peek.target, drawerEl)
 
 const header = computed(() => {
   const current = peek.target
@@ -85,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <div :class="$style.body" role="region" tabindex="0" aria-label="Detalle">
       <QuickPeekPr v-if="peek.target.kind === 'pr'" :key="peek.target.pr.id" :pr="peek.target.pr" />
-      <QuickPeekRun v-else :key="peek.target.run.id" :run="peek.target.run" />
+      <QuickPeekRun v-else :key="`${peek.target.run.id}:${peek.target.focusFailure ?? false}`" :run="peek.target.run" :focus-failure="peek.target.focusFailure" />
     </div>
   </aside>
 </template>

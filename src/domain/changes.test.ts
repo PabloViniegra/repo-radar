@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeNotifications, diffSync } from './changes'
+import { changeNotifications, collectVisitChanges, diffSync, visibleVisitEvents } from './changes'
 import type { PullRequest, Repo } from './types'
 
 const repo = (id: string, ci: Repo['ci'], extra: Partial<Repo> = {}): Repo => ({
@@ -16,6 +16,7 @@ const repo = (id: string, ci: Repo['ci'], extra: Partial<Repo> = {}): Repo => ({
   stargazerCount: 0,
   language: null,
   defaultBranch: 'main',
+  defaultBranchSha: null,
   ci,
   openPrs: 0,
   openIssues: 0,
@@ -83,5 +84,63 @@ describe('changeNotifications', () => {
 
   it('is empty when nothing changed', () => {
     expect(changeNotifications({ changedIds: new Set(), newlyFailing: [], newReviews: [] })).toEqual([])
+  })
+})
+
+describe('collectVisitChanges', () => {
+  it('starts with a baseline and keeps observed changes until they are marked as seen', () => {
+    const snapshot = { repos: [repo('api', 'SUCCESS')], reviewRequested: [pr('existing')] }
+    const initial = collectVisitChanges(null, snapshot, '2026-01-01T10:00:00Z')
+    expect(initial.events).toEqual([])
+
+    const failed = { repos: [repo('api', 'FAILURE')], reviewRequested: [pr('existing'), pr('new')] }
+    const next = collectVisitChanges(initial, failed, '2026-01-01T10:05:00Z')
+    expect(next.events.map((event) => event.kind)).toEqual(['ci-failed', 'review'])
+    expect(collectVisitChanges(next, failed, '2026-01-01T10:06:00Z').events).toEqual(next.events)
+
+    const pending = collectVisitChanges(next, { ...failed, repos: [repo('api', 'PENDING')] }, '2026-01-01T10:10:00Z')
+    const recovered = collectVisitChanges({ ...pending, events: [] }, snapshot, '2026-01-01T10:15:00Z')
+    expect(recovered.events.map((event) => event.kind)).toEqual(['ci-recovered'])
+  })
+
+  it('does not infer a recovery from a different default branch or missing CI status', () => {
+    const failed = { repos: [repo('api', 'FAILURE')], reviewRequested: [] }
+    const initial = collectVisitChanges(null, failed, '2026-01-01T10:00:00Z')
+    const unknown = collectVisitChanges(initial, { ...failed, repos: [repo('api', null)] }, '2026-01-01T10:05:00Z')
+    const renamed = { ...failed, repos: [repo('api', 'SUCCESS', { defaultBranch: 'trunk' })] }
+
+    expect(unknown.events).toEqual([])
+    expect(collectVisitChanges(unknown, renamed, '2026-01-01T10:10:00Z').events).toEqual([])
+  })
+
+  it('keeps the previous review baseline when the search is unavailable', () => {
+    const snapshot = { repos: [], reviewRequested: [pr('existing')] }
+    const initial = collectVisitChanges(null, snapshot, '2026-01-01T10:00:00Z')
+    const partial = collectVisitChanges(initial, { ...snapshot, reviewRequested: null }, '2026-01-01T10:05:00Z')
+    const restored = collectVisitChanges(partial, { ...snapshot, reviewRequested: [pr('existing'), pr('new')] }, '2026-01-01T10:10:00Z')
+
+    expect(restored.events.map((event) => event.id)).toEqual(['review:new:2026-01-01T10:10:00Z'])
+
+    const noBaseline = collectVisitChanges(null, { ...snapshot, reviewRequested: null }, '2026-01-01T10:00:00Z')
+    expect(collectVisitChanges(noBaseline, snapshot, '2026-01-01T10:05:00Z').events).toEqual([])
+
+    const cleared = collectVisitChanges(restored, { ...snapshot, reviewRequested: [] }, '2026-01-01T10:15:00Z')
+    expect(collectVisitChanges(cleared, snapshot, '2026-01-01T10:20:00Z').events[0]?.id).toBe('review:existing:2026-01-01T10:20:00Z')
+  })
+
+  it('retains CI changes even when bot reviews fill the visible history quota', () => {
+    const initial = collectVisitChanges(null, { repos: [repo('api', 'SUCCESS')], reviewRequested: [] }, '2026-01-01T10:00:00Z')
+    const failed = { repos: [repo('api', 'FAILURE')], reviewRequested: [] }
+    const next = collectVisitChanges(initial, failed, '2026-01-01T10:05:00Z')
+
+    const bots = Array.from({ length: 31 }, (_, index) => ({
+      ...pr(`bot-${index}`),
+      author: { login: 'dependabot[bot]', avatarUrl: '' },
+    }))
+
+    const latest = collectVisitChanges(next, { ...failed, reviewRequested: bots }, '2026-01-01T10:10:00Z')
+
+    expect(visibleVisitEvents(latest.events, false).map((event) => event.kind)).toEqual(['ci-failed'])
+    expect(visibleVisitEvents(latest.events, true)).toHaveLength(30)
   })
 })

@@ -16,6 +16,7 @@ const repo = (nameWithOwner: string, overrides: Partial<Repo> = {}): Repo => ({
   stargazerCount: 0,
   language: null,
   defaultBranch: 'main',
+  defaultBranchSha: null,
   ci: 'SUCCESS',
   openPrs: 0,
   openIssues: 0,

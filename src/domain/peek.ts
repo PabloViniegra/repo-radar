@@ -14,7 +14,7 @@ import type {
 
 export type PeekTarget =
   | { kind: 'pr'; pr: PullRequest }
-  | { kind: 'run'; run: WorkflowRun }
+  | { kind: 'run'; run: WorkflowRun; focusFailure?: true }
 
 export interface QuickEvePrompt {
   label: string
@@ -30,7 +30,9 @@ export interface BadgeMeta {
 export function isSamePeekTarget(a: PeekTarget | null, b: PeekTarget | null): boolean {
   if (!a || !b || a.kind !== b.kind) return false
 
-  return a.kind === 'pr' && b.kind === 'pr' ? a.pr.id === b.pr.id : a.kind === 'run' && b.kind === 'run' && a.run.id === b.run.id
+  if (a.kind === 'pr' && b.kind === 'pr') return a.pr.id === b.pr.id
+
+  return a.kind === 'run' && b.kind === 'run' && a.run.id === b.run.id && a.focusFailure === b.focusFailure
 }
 
 export function resolveAttentionPeekTarget(
@@ -42,9 +44,11 @@ export function resolveAttentionPeekTarget(
   const rawId = colon === -1 ? '' : item.id.slice(colon + 1)
 
   if (prefix === 'ci') {
-    const run = data.failingRuns.find((r) => r.repo === item.repo)
+    if (!item.headSha) return null
 
-    return run ? { kind: 'run', run } : null
+    const run = data.failingRuns.find((r) => r.repo === item.repo && r.isDefaultBranch && r.sha === item.headSha)
+
+    return run ? { kind: 'run', run, focusFailure: true } : null
   }
 
   if (prefix === 'rr' || prefix === 'prci' || prefix === 'cr' || prefix === 'ready' || prefix === 'stale') {
@@ -173,6 +177,18 @@ function jobOrder(job: WorkflowJob): number {
 
 export function sortJobs(jobs: readonly WorkflowJob[]): WorkflowJob[] {
   return [...jobs].sort((a, b) => jobOrder(a) - jobOrder(b) || a.name.localeCompare(b.name))
+}
+
+export function failureLocation(jobs: readonly WorkflowJob[]): { jobId: number; stepNumber: number | null } | null {
+  const failingJobs = sortJobs(jobs).filter(isJobFailing)
+
+  for (const job of failingJobs) {
+    const step = job.steps.filter(isStepFailing).sort((a, b) => a.number - b.number)[0]
+
+    if (step) return { jobId: job.id, stepNumber: step.number }
+  }
+
+  return failingJobs.length ? { jobId: failingJobs[0].id, stepNumber: null } : null
 }
 
 export interface ChecksSummary {

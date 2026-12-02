@@ -30,6 +30,7 @@ export interface Repo {
   stargazerCount: number
   language: { name: string; color: string | null } | null
   defaultBranch: string | null
+  defaultBranchSha: string | null
   ci: CiState
   openPrs: number
   openIssues: number
@@ -84,6 +85,7 @@ export interface WorkflowRun {
   name: string
   title: string
   runNumber: number
+  attempt: number
   repo: string
   url: string
   status: RunStatus
@@ -114,7 +116,7 @@ export interface SyncError {
 export interface DashboardSnapshot {
   viewer: Viewer
   repos: Repo[]
-  reviewRequested: PullRequest[]
+  reviewRequested: PullRequest[] | null
   myPrs: PullRequest[]
   assignedPrs: PullRequest[]
   assignedIssues: Issue[]

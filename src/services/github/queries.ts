@@ -22,7 +22,7 @@ const REPO_FIELDS = /* GraphQL */ `
     primaryLanguage { name color }
     defaultBranchRef {
       name
-      target { ... on Commit { statusCheckRollup { state } } }
+      target { ... on Commit { oid statusCheckRollup { state } } }
     }
     pullRequests(states: OPEN) { totalCount }
     issues(states: OPEN) { totalCount }
@@ -136,7 +136,7 @@ export interface RawRepo {
   stargazerCount: number
   owner: { login: string }
   primaryLanguage: { name: string; color: string | null } | null
-  defaultBranchRef: { name: string; target: { statusCheckRollup?: Rollup } | null } | null
+  defaultBranchRef: { name: string; target: { oid?: string; statusCheckRollup?: Rollup } | null } | null
   pullRequests: { totalCount: number }
   issues: { totalCount: number }
 }
@@ -175,7 +175,7 @@ export interface RawIssue {
 }
 
 /** Search nodes can be empty objects when the type doesn't match the fragment. */
-type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] } | null
+type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] | null } | null
 
 export interface RepoIdsResponse {
   viewer: {
@@ -205,6 +205,7 @@ export interface RawWorkflowRun {
   name: string | null
   display_title: string
   run_number: number
+  run_attempt?: number
   html_url: string
   status: RunStatus
   conclusion: string | null

@@ -1,12 +1,14 @@
 import { nextTick, watch, type Ref } from 'vue'
 
-export function useFocusReturn(isOpen: () => boolean, container: Readonly<Ref<HTMLElement | null>>): void {
+export function useFocusReturn(activeTarget: () => boolean | object | null, container: Readonly<Ref<HTMLElement | null>>): void {
   let returnTo: HTMLElement | null = null
 
   // Pre-flush so the container is still mounted when we check whether it holds focus.
-  watch(isOpen, async (open) => {
-    if (open) {
+  watch(activeTarget, async (target) => {
+    if (target) {
       const current = document.activeElement
+
+      if (container.value?.contains(current)) return
 
       returnTo = current instanceof HTMLElement && current !== document.body ? current : null
 
@@ -14,7 +16,7 @@ export function useFocusReturn(isOpen: () => boolean, container: Readonly<Ref<HT
     }
 
     const hadFocus = container.value?.contains(document.activeElement) ?? false
-    const target = returnTo
+    const origin = returnTo
 
     returnTo = null
 
@@ -22,7 +24,7 @@ export function useFocusReturn(isOpen: () => boolean, container: Readonly<Ref<HT
 
     await nextTick()
 
-    const next = target?.isConnected ? target : document.getElementById('contenido-principal')
+    const next = origin?.isConnected ? origin : document.getElementById('contenido-principal')
 
     next?.focus()
   })

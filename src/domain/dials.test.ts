@@ -4,7 +4,7 @@ import type { PullRequest, Repo } from './types'
 
 const failing = (name: string): Repo => ({
   id: name, name, owner: 'o', nameWithOwner: `o/${name}`, url: '', description: null, isPrivate: false, isArchived: false,
-  isFork: false, pushedAt: null, stargazerCount: 0, language: null, defaultBranch: 'main', ci: 'FAILURE', openPrs: 0, openIssues: 0,
+  isFork: false, pushedAt: null, stargazerCount: 0, language: null, defaultBranch: 'main', defaultBranchSha: null, ci: 'FAILURE', openPrs: 0, openIssues: 0,
 })
 
 const pr: PullRequest = {

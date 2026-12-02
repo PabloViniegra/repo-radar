@@ -14,6 +14,7 @@ export interface AttentionItem {
   url: string
   at: string | null
   severity: number
+  headSha?: string | null
 }
 
 export const STALE_PR_DAYS = 7
@@ -68,6 +69,7 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
       // The last push may predate or postdate the failing run, so no time is shown.
       at: null,
       severity: 0,
+      headSha: repo.defaultBranchSha,
     })
   }
 

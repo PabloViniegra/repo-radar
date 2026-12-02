@@ -26,6 +26,7 @@ const sampleRepo: Repo = {
   isFork: false,
   pushedAt: '2026-11-30T10:00:00Z',
   defaultBranch: 'main',
+  defaultBranchSha: null,
   language: { name: 'TypeScript', color: '#3178c6' },
   openPrs: 2,
   openIssues: 5,
@@ -66,6 +67,7 @@ const sampleRun: WorkflowRun = {
   startedAt: '2026-11-30T09:51:00Z',
   updatedAt: '2026-11-30T09:55:00Z',
   runNumber: 12,
+  attempt: 1,
 }
 
 const sampleAttention: AttentionItem = {

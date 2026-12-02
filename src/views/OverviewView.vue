@@ -14,11 +14,14 @@ import AttentionList from '@/components/domain/AttentionList.vue'
 import DialRow from '@/components/domain/DialRow.vue'
 import RepoNameFilter from '@/components/domain/RepoNameFilter.vue'
 import RepoRow from '@/components/domain/RepoRow.vue'
+import VisitChanges from '@/components/domain/VisitChanges.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useOverviewStore } from '@/stores/overview'
 import { useSettingsStore } from '@/stores/settings'
+import { useVisitChangesStore } from '@/stores/visitChanges'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { attentionCounterState } from '@/domain/attention'
+import { visibleVisitEvents } from '@/domain/changes'
 import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
 
@@ -27,8 +30,10 @@ const REPO_LIMIT = 12
 const dashboard = useDashboard()
 const { scope, sort, filter } = storeToRefs(useOverviewStore())
 const settings = useSettingsStore()
+const visit = useVisitChangesStore()
 const help = useShortcutHelp()
 const repoHeading = useTemplateRef<HTMLElement>('repoHeading')
+const attentionHeading = useTemplateRef<HTMLElement>('attentionHeading')
 
 const showAll = ref(false)
 
@@ -57,6 +62,7 @@ const staleSince = computed(() => (dashboard.snapshotError ? dashboard.lastSynce
 const scopeAnnouncement = ref('')
 
 const attentionState = computed(() => attentionCounterState(dashboard.attention))
+const visitEvents = computed(() => visibleVisitEvents(visit.events, settings.showBotPrs))
 
 const dials = computed(() =>
   buildDials({
@@ -96,6 +102,11 @@ async function showFailingRepos() {
   repoHeading.value?.focus()
 }
 
+function markChangesSeen(): void {
+  visit.markSeen()
+  attentionHeading.value?.focus()
+}
+
 watch([scope, sort, filter], () => (showAll.value = false))
 
 watch(scope, (next) => {
@@ -120,7 +131,7 @@ watch(scope, (next) => {
 
     <section class="section">
       <div class="section-header">
-        <h2 class="t-headline-md" :class="$style.heading">
+        <h2 ref="attentionHeading" tabindex="-1" class="t-headline-md" :class="$style.heading">
           Requiere atención
           <CounterPill v-if="dashboard.loaded" :value="dashboard.attention.length" :state="attentionState" />
         </h2>
@@ -133,6 +144,8 @@ watch(scope, (next) => {
       <SkeletonRows v-else-if="!dashboard.loaded" :rows="3" />
       <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
     </section>
+
+    <VisitChanges v-if="visitEvents.length" :events="visitEvents" @seen="markChangesSeen" />
 
     <section v-if="!failedFirstLoad" class="section">
       <div class="section-header" :class="$style['repos-header']">

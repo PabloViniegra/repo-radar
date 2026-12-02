@@ -10,6 +10,7 @@ import { rerunMode } from '@/domain/runs'
 import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
+import { useRetryRecovery } from '@/queries/github'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
 
@@ -22,6 +23,7 @@ const peek = usePeekStore()
 const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
 const rerun = computed(() => rerunMode(props.run))
+const recovered = useRetryRecovery(computed(() => props.run))
 
 const timing = computed(() => {
   void now.value
@@ -48,6 +50,7 @@ const timing = computed(() => {
           <RepoName :full="run.repo" />
           <span class="subtle truncate" :class="$style.message" :title="run.title">{{ run.title }}</span>
         </div>
+        <span v-if="recovered" class="t-body-sm" :class="$style.recovered">Pasó al reintentar</span>
       </div>
 
       <span class="t-mono truncate" :class="$style.branch" :title="run.branch">{{ run.branch }}</span>
@@ -126,6 +129,9 @@ const timing = computed(() => {
 }
 .title {
   font-weight: var(--type-body-medium-weight);
+}
+.recovered {
+  color: var(--color-state-caution);
 }
 .branch {
   max-width: 160px;

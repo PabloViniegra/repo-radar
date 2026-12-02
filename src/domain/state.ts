@@ -69,7 +69,7 @@ export function isRunActive(run: WorkflowRun): boolean {
   return RUNNING.has(run.status)
 }
 
-export function isRunFailed(run: WorkflowRun): boolean {
+export function isRunFailed(run: Pick<WorkflowRun, 'status' | 'conclusion'>): boolean {
   return run.status === 'completed' && ['failure', 'timed_out', 'startup_failure'].includes(run.conclusion ?? '')
 }
 

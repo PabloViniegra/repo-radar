@@ -1,8 +1,8 @@
 import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
+import { fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunAttempt, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
-import type { RerunMode } from '@/domain/runs'
+import { passedOnRetry, previousAttempt, type RerunMode } from '@/domain/runs'
 import type { PullRequest, Repo, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
@@ -78,17 +78,35 @@ export function usePullRequestDetailQuery(pr: Readonly<Ref<PullRequest | null>>)
   })
 }
 
-export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun | null>>) {
+export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun | null>>, attempt: Readonly<Ref<number | undefined>>) {
   const auth = useAuthStore()
 
   return useQuery({
-    queryKey: () => githubKeys.runDetail(run.value?.repo ?? '', run.value?.id ?? 0),
+    queryKey: () => githubKeys.runDetail(run.value?.repo ?? '', run.value?.id ?? 0, attempt.value),
     queryFn: () => {
       if (!run.value) throw new Error('No workflow run selected')
 
-      return fetchWorkflowRunDetail(requireToken(auth.token), run.value)
+      return fetchWorkflowRunDetail(requireToken(auth.token), run.value, attempt.value)
     },
     enabled: () => !!auth.token && !!run.value,
     staleTime: MINUTE_MS,
   })
+}
+
+export function useRetryRecovery(run: Readonly<Ref<WorkflowRun>>): Readonly<Ref<boolean>> {
+  const auth = useAuthStore()
+  const attempt = computed(() => previousAttempt(run.value))
+
+  const query = useQuery({
+    queryKey: () => githubKeys.runAttempt(run.value.repo, run.value.id, attempt.value ?? 0),
+    queryFn: () => {
+      if (attempt.value === null) throw new Error('No previous workflow attempt')
+
+      return fetchWorkflowRunAttempt(requireToken(auth.token), run.value, attempt.value)
+    },
+    enabled: () => !!auth.token && attempt.value !== null,
+    staleTime: 'static',
+  })
+
+  return computed(() => !!query.data.value && passedOnRetry(run.value, query.data.value))
 }

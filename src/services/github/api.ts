@@ -11,13 +11,14 @@ import {
   type RawPrDetailResponse,
   type RawRepo,
   type RawWorkflowJobsResponse,
+  type RawWorkflowRun,
   type RawWorkflowRuns,
   type RepoIdsResponse,
   type ReposResponse,
   type SearchResponse,
 } from './queries'
 import { isJobFailing, safeExternalUrl, splitRepo } from '@/domain/peek'
-import type { RerunMode } from '@/domain/runs'
+import type { RerunMode, RunAttempt } from '@/domain/runs'
 import type {
   DashboardSnapshot,
   Issue,
@@ -52,6 +53,7 @@ function mapRepo(r: RawRepo): Repo {
     stargazerCount: r.stargazerCount,
     language: r.primaryLanguage,
     defaultBranch: r.defaultBranchRef?.name ?? null,
+    defaultBranchSha: r.defaultBranchRef?.target?.oid ?? null,
     ci: r.defaultBranchRef?.target?.statusCheckRollup?.state ?? null,
     openPrs: r.pullRequests.totalCount,
     openIssues: r.issues.totalCount,
@@ -128,7 +130,7 @@ export async function fetchDashboard(token: string, repoCount = 100): Promise<Da
   return {
     viewer: { login: viewer.login, name: viewer.name, avatarUrl: viewer.avatarUrl },
     repos: repos.map(mapRepo),
-    reviewRequested: (d.reviewRequested?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
+    reviewRequested: d.reviewRequested?.nodes?.filter(isNode<RawPr>).map(mapPr) ?? null,
     myPrs: (d.myPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedPrs: (d.assignedPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedIssues: (d.assignedIssues?.nodes ?? []).filter(isNode<RawIssue>).map(mapIssue),
@@ -162,6 +164,7 @@ export async function fetchWorkflowRuns(
         name: r.name ?? 'Workflow',
         title: r.display_title,
         runNumber: r.run_number,
+        attempt: r.run_attempt ?? 1,
         repo: r.repository.full_name,
         url: r.html_url,
         status: r.status,
@@ -188,6 +191,18 @@ export async function fetchWorkflowRuns(
 
 export async function rerunWorkflowRun(token: string, run: WorkflowRun, mode: RerunMode): Promise<void> {
   await post(token, `/repos/${run.repo}/actions/runs/${run.id}/${mode === 'failed' ? 'rerun-failed-jobs' : 'rerun'}`)
+}
+
+export async function fetchWorkflowRunAttempt(token: string, run: WorkflowRun, attempt: number): Promise<RunAttempt> {
+  const { data } = await rest<RawWorkflowRun>(token, `/repos/${run.repo}/actions/runs/${run.id}/attempts/${attempt}`)
+
+  return {
+    id: data.id,
+    attempt: data.run_attempt ?? 0,
+    sha: data.head_sha,
+    status: data.status,
+    conclusion: data.conclusion,
+  }
 }
 
 function mapCheckContext(ctx: RawCheckContext): PrCheck {
@@ -244,8 +259,11 @@ export async function fetchPullRequestDetail(token: string, pr: PullRequest): Pr
   }
 }
 
-export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): Promise<WorkflowRunDetail> {
-  const { data } = await rest<RawWorkflowJobsResponse>(token, `/repos/${run.repo}/actions/runs/${run.id}/jobs?per_page=30`)
+export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun, attempt?: number): Promise<WorkflowRunDetail> {
+  const runPath = `/repos/${run.repo}/actions/runs/${run.id}`
+  const detailPath = attempt === undefined ? runPath : `${runPath}/attempts/${attempt}`
+
+  const { data } = await rest<RawWorkflowJobsResponse>(token, `${detailPath}/jobs?per_page=30`)
 
   const jobs: WorkflowJob[] = data.jobs.map((job) => ({
     id: job.id,

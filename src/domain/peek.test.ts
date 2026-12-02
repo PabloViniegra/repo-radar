@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   checkState,
   eveQuickPrompts,
+  failureLocation,
   isJobFailing,
   isSamePeekTarget,
   jobState,
@@ -41,6 +42,7 @@ const run: WorkflowRun = {
   name: 'CI',
   title: 'fix: tests',
   runNumber: 12,
+  attempt: 1,
   repo: 'pablo/repo-radar',
   url: 'https://github.com/pablo/repo-radar/actions/runs/99',
   status: 'completed',
@@ -58,6 +60,7 @@ describe('peek helpers', () => {
   it('compares targets by kind and id', () => {
     expect(isSamePeekTarget({ kind: 'pr', pr }, { kind: 'pr', pr })).toBe(true)
     expect(isSamePeekTarget({ kind: 'pr', pr }, { kind: 'run', run })).toBe(false)
+    expect(isSamePeekTarget({ kind: 'run', run }, { kind: 'run', run, focusFailure: true })).toBe(false)
     expect(isSamePeekTarget(null, { kind: 'run', run })).toBe(false)
   })
 
@@ -138,6 +141,9 @@ describe('peek helpers', () => {
     expect(sortJobs(detail.jobs).map((j) => j.name)).toEqual(['unit-tests', 'lint'])
     expect(isJobFailing(detail.jobs[0])).toBe(false)
     expect(isJobFailing(detail.jobs[1])).toBe(true)
+    expect(failureLocation(detail.jobs)).toEqual({ jobId: 2, stepNumber: 2 })
+    expect(failureLocation([{ ...detail.jobs[1], steps: [] }])).toEqual({ jobId: 2, stepNumber: null })
+    expect(failureLocation([detail.jobs[0]])).toBeNull()
     expect(jobState(detail.jobs[1]).state).toBe('alert')
     expect(summarizeRunForEve(detail)).toEqual({
       failedJobs: [{ name: 'unit-tests', failedSteps: ['Run vitest'] }],
@@ -184,13 +190,19 @@ describe('peek helpers', () => {
       title: 'CI fallando en main',
       detail: 'pablo/repo-radar',
       url: 'https://github.com/pablo/repo-radar/actions',
+      headSha: run.sha,
       at: null,
       severity: 0,
     }
 
     const prItem = { ...ciItem, id: 'rr:pr-1', title: 'Revisión pendiente' }
 
-    expect(resolveAttentionPeekTarget(ciItem, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'run', run })
+    const featureRun = { ...run, id: 98, branch: 'feature', isDefaultBranch: false }
+    const olderRun = { ...run, id: 97, sha: 'old-commit' }
+
+    expect(resolveAttentionPeekTarget(ciItem, { failingRuns: [featureRun, olderRun, run], prs: [pr] })).toEqual({ kind: 'run', run, focusFailure: true })
+    expect(resolveAttentionPeekTarget(ciItem, { failingRuns: [featureRun, olderRun], prs: [pr] })).toBeNull()
+    expect(resolveAttentionPeekTarget({ ...ciItem, headSha: null }, { failingRuns: [run], prs: [pr] })).toBeNull()
     expect(resolveAttentionPeekTarget(prItem, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'pr', pr })
     expect(resolveAttentionPeekTarget({ ...prItem, id: 'ready:pr-1' }, { failingRuns: [run], prs: [pr] })).toEqual({ kind: 'pr', pr })
     expect(resolveAttentionPeekTarget({ ...prItem, id: 'rr:missing' }, { failingRuns: [run], prs: [pr] })).toBeNull()

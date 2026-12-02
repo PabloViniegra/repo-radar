@@ -83,8 +83,8 @@ function inspectItem(id: string): void {
           v-if="peekTargets.has(item.id)"
           data-peek
           :class="$style.ask"
-          aria-label="Inspección rápida de este elemento"
-          title="Inspección rápida (Espacio)"
+          :aria-label="peekTargets.get(item.id)?.kind === 'run' ? 'Ir al paso que falló' : 'Inspección rápida de este elemento'"
+          :title="peekTargets.get(item.id)?.kind === 'run' ? 'Ir al paso que falló (Espacio)' : 'Inspección rápida (Espacio)'"
           @click="inspectItem(item.id)"
         >
           <AppIcon name="eye" :size="14" />

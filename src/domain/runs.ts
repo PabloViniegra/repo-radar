@@ -5,6 +5,16 @@ const RECENT_RUNS_LIMIT = 60
 
 export type RerunMode = 'failed' | 'all'
 
+export type RunAttempt = Pick<WorkflowRun, 'id' | 'attempt' | 'sha' | 'status' | 'conclusion'>
+
+export function previousAttempt(run: RunAttempt): number | null {
+  return run.status === 'completed' && run.conclusion === 'success' && run.attempt > 1 ? run.attempt - 1 : null
+}
+
+export function passedOnRetry(run: RunAttempt, earlier: RunAttempt): boolean {
+  return previousAttempt(run) === earlier.attempt && run.id === earlier.id && !!run.sha && run.sha === earlier.sha && isRunFailed(earlier)
+}
+
 export function rerunMode(run: WorkflowRun): RerunMode | null {
   if (run.status !== 'completed') return null
 
