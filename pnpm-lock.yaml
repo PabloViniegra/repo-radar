@@ -19,7 +19,7 @@ importers:
         version: 2.1.1
       '@tanstack/vue-query':
         specifier: ^5.108.4
-        version: 5.108.4(vue@3.5.46(typescript@5.8.3))
+        version: 5.108.4(vue@3.5.46(typescript@6.0.3))
       '@tauri-apps/api':
         specifier: ^2.5.0
         version: 2.13.0
@@ -37,22 +37,22 @@ importers:
         version: 2.14.1
       eve:
         specifier: ^1.6.0
-        version: 1.6.0(ai@7.0.184(zod@4.6.7))(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@5.8.3))
+        version: 1.6.0(ai@7.0.184(zod@4.6.7))(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@6.0.3))
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
       pinia:
         specifier: ^3.0.0
-        version: 3.0.4(typescript@5.8.3)(vue@3.5.46(typescript@5.8.3))
+        version: 3.0.4(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
       simple-icons:
         specifier: ^16.39.0
         version: 16.39.0
       vue:
         specifier: ^3.5.0
-        version: 3.5.46(typescript@5.8.3)
+        version: 3.5.46(typescript@6.0.3)
       vue-router:
         specifier: ^4.5.0
-        version: 4.6.5(vue@3.5.46(typescript@5.8.3))
+        version: 4.6.5(vue@3.5.46(typescript@6.0.3))
     devDependencies:
       '@oxlint/plugins':
         specifier: 1.96.0
@@ -65,7 +65,7 @@ importers:
         version: 22.20.7
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
-        version: 6.0.11(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@5.8.3))
+        version: 6.0.11(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@6.0.3))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -73,8 +73,8 @@ importers:
         specifier: 1.96.0
         version: 1.96.0
       typescript:
-        specifier: ~5.8.0
-        version: 5.8.3
+        specifier: ~6.0.3
+        version: 6.0.3
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@22.20.7)
@@ -83,7 +83,7 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1)(vite@7.3.8(@types/node@22.20.7))
       vue-tsc:
         specifier: ^3.0.0
-        version: 3.3.14(typescript@5.8.3)
+        version: 3.3.14(typescript@6.0.3)
 
 packages:
 
@@ -1266,8 +1266,8 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
-  typescript@5.8.3:
-    resolution: {integrity: sha512-p1diW6TqL9L07nNxvRMM7hMMw4c5XOo/1ibL4aAIGmSAt9slTE1Xgw5KWuof2uTOvCg9BY7ZRi+GaF+7sfgPeQ==}
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -1793,13 +1793,13 @@ snapshots:
 
   '@tanstack/query-core@5.108.4': {}
 
-  '@tanstack/vue-query@5.108.4(vue@3.5.46(typescript@5.8.3))':
+  '@tanstack/vue-query@5.108.4(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@tanstack/match-sorter-utils': 9.2.6
       '@tanstack/query-core': 5.108.4
       '@vue/devtools-api': 6.6.4
-      vue: 3.5.46(typescript@5.8.3)
-      vue-demi: 0.14.10(vue@3.5.46(typescript@5.8.3))
+      vue: 3.5.46(typescript@6.0.3)
+      vue-demi: 0.14.10(vue@3.5.46(typescript@6.0.3))
 
   '@tauri-apps/api@2.13.0': {}
 
@@ -1886,11 +1886,11 @@ snapshots:
 
   '@vercel/oidc@3.2.0': {}
 
-  '@vitejs/plugin-vue@6.0.11(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@5.8.3))':
+  '@vitejs/plugin-vue@6.0.11(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
       vite: 7.3.8(@types/node@22.20.7)
-      vue: 3.5.46(typescript@5.8.3)
+      vue: 3.5.46(typescript@6.0.3)
 
   '@vitest/mocker@5.1.2(vite@7.3.8(@types/node@22.20.7))':
     dependencies:
@@ -1907,25 +1907,25 @@ snapshots:
     dependencies:
       '@volar/source-map': 2.4.30
 
-  '@volar/language-service@2.4.30(typescript@5.8.3)':
+  '@volar/language-service@2.4.30(typescript@6.0.3)':
     dependencies:
       '@volar/language-core': 2.4.30
       vscode-languageserver-protocol: 3.18.7
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     optionalDependencies:
-      typescript: 5.8.3
+      typescript: 6.0.3
 
   '@volar/source-map@2.4.30': {}
 
-  '@volar/typescript@2.4.30(typescript@5.8.3)':
+  '@volar/typescript@2.4.30(typescript@6.0.3)':
     dependencies:
       '@volar/language-core': 2.4.30
-      '@volar/language-service': 2.4.30(typescript@5.8.3)
+      '@volar/language-service': 2.4.30(typescript@6.0.3)
       path-browserify: 1.0.1
       vscode-uri: 3.2.0
     optionalDependencies:
-      typescript: 5.8.3
+      typescript: 6.0.3
 
   '@vue/compiler-core@3.5.46':
     dependencies:
@@ -2099,7 +2099,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.11
 
-  eve@1.6.0(ai@7.0.184(zod@4.6.7))(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@5.8.3)):
+  eve@1.6.0(ai@7.0.184(zod@4.6.7))(vite@7.3.8(@types/node@22.20.7))(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       ai: 7.0.184(zod@4.6.7)
       nitro: 3.0.261103-rc
@@ -2107,7 +2107,7 @@ snapshots:
       undici: 8.12.4
     optionalDependencies:
       vite: 7.3.8(@types/node@22.20.7)
-      vue: 3.5.46(typescript@5.8.3)
+      vue: 3.5.46(typescript@6.0.3)
 
   eventsource-parser@3.1.1: {}
 
@@ -2241,12 +2241,12 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  pinia@3.0.4(typescript@5.8.3)(vue@3.5.46(typescript@5.8.3)):
+  pinia@3.0.4(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       '@vue/devtools-api': 7.7.10
-      vue: 3.5.46(typescript@5.8.3)
+      vue: 3.5.46(typescript@6.0.3)
     optionalDependencies:
-      typescript: 5.8.3
+      typescript: 6.0.3
 
   postcss@8.5.34:
     dependencies:
@@ -2360,7 +2360,7 @@ snapshots:
   tslib@2.9.1:
     optional: true
 
-  typescript@5.8.3: {}
+  typescript@6.0.3: {}
 
   undici-types@6.21.0: {}
 
@@ -2415,22 +2415,22 @@ snapshots:
 
   vscode-uri@3.2.0: {}
 
-  vue-demi@0.14.10(vue@3.5.46(typescript@5.8.3)):
+  vue-demi@0.14.10(vue@3.5.46(typescript@6.0.3)):
     dependencies:
-      vue: 3.5.46(typescript@5.8.3)
+      vue: 3.5.46(typescript@6.0.3)
 
-  vue-router@4.6.5(vue@3.5.46(typescript@5.8.3)):
+  vue-router@4.6.5(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       '@vue/devtools-api': 6.6.4
-      vue: 3.5.46(typescript@5.8.3)
+      vue: 3.5.46(typescript@6.0.3)
 
-  vue-tsc@3.3.14(typescript@5.8.3):
+  vue-tsc@3.3.14(typescript@6.0.3):
     dependencies:
-      '@volar/typescript': 2.4.30(typescript@5.8.3)
+      '@volar/typescript': 2.4.30(typescript@6.0.3)
       '@vue/language-core': 3.3.14
-      typescript: 5.8.3
+      typescript: 6.0.3
 
-  vue@3.5.46(typescript@5.8.3):
+  vue@3.5.46(typescript@6.0.3):
     dependencies:
       '@vue/compiler-dom': 3.5.46
       '@vue/compiler-sfc': 3.5.46
@@ -2438,7 +2438,7 @@ snapshots:
       '@vue/server-renderer': 3.5.46
       '@vue/shared': 3.5.46
     optionalDependencies:
-      typescript: 5.8.3
+      typescript: 6.0.3
 
   w3c-xmlserializer@6.0.0:
     dependencies:

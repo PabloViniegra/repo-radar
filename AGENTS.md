@@ -20,7 +20,7 @@ Hard constraints:
 - Vue 3.5 with `<script setup lang="ts">`, Vue Router 4 (hash history), Pinia 3 setup stores.
 - TanStack Query (`@tanstack/vue-query`) for all GitHub data fetching and caching.
 - GSAP for all animation, through the engine in `src/animations/`.
-- TypeScript ~5.8 in strict mode, Vite 7.
+- TypeScript ~6.0 in strict mode, Vite 7.
 - CSS Modules (`<style module>`) on top of design tokens in `src/styles/tokens.css`.
 - `@phosphor-icons/core` icons through `AppIcon` (names in `src/domain/icons.ts`, glyph map in `src/components/ui/icons.ts`) and `simple-icons` official language logos through the same map, Hanken Grotesk / Geist Mono fonts.
 
