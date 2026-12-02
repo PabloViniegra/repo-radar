@@ -38,7 +38,20 @@ function place(instant: boolean) {
   slideThumb(thumb.value, option.offsetLeft, option.offsetWidth, instant)
 }
 
-watch(model, () => place(false), { flush: 'post' })
+watch(
+  model,
+  () => {
+    place(false)
+
+    if (group.value?.contains(document.activeElement)) {
+      const index = props.options.findIndex((o) => o.id === model.value)
+      const option = group.value.querySelectorAll<HTMLButtonElement>('[role="radio"]')[index]
+
+      if (option && document.activeElement !== option) option.focus()
+    }
+  },
+  { flush: 'post' },
+)
 
 onMounted(() => {
   place(true)

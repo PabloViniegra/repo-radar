@@ -170,6 +170,11 @@ watch(scope, (next) => {
   align-items: center;
   gap: var(--space-2);
 }
+/* Programmatic focus target for the failing-repos dial, not an interactive control. */
+.heading:focus,
+.heading:focus-visible {
+  outline: 0;
+}
 .help {
   margin-left: auto;
 }

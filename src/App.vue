@@ -88,8 +88,10 @@ const offline = computed(() => dashboard.error?.kind === 'offline')
   overflow-y: auto;
   container: content / inline-size;
 }
+/* Programmatic skip-link target, not an interactive control; avoid a focus frame on click + shortcut. */
+.content:focus,
 .content:focus-visible {
-  outline-offset: -2px;
+  outline: 0;
 }
 .offline {
   display: flex;
