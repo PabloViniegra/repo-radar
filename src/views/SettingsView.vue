@@ -10,7 +10,7 @@ import EveSettingsSection from '@/components/domain/EveSettingsSection.vue'
 import PinnedReposSection from '@/components/domain/PinnedReposSection.vue'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { actionsLimitOptions, estimateActionsRequestsPerHour, pollMinuteOptions } from '@/domain/settings'
-import { checkNotificationPermission, isMac, type NotificationPermissionState } from '@/platform/tauri'
+import { appVersion, checkNotificationPermission, isMac, type NotificationPermissionState } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore, type ThemePref } from '@/stores/settings'
 
@@ -26,6 +26,7 @@ const themes: { id: ThemePref; label: string }[] = [
 
 const modKey = isMac ? '⌘' : 'Ctrl'
 const notifPermission = ref<NotificationPermissionState>('unknown')
+const version = ref<string | null>(null)
 
 const pollOptions = computed(() => pollMinuteOptions(settings.pollMinutes))
 const actionsOptions = computed(() => actionsLimitOptions(settings.actionsRepoLimit))
@@ -48,6 +49,8 @@ watch(
 // Notifications default to on, so a fresh install would never be prompted otherwise.
 onMounted(() => {
   if (settings.notifications) void refreshNotificationPermission(true)
+
+  appVersion().then((v) => (version.value = v), (err) => console.warn('[version]', err))
 })
 </script>
 
@@ -163,6 +166,8 @@ onMounted(() => {
         <EveSettingsSection />
       </div>
     </div>
+
+    <p v-if="version" class="t-caption subtle" :class="$style.version">Repo Radar <span class="t-mono">v{{ version }}</span></p>
   </div>
 </template>
 
@@ -198,5 +203,8 @@ onMounted(() => {
 }
 .caution {
   color: var(--color-state-caution);
+}
+.version {
+  margin-top: var(--space-8);
 }
 </style>

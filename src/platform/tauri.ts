@@ -1,4 +1,5 @@
 /** Thin wrappers around Tauri APIs so components never import plugins directly. */
+import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
@@ -47,6 +48,8 @@ export async function notify(title: string, body: string): Promise<void> {
     console.warn('[notification]', err)
   }
 }
+
+export const appVersion = getVersion
 
 export interface DownloadProgress {
   downloaded: number
