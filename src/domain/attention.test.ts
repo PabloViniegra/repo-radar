@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attentionCounterState, buildAttention, type AttentionItem } from './attention'
+import { applySnoozes, attentionCounterState, buildAttention, liveSnoozes, snoozeKey, type AttentionItem } from './attention'
 import type { UiState } from './state'
 import type { PullRequest, Repo } from './types'
 
@@ -30,7 +30,7 @@ describe('buildAttention', () => {
 
   const idlePr: PullRequest = {
     id: 'p1', number: 7, title: 'Fix', url: 'u', isDraft: false, state: 'OPEN', createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-01T00:00:00Z', repo: 'o/r', author: null, labels: [], reviewDecision: null, ci: null, comments: 0,
+    updatedAt: '2026-01-01T00:00:00Z', repo: 'o/r', author: null, labels: [], reviewDecision: null, ci: null, comments: 0, autoMerge: false, mergeState: 'UNKNOWN',
   }
 
   it('ranks failing CI first and gives it no time, since the push time is not the failure time', () => {
@@ -55,5 +55,30 @@ describe('buildAttention', () => {
 
     expect(items.map((i) => i.id)).toEqual(['ready:p2', 'stale:p1'])
     expect(items[0]).toMatchObject({ state: 'ok', icon: 'git-merge', title: 'Lista para mergear' })
+  })
+})
+
+describe('snoozing', () => {
+  const pr = (at: string): AttentionItem => ({ ...item('rr:p1', 'caution'), at })
+  const ci = (headSha: string): AttentionItem => ({ ...item('ci:r1', 'alert'), at: null, headSha })
+
+  it('hides a snoozed item until it changes', () => {
+    const keys = [snoozeKey(pr('2026-01-01T00:00:00Z'))]
+
+    expect(applySnoozes([pr('2026-01-01T00:00:00Z')], keys)).toEqual({ active: [], snoozed: 1 })
+    expect(applySnoozes([pr('2026-01-02T00:00:00Z')], keys).active).toHaveLength(1)
+  })
+
+  it('brings failing CI back after a new push to the default branch', () => {
+    const keys = [snoozeKey(ci('aaa'))]
+
+    expect(applySnoozes([ci('aaa')], keys).snoozed).toBe(1)
+    expect(applySnoozes([ci('bbb')], keys).active).toHaveLength(1)
+  })
+
+  it('forgets snoozes whose item is gone or changed, so a later recurrence is shown', () => {
+    const keys = [snoozeKey(ci('aaa')), snoozeKey(pr('2026-01-01T00:00:00Z'))]
+
+    expect(liveSnoozes([pr('2026-01-01T00:00:00Z')], keys)).toEqual([snoozeKey(pr('2026-01-01T00:00:00Z'))])
   })
 })

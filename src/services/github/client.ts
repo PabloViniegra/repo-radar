@@ -81,7 +81,12 @@ interface GraphQLResponse<T> {
 
 type GraphQLVariables = Record<string, string | number | boolean | null | string[]>
 
-export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}): Promise<T> {
+interface GraphQLOptions {
+  /** Mutations must fail on any error: GitHub reports a rejected mutation as partial data with a null payload. */
+  strict?: boolean
+}
+
+export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}, { strict = false }: GraphQLOptions = {}): Promise<T> {
   const res = await request(
     token,
     '/graphql',
@@ -98,7 +103,7 @@ export async function graphql<T>(token: string, query: string, variables: GraphQ
     if (rate) throw new GitHubError('rate-limit', 'Límite de GraphQL alcanzado', resetFrom(res))
 
     // Partial data is acceptable (e.g. one org with SAML enforcement); only fail if nothing came back.
-    if (!body.data) throw new GitHubError('other', body.errors[0].message)
+    if (strict || !body.data) throw new GitHubError('other', body.errors[0].message)
     console.warn('[github] partial GraphQL errors', body.errors)
   }
 

@@ -1,9 +1,10 @@
 import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunAttempt, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
+import { enableAutoMerge, fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunAttempt, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
 import { passedOnRetry, previousAttempt, type RerunMode } from '@/domain/runs'
-import type { PullRequest, Repo, WorkflowRun } from '@/domain/types'
+import { withAutoMerge } from '@/domain/prs'
+import type { DashboardSnapshot, PullRequest, Repo, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { githubKeys } from './keys'
@@ -59,6 +60,19 @@ export function useRerunWorkflowRun() {
     onSuccess: (_data, { run }) => {
       void client.invalidateQueries({ queryKey: githubKeys.workflowRunsAll() })
       void client.invalidateQueries({ queryKey: githubKeys.runDetail(run.repo, run.id) })
+    },
+  })
+}
+
+export function useEnableAutoMerge() {
+  const auth = useAuthStore()
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: (pr: PullRequest) => enableAutoMerge(requireToken(auth.token), pr),
+    onSuccess: (_data, pr) => {
+      client.setQueryData<DashboardSnapshot>(githubKeys.dashboard(), (snapshot) => snapshot && withAutoMerge(snapshot, pr.id))
+      void client.invalidateQueries({ queryKey: githubKeys.dashboard() })
     },
   })
 }

@@ -35,8 +35,8 @@ Repo Radar is for one developer working across personal and organization reposit
 
 | Surface | What is inside |
 |---|---|
-| **Overview** | A ranked Needs attention queue (failing CI on default branches, review requests, failing checks or changes requested on your PRs, PRs idle for 7+ days), summary dial rings, a Since last visit log of observed CI failures, recoveries and new review requests, and a filterable repository list (All / Mine / Pinned / Failing) with aggregate health dots, language icons, PR and issue counts, and last push. |
-| **Pull requests** | Separate tabs for *Review requested*, *Created by me*, and *Assigned*, with a toggle to hide bot PRs. |
+| **Overview** | A ranked Needs attention queue (failing CI on default branches, review requests, failing checks or changes requested on your PRs, PRs idle for 7+ days) where any item can be snoozed until it changes, summary dial rings, a Since last visit log of observed CI failures, recoveries and new review requests, and a filterable repository list (All / Mine / Pinned / Failing) with aggregate health dots, language icons, PR and issue counts, and last push. |
+| **Pull requests** | Separate tabs for *Review requested*, *Created by me*, and *Assigned*, with a toggle to hide bot PRs and one-click auto-merge on bot PRs that branch protection still blocks (the repository must allow auto-merge). |
 | **Actions** | *Failing* (latest run per workflow and branch), *In progress*, and *Recent*. Marks runs that passed on retry when GitHub confirms the previous attempt on the same commit failed, and lets you re-run failed jobs or full runs from the app. |
 | **Issues** | *Assigned to me*, *Created by me*, and *In my repositories*. |
 | **Quick Peek** | A slide-over drawer (`Space`) for PRs (mergeability, branch pair, diff stats, checks, changed files, comments, and one-click `gh pr checkout` copy) and workflow runs (jobs, steps, check-run annotations, direct focus on the failed step from an Overview CI alert, and rerun controls). |
@@ -107,7 +107,7 @@ pnpm tauri icon src-tauri/app-icon.png
 The sign-in screen has two ways to connect:
 
 1. **OAuth Device Flow (recommended).** Create an OAuth App under *GitHub → Settings → Developer settings → OAuth Apps* (any homepage and callback URL will do), enable Device Flow, and pass its Client ID via `.env` (`VITE_GITHUB_CLIENT_ID`) or the sign-in form. No client secret is needed. Requested scopes: `repo read:org`.
-2. **Personal access token.** Use a classic token with `repo` and `read:org`, or a fine-grained token with read access to *Actions*, *Commit statuses*, *Issues*, *Metadata*, and *Pull requests* (plus write access to *Actions* if you want to re-run workflows from the app).
+2. **Personal access token.** Use a classic token with `repo` and `read:org`, or a fine-grained token with read access to *Actions*, *Commit statuses*, *Issues*, *Metadata*, and *Pull requests* (plus write access to *Actions* to re-run workflows, and to *Contents* and *Pull requests* to enable auto-merge, from the app).
 
 The Rust backend ([`src-tauri/src/auth.rs`](./src-tauri/src/auth.rs)) stores the token in the OS keychain (macOS Keychain, Windows Credential Manager, or Linux Secret Service), never in `localStorage`. The Device Flow also runs in Rust because `github.com/login/*` does not send CORS headers.
 

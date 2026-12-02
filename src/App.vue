@@ -13,11 +13,14 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import AuthView from '@/views/AuthView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { provideDashboard } from '@/queries/useDashboard'
+import { useTrayStatus } from '@/composables/useTrayStatus'
 import { clockTime } from '@/domain/time'
 
 const auth = useAuthStore()
 const dashboard = provideDashboard()
 const main = useTemplateRef<HTMLElement>('main')
+
+useTrayStatus(dashboard)
 
 onMounted(() => auth.init())
 

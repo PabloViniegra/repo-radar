@@ -1,4 +1,4 @@
-import type { RunStatus } from '@/domain/types'
+import type { MergeStateStatus, RunStatus } from '@/domain/types'
 
 /**
  * Repos and searches are fetched in separate, smaller queries: one query with 100 repos
@@ -40,6 +40,8 @@ const PR_FIELDS = /* GraphQL */ `
     createdAt
     updatedAt
     reviewDecision
+    autoMergeRequest { enabledAt }
+    mergeStateStatus
     repository { nameWithOwner }
     author { login avatarUrl }
     labels(first: 6) { nodes { name color } }
@@ -151,6 +153,8 @@ export interface RawPr {
   createdAt: string
   updatedAt: string
   reviewDecision: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
+  autoMergeRequest: { enabledAt: string | null } | null
+  mergeStateStatus: MergeStateStatus
   repository: { nameWithOwner: string }
   author: RawActor
   labels: RawLabels
@@ -222,6 +226,28 @@ export interface RawWorkflowRuns {
   total_count: number
   workflow_runs: RawWorkflowRun[]
 }
+
+export const MERGE_METHOD_QUERY = /* GraphQL */ `
+  query MergeMethod($id: ID!) {
+    node(id: $id) {
+      ... on PullRequest {
+        repository { viewerDefaultMergeMethod }
+      }
+    }
+  }
+`
+
+export interface RawMergeMethodResponse {
+  node: { repository?: { viewerDefaultMergeMethod: string } } | null
+}
+
+export const ENABLE_AUTO_MERGE_MUTATION = /* GraphQL */ `
+  mutation EnableAutoMerge($id: ID!, $method: PullRequestMergeMethod!) {
+    enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) {
+      clientMutationId
+    }
+  }
+`
 
 export const PR_DETAIL_QUERY = /* GraphQL */ `
   query PullRequestDetail($owner: String!, $name: String!, $number: Int!) {

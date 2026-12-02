@@ -38,6 +38,8 @@ const pr = (id: string, number = 1): PullRequest => ({
   reviewDecision: null,
   ci: null,
   comments: 0,
+  autoMerge: false,
+  mergeState: 'UNKNOWN',
 })
 
 describe('diffSync', () => {

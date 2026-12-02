@@ -23,7 +23,7 @@ A local dashboard for one person's repositories across their account and organiz
 ## Operating Context
 
 - Opened briefly and repeatedly during the workday, often alongside an editor and a terminal.
-- Background sync on an interval, on window focus and when the connection returns; native notifications when CI starts failing or a review is requested.
+- Background sync on an interval, on window focus and when the connection returns; native notifications when CI starts failing or a review is requested; a tray icon shows the pending count and the most urgent item.
 - Keyboard-first: command palette (`⌘K` / `Ctrl+K`) and single-key shortcuts.
 - Clicking any item opens it on github.com in the default browser; the app itself does not replace GitHub.
 
@@ -33,7 +33,7 @@ A local dashboard for one person's repositories across their account and organiz
 - Authentication: GitHub OAuth Device Flow (public client ID, no secret) or a personal access token. The token lives in the OS keychain through the Rust side, never in `localStorage`.
 - Data: GitHub GraphQL for repositories and searches, REST for workflow runs, with a configurable per-sync request budget.
 - No telemetry: no data leaves the machine except requests to GitHub and, when enabled, to the user-configured Eve agent.
-- Writes to GitHub: only re-running workflow runs. Merging is still undecided.
+- Writes to GitHub: re-running workflow runs and enabling auto-merge on bot PRs (GitHub enforces branch protection and required checks). Direct merging is out of scope.
 
 ## Brand Commitments
 

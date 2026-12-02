@@ -1,5 +1,7 @@
 import { GitHubError, graphql, mapLimit, post, rest } from './client'
 import {
+  ENABLE_AUTO_MERGE_MUTATION,
+  MERGE_METHOD_QUERY,
   PR_DETAIL_QUERY,
   REPO_IDS_QUERY,
   REPOS_QUERY,
@@ -7,6 +9,7 @@ import {
   type RawCheckAnnotation,
   type RawCheckContext,
   type RawIssue,
+  type RawMergeMethodResponse,
   type RawPr,
   type RawPrDetailResponse,
   type RawRepo,
@@ -76,6 +79,8 @@ function mapPr(p: RawPr): PullRequest {
     reviewDecision: p.reviewDecision,
     ci: p.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
     comments: p.comments.totalCount,
+    autoMerge: p.autoMergeRequest !== null,
+    mergeState: p.mergeStateStatus,
   }
 }
 
@@ -191,6 +196,16 @@ export async function fetchWorkflowRuns(
 
 export async function rerunWorkflowRun(token: string, run: WorkflowRun, mode: RerunMode): Promise<void> {
   await post(token, `/repos/${run.repo}/actions/runs/${run.id}/${mode === 'failed' ? 'rerun-failed-jobs' : 'rerun'}`)
+}
+
+// The repo's default merge method is used because GitHub rejects a method the repository disallows.
+export async function enableAutoMerge(token: string, pr: PullRequest): Promise<void> {
+  const { node } = await graphql<RawMergeMethodResponse>(token, MERGE_METHOD_QUERY, { id: pr.id })
+  const method = node?.repository?.viewerDefaultMergeMethod
+
+  if (!method) throw new GitHubError('other', 'No se pudo leer el método de merge del repositorio')
+
+  await graphql<unknown>(token, ENABLE_AUTO_MERGE_MUTATION, { id: pr.id, method }, { strict: true })
 }
 
 export async function fetchWorkflowRunAttempt(token: string, run: WorkflowRun, attempt: number): Promise<RunAttempt> {

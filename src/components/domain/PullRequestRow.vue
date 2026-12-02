@@ -4,9 +4,10 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import LabelChip from '@/components/domain/LabelChip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AutoMergeButton from './AutoMergeButton.vue'
 import RepoName from './RepoName.vue'
 import type { PullRequest } from '@/domain/types'
-import { isReadyToShip } from '@/domain/prs'
+import { canEnableAutoMerge, isReadyToShip } from '@/domain/prs'
 import { ciMeta, prMeta, reviewMeta, type StateMeta } from '@/domain/state'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
@@ -24,6 +25,7 @@ const agent = useAgentStore()
 const peek = usePeekStore()
 
 const READY_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Lista para mergear' }
+const AUTO_MERGE_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Auto-merge' }
 
 const state = computed(() => prMeta(props.pr))
 const ci = computed(() => ciMeta(props.pr.ci))
@@ -56,6 +58,7 @@ const updated = computed(() => {
       <div :class="$style.signals">
         <StatusBadge v-if="ci" :meta="ci" compact />
         <StatusBadge v-if="review && pr.reviewDecision !== 'REVIEW_REQUIRED'" :meta="review" />
+        <StatusBadge v-if="pr.autoMerge" :meta="AUTO_MERGE_META" />
         <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
           <AppIcon name="comment" :size="14" />{{ pr.comments }}
         </span>
@@ -64,6 +67,7 @@ const updated = computed(() => {
       <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
       <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
     </a>
+    <AutoMergeButton v-if="canEnableAutoMerge(pr)" :class="$style.ask" :pr="pr" />
     <button
       data-peek
       :class="$style.ask"
@@ -163,8 +167,15 @@ const updated = computed(() => {
 }
 .pr-row:hover .ask,
 .pr-row:focus-within .ask,
-.ask:focus-visible {
+.ask:focus-visible,
+.ask[data-state] {
   opacity: 1;
+}
+.ask[aria-disabled='true'] {
+  cursor: progress;
+}
+.ask[data-state='error'] {
+  color: var(--color-state-alert);
 }
 .ask:hover {
   background: var(--color-surface);

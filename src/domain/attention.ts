@@ -99,3 +99,26 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
 export function attentionCounterState(items: AttentionItem[]): UiState | undefined {
   return items.some((i) => i.state === 'alert') ? 'alert' : items[0]?.state
 }
+
+export interface SnoozedAttention {
+  active: AttentionItem[]
+  snoozed: number
+}
+
+// The CI item has no time, so the default-branch head stands in for "something changed".
+export function snoozeKey(item: AttentionItem): string {
+  return `${item.id}@${item.headSha ?? item.at ?? ''}`
+}
+
+export function applySnoozes(items: AttentionItem[], keys: readonly string[]): SnoozedAttention {
+  const set = new Set(keys)
+  const active = items.filter((i) => !set.has(snoozeKey(i)))
+
+  return { active, snoozed: items.length - active.length }
+}
+
+export function liveSnoozes(items: AttentionItem[], keys: readonly string[]): string[] {
+  const current = new Set(items.map(snoozeKey))
+
+  return keys.filter((k) => current.has(k))
+}

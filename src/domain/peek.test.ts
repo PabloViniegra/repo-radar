@@ -35,6 +35,8 @@ const pr: PullRequest = {
   reviewDecision: 'REVIEW_REQUIRED',
   ci: 'FAILURE',
   comments: 2,
+  autoMerge: false,
+  mergeState: 'UNKNOWN',
 }
 
 const run: WorkflowRun = {

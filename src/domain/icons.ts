@@ -1,6 +1,7 @@
 export type IconName =
   | 'alert'
   | 'archive'
+  | 'bell-slash'
   | 'check'
   | 'check-circle'
   | 'check-circle-fill'

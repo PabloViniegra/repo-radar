@@ -1,16 +1,17 @@
-import { computed, inject, provide, reactive, type InjectionKey } from 'vue'
+import { computed, inject, provide, reactive, watch, type InjectionKey } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { toSyncError } from '@/services/github/client'
 import type { Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/types'
 import { isFailing, repoHealth } from '@/domain/state'
 import { describeSyncError } from '@/domain/errors'
-import { buildAttention } from '@/domain/attention'
+import { applySnoozes, buildAttention } from '@/domain/attention'
 import { filterBotPrs } from '@/domain/prs'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
 import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
 import { useNow } from '@/composables/useNow'
 import { useChangesStore } from '@/stores/changes'
 import { useSettingsStore } from '@/stores/settings'
+import { useSnoozesStore } from '@/stores/snoozes'
 import { useDashboardQuery, useWorkflowRunsQuery } from './github'
 import { githubKeys } from './keys'
 
@@ -22,6 +23,7 @@ const NO_RUNS: WorkflowRun[] = []
 function createDashboard() {
   const settings = useSettingsStore()
   const changes = useChangesStore()
+  const snoozes = useSnoozesStore()
   const queryClient = useQueryClient()
   const now = useNow()
   const dashboardQuery = useDashboardQuery()
@@ -73,14 +75,25 @@ function createDashboard() {
     new Set(filterBotPrs([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value], settings.showBotPrs).map((p) => p.id)).size,
   )
 
-  const attention = computed(() =>
+  const allAttention = computed(() =>
     buildAttention(
       { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value },
       now.value,
     ),
   )
 
+  const snoozedAttention = computed(() => applySnoozes(allAttention.value, snoozes.keys))
+  const attention = computed(() => snoozedAttention.value.active)
+  const snoozedCount = computed(() => snoozedAttention.value.snoozed)
+
   const changed = computed(() => changes.changed)
+
+  // Prune against unfiltered data so hiding bots, forks or archived repos in settings doesn't drop their snoozes.
+  watch(snapshot, (snap) => {
+    if (!snap?.reviewRequested) return
+
+    snoozes.prune(buildAttention({ failingRepos: snap.repos.filter((r) => isFailing(r.ci)), reviewRequested: snap.reviewRequested, myPrs: snap.myPrs }))
+  })
 
   function sortRepos(list: Repo[], by: RepoSort): Repo[] {
     return sortRepoList(list, by, healthById.value)
@@ -118,6 +131,7 @@ function createDashboard() {
     recentRuns,
     openPrCount,
     attention,
+    snoozedCount,
     sortRepos,
     sync,
   })

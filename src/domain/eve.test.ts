@@ -49,6 +49,8 @@ const samplePr: PullRequest = {
   ci: 'SUCCESS',
   labels: [],
   comments: 3,
+  autoMerge: false,
+  mergeState: 'UNKNOWN',
 }
 
 const sampleRun: WorkflowRun = {

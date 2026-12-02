@@ -9,7 +9,7 @@ const failing = (name: string): Repo => ({
 
 const pr: PullRequest = {
   id: 'p1', number: 7, title: 'Fix', url: 'u', isDraft: false, state: 'OPEN', createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z', repo: 'o/api', author: null, labels: [], reviewDecision: null, ci: null, comments: 0,
+  updatedAt: '2026-01-01T00:00:00Z', repo: 'o/api', author: null, labels: [], reviewDecision: null, ci: null, comments: 0, autoMerge: false, mergeState: 'UNKNOWN',
 }
 
 const empty = { repoCount: 4, failingRepos: [], reviewRequested: [], openPrCount: 0, assignedIssues: [] }

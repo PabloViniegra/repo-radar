@@ -38,6 +38,8 @@ export interface Repo {
 
 export type ReviewDecision = 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
 
+export type MergeStateStatus = 'BEHIND' | 'BLOCKED' | 'CLEAN' | 'DIRTY' | 'DRAFT' | 'HAS_HOOKS' | 'UNKNOWN' | 'UNSTABLE'
+
 export interface PullRequest {
   id: string
   number: number
@@ -53,6 +55,8 @@ export interface PullRequest {
   reviewDecision: ReviewDecision
   ci: CiState
   comments: number
+  autoMerge: boolean
+  mergeState: MergeStateStatus
 }
 
 export interface Issue {

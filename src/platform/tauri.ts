@@ -7,6 +7,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from '@tauri
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { safeExternalUrl } from '@/domain/peek'
+import type { TrayStatus } from '@/domain/tray'
 
 export const isMac = /Mac/i.test(navigator.userAgent)
 
@@ -50,6 +51,14 @@ export async function notify(title: string, body: string): Promise<void> {
 }
 
 export const appVersion = getVersion
+
+export async function setTrayStatus(status: TrayStatus): Promise<void> {
+  try {
+    await invoke('tray_set_status', { ...status })
+  } catch (err) {
+    console.warn('[tray]', err)
+  }
+}
 
 export interface DownloadProgress {
   downloaded: number

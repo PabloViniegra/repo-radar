@@ -80,7 +80,9 @@ const announcement = computed(() => {
 
   if (!n && staleSince.value) return ''
 
-  return n ? `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención` : 'Todo en orden'
+  if (n) return `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención`
+
+  return dashboard.snoozedCount ? 'Sin pendientes nuevos' : 'Todo en orden'
 })
 
 const empty = computed<{ icon: IconName; positive: boolean; title: string; hint?: string }>(() => {

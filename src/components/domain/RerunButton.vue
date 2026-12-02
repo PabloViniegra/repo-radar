@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useSpin } from '@/animations'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import type { RerunMode } from '@/domain/runs'
 import type { WorkflowRun } from '@/domain/types'
 import { useRerunWorkflowRun } from '@/queries/github'
+import { useRowFocusHandoff } from '@/composables/useRowFocusHandoff'
 
 const props = defineProps<{ run: WorkflowRun; mode: RerunMode }>()
 
@@ -26,12 +27,7 @@ function rerun() {
 
 useSpin(icon, isPending)
 
-// A successful rerun queues the run and unmounts this button; keep keyboard focus on the row.
-onBeforeUnmount(() => {
-  if (button.value && document.activeElement === button.value) {
-    button.value.parentElement?.querySelector<HTMLElement>('[data-row]')?.focus()
-  }
-})
+useRowFocusHandoff(button)
 </script>
 
 <template>

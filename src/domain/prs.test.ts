@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterBotPrs, isBotLogin, isBotPr, isReadyToShip, partitionBotPrs } from './prs'
+import { canEnableAutoMerge, filterBotPrs, isBotLogin, isBotPr, isReadyToShip, partitionBotPrs, withAutoMerge } from './prs'
 import type { PullRequest } from './types'
 
 function makePr(overrides: Partial<PullRequest> = {}): PullRequest {
@@ -18,6 +18,8 @@ function makePr(overrides: Partial<PullRequest> = {}): PullRequest {
     reviewDecision: null,
     ci: null,
     comments: 0,
+    autoMerge: false,
+    mergeState: 'UNKNOWN',
     ...overrides,
   }
 }
@@ -57,5 +59,43 @@ describe('isReadyToShip', () => {
     expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'FAILURE' }))).toBe(false)
     expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'PENDING' }))).toBe(false)
     expect(isReadyToShip(makePr({ state: 'MERGED', reviewDecision: 'APPROVED', ci: 'SUCCESS' }))).toBe(false)
+  })
+})
+
+describe('canEnableAutoMerge', () => {
+  const bot = { author: { login: 'dependabot[bot]', avatarUrl: '' }, mergeState: 'BLOCKED' } as const
+
+  it('offers auto-merge on open bot PRs that GitHub still blocks on required checks or reviews', () => {
+    expect(canEnableAutoMerge(makePr({ ...bot, ci: 'PENDING' }))).toBe(true)
+    expect(canEnableAutoMerge(makePr({ ...bot, mergeState: 'BEHIND' }))).toBe(true)
+  })
+
+  it('hides it when the PR is already mergeable, since GitHub rejects auto-merge on a clean PR', () => {
+    expect(canEnableAutoMerge(makePr({ ...bot, ci: 'SUCCESS', mergeState: 'CLEAN' }))).toBe(false)
+    expect(canEnableAutoMerge(makePr({ ...bot, mergeState: 'UNSTABLE' }))).toBe(false)
+    expect(canEnableAutoMerge(makePr({ ...bot, mergeState: 'UNKNOWN' }))).toBe(false)
+  })
+
+  it('keeps human PRs out, since merging them from a list skips reading the diff', () => {
+    expect(canEnableAutoMerge(makePr({ mergeState: 'BLOCKED' }))).toBe(false)
+  })
+
+  it('skips drafts, failing checks and PRs that already have auto-merge', () => {
+    expect(canEnableAutoMerge(makePr({ ...bot, isDraft: true }))).toBe(false)
+    expect(canEnableAutoMerge(makePr({ ...bot, ci: 'FAILURE' }))).toBe(false)
+    expect(canEnableAutoMerge(makePr({ ...bot, autoMerge: true }))).toBe(false)
+    expect(canEnableAutoMerge(makePr({ ...bot, state: 'MERGED' }))).toBe(false)
+  })
+})
+
+describe('withAutoMerge', () => {
+  it('marks the PR in every list without touching other PRs', () => {
+    const target = makePr({ id: 'a' })
+    const other = makePr({ id: 'b' })
+    const next = withAutoMerge({ reviewRequested: null, myPrs: [target, other], assignedPrs: [target] }, 'a')
+
+    expect(next.myPrs.map((p) => p.autoMerge)).toEqual([true, false])
+    expect(next.assignedPrs[0].autoMerge).toBe(true)
+    expect(next.reviewRequested).toBeNull()
   })
 })

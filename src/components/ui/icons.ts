@@ -1,5 +1,6 @@
 import alert from '@phosphor-icons/core/assets/regular/warning.svg?raw'
 import archive from '@phosphor-icons/core/assets/regular/archive.svg?raw'
+import bellSlash from '@phosphor-icons/core/assets/regular/bell-simple-slash.svg?raw'
 import check from '@phosphor-icons/core/assets/regular/check.svg?raw'
 import checkCircle from '@phosphor-icons/core/assets/regular/check-circle.svg?raw'
 import checkCircleFill from '@phosphor-icons/core/assets/fill/check-circle-fill.svg?raw'
@@ -113,6 +114,7 @@ function brand(svg: string): string {
 export const icons: Record<IconName, string> = {
   'alert': alert,
   'archive': archive,
+  'bell-slash': bellSlash,
   'check': check,
   'check-circle': checkCircle,
   'check-circle-fill': checkCircleFill,
