@@ -16,8 +16,15 @@ const agent = useAgentStore()
 const palette = usePalette()
 const help = useShortcutHelp()
 const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
+const titleEl = useTemplateRef<HTMLElement>('titleEl')
 
 useFocusReturn(() => peek.target, drawerEl)
+
+watch(() => peek.target, (target) => {
+  if (!target || (target.kind === 'run' && target.focusFailure)) return
+
+  titleEl.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
 
 const header = computed(() => {
   const current = peek.target
@@ -78,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <RepoName :full="header.repo" />
           <span class="subtle t-mono" :class="$style.num">{{ header.badge }}</span>
         </div>
-        <h2 class="t-title truncate" :title="header.title">{{ header.title }}</h2>
+        <h2 ref="titleEl" class="t-title" :class="$style.title" tabindex="-1">{{ header.title }}</h2>
       </div>
       <AppButton variant="ghost" size="sm" icon="x" icon-only label="Cerrar inspección rápida" @click="peek.close()" />
     </header>
@@ -116,6 +123,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   gap: 2px;
   min-width: 0;
   flex: 1;
+}
+.title {
+  overflow-wrap: anywhere;
 }
 .repo-line {
   display: flex;

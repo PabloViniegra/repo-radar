@@ -6,6 +6,7 @@ import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RerunButton from './RerunButton.vue'
+import { useInspectedRun } from '@/composables/useInspectedRun'
 import { describeSyncError } from '@/domain/errors'
 import { eveQuickPrompts, failureLocation, isStepFailing, jobState, sortJobs } from '@/domain/peek'
 import { rerunMode } from '@/domain/runs'
@@ -13,7 +14,7 @@ import { runMeta } from '@/domain/state'
 import { duration, relativeTime } from '@/domain/time'
 import type { SyncError, WorkflowRun } from '@/domain/types'
 import { openExternal } from '@/platform/tauri'
-import { useRetryRecovery, useWorkflowRunDetailQuery } from '@/queries/github'
+import { useRetryRecovery, useWorkflowRerunStatus, useWorkflowRunDetailQuery } from '@/queries/github'
 import { toSyncError } from '@/services/github/client'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
@@ -22,27 +23,29 @@ const props = defineProps<{ run: WorkflowRun; focusFailure?: boolean }>()
 const agent = useAgentStore()
 const peek = usePeekStore()
 
-const runRef = computed(() => props.run)
-const attempt = computed(() => props.focusFailure ? props.run.attempt : undefined)
-const query = useWorkflowRunDetailQuery(runRef, attempt)
+const { current, confirmed } = useInspectedRun(() => props.run)
+const runRef = computed(() => props.focusFailure ? props.run : current.value)
+const query = useWorkflowRunDetailQuery(runRef)
 const recovered = useRetryRecovery(runRef)
 const stack = useTemplateRef<HTMLElement>('stack')
 const origin = document.activeElement
 let jumped = false
 
-const meta = computed(() => runMeta(props.run))
-const rerun = computed(() => rerunMode(props.run))
+const meta = computed(() => runMeta(runRef.value))
+const historical = computed(() => runRef.value.attempt < current.value.attempt)
+const rerun = computed(() => confirmed.value && !historical.value ? rerunMode(current.value) : null)
+const requested = useWorkflowRerunStatus(() => current.value)
 const jobs = computed(() => sortJobs(query.data.value?.jobs ?? []))
 const failure = computed(() => props.focusFailure ? failureLocation(jobs.value) : null)
 const annotations = computed(() => query.data.value?.annotations ?? [])
-const prompts = computed(() => eveQuickPrompts({ kind: 'run', run: props.run }))
+const prompts = computed(() => eveQuickPrompts({ kind: 'run', run: runRef.value }))
 
 const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
 
 function askEve(prompt: string): void {
   const detail = query.data.value
   peek.close()
-  agent.askAbout({ kind: 'run', run: props.run, detail }, prompt)
+  agent.askAbout({ kind: 'run', run: runRef.value, detail }, prompt)
 }
 
 watchEffect(() => {
@@ -63,16 +66,16 @@ watchEffect(() => {
     <div :class="$style.meta">
       <StatusBadge :meta="meta" />
       <span v-if="recovered" class="t-body-sm" :class="$style['c-caution']">Pasó al reintentar</span>
-      <span class="t-mono" :class="$style.chip">{{ run.branch }}</span>
-      <span class="t-mono subtle" :class="$style.sha">{{ run.sha.slice(0, 7) }}</span>
-      <span class="t-body-sm subtle">{{ relativeTime(run.updatedAt) }}</span>
+      <span class="t-mono" :class="$style.chip">{{ runRef.branch }}</span>
+      <span class="t-mono subtle" :class="$style.sha">{{ runRef.sha.slice(0, 7) }}</span>
+      <span class="t-body-sm subtle">{{ relativeTime(runRef.updatedAt) }}</span>
     </div>
 
-    <p v-if="run.title && run.title !== run.name" class="t-body-sm muted" :class="$style.commit">{{ run.title }}</p>
+    <p v-if="run.title && run.title !== run.name" class="t-body-sm muted">{{ run.title }}</p>
 
     <div :class="$style.actions">
-      <AppButton size="sm" variant="secondary" icon="link-external" @click="openExternal(run.url)">GitHub</AppButton>
-      <RerunButton v-if="rerun" :run="run" :mode="rerun" />
+      <AppButton data-focus-handoff size="sm" variant="secondary" icon="link-external" @click="openExternal(run.url)">GitHub</AppButton>
+      <RerunButton v-if="rerun" :key="current.attempt" :run="current" :mode="rerun" />
       <AppButton
         v-for="item in prompts"
         :key="item.label"
@@ -84,6 +87,11 @@ watchEffect(() => {
         {{ item.label }}
       </AppButton>
     </div>
+    <p v-if="!confirmed || historical || requested === 'success'" class="t-body-sm muted" role="status">
+      <template v-if="!confirmed">Último estado conocido: intento {{ current.attempt }}, {{ runMeta(current).label }}.</template>
+      <template v-else-if="historical">Viendo el intento {{ runRef.attempt }}. Intento actual {{ current.attempt }}: {{ runMeta(current).label }}.</template>
+      <template v-else>Relanzamiento solicitado a GitHub.</template>
+    </p>
 
     <ErrorBanner v-if="error" :error="error" @retry="query.refetch()" />
     <SkeletonRows v-else-if="query.isPending.value" :rows="4" />
@@ -164,9 +172,6 @@ watchEffect(() => {
 .dur,
 .ann-path {
   font-size: var(--type-caption-size);
-}
-.commit {
-  margin: 0;
 }
 .actions {
   display: flex;

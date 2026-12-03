@@ -74,9 +74,15 @@ async function request(
   return res
 }
 
+interface GraphQLIssue {
+  type?: string
+  message: string
+  path?: (string | number)[]
+}
+
 interface GraphQLResponse<T> {
   data?: T
-  errors?: { type?: string; message: string }[]
+  errors?: GraphQLIssue[]
 }
 
 type GraphQLVariables = Record<string, string | number | boolean | null | string[]>
@@ -84,9 +90,10 @@ type GraphQLVariables = Record<string, string | number | boolean | null | string
 interface GraphQLOptions {
   /** Mutations must fail on any error: GitHub reports a rejected mutation as partial data with a null payload. */
   strict?: boolean
+  onPartialErrors?: (errors: readonly GraphQLIssue[]) => void
 }
 
-export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}, { strict = false }: GraphQLOptions = {}): Promise<T> {
+export async function graphql<T>(token: string, query: string, variables: GraphQLVariables = {}, { strict = false, onPartialErrors }: GraphQLOptions = {}): Promise<T> {
   const res = await request(
     token,
     '/graphql',
@@ -104,6 +111,7 @@ export async function graphql<T>(token: string, query: string, variables: GraphQ
 
     // Partial data is acceptable (e.g. one org with SAML enforcement); only fail if nothing came back.
     if (strict || !body.data) throw new GitHubError('other', body.errors[0].message)
+    onPartialErrors?.(body.errors)
     console.warn('[github] partial GraphQL errors', body.errors)
   }
 

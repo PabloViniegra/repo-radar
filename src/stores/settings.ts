@@ -16,7 +16,6 @@ interface PersistedSettings {
   pinned: string[]
   clientId: string
   eveUrl: string
-  eveOnboardingDone: boolean
 }
 
 const KEY = 'repo-radar:settings'
@@ -33,7 +32,6 @@ const defaults: PersistedSettings = {
   pinned: [],
   clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
   eveUrl: DEFAULT_EVE_URL,
-  eveOnboardingDone: false,
 }
 
 function load(): PersistedSettings {
@@ -62,7 +60,6 @@ export const useSettingsStore = defineStore('settings', () => {
   const pinned = ref<string[]>(initial.pinned)
   const clientId = ref(initial.clientId)
   const eveUrl = ref(initial.eveUrl)
-  const eveOnboardingDone = ref(initial.eveOnboardingDone)
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   const systemDark = ref(media.matches)
   media.addEventListener('change', (e) => (systemDark.value = e.matches))
@@ -76,7 +73,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl, eveOnboardingDone],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -90,7 +87,6 @@ export const useSettingsStore = defineStore('settings', () => {
         pinned: pinned.value,
         clientId: clientId.value,
         eveUrl: eveUrl.value,
-        eveOnboardingDone: eveOnboardingDone.value,
       }
 
       try {
@@ -125,7 +121,6 @@ export const useSettingsStore = defineStore('settings', () => {
     pinned,
     clientId,
     eveUrl,
-    eveOnboardingDone,
     isPinned,
     togglePin,
   }

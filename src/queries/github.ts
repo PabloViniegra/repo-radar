@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { enableAutoMerge, fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunAttempt, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
 import { passedOnRetry, previousAttempt, type RerunMode } from '@/domain/runs'
@@ -51,17 +51,27 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
   })
 }
 
-export function useRerunWorkflowRun() {
+export function useWorkflowRerunStatus(run: () => WorkflowRun) {
+  const states = useMutationState(() => ({
+    filters: { mutationKey: githubKeys.rerun(run()), exact: true },
+    select: (mutation) => mutation.state.status,
+  }))
+
+  return computed(() => states.value.at(-1))
+}
+
+export function useRerunWorkflowRun(run: () => WorkflowRun) {
   const auth = useAuthStore()
   const client = useQueryClient()
 
-  return useMutation({
+  return useMutation(() => ({
+    mutationKey: githubKeys.rerun(run()),
     mutationFn: ({ run, mode }: { run: WorkflowRun; mode: RerunMode }) => rerunWorkflowRun(requireToken(auth.token), run, mode),
     onSuccess: (_data, { run }) => {
       void client.invalidateQueries({ queryKey: githubKeys.workflowRunsAll() })
       void client.invalidateQueries({ queryKey: githubKeys.runDetail(run.repo, run.id) })
     },
-  })
+  }))
 }
 
 export function useEnableAutoMerge() {
@@ -92,17 +102,13 @@ export function usePullRequestDetailQuery(pr: Readonly<Ref<PullRequest | null>>)
   })
 }
 
-export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun | null>>, attempt: Readonly<Ref<number | undefined>>) {
+export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun>>) {
   const auth = useAuthStore()
 
   return useQuery({
-    queryKey: () => githubKeys.runDetail(run.value?.repo ?? '', run.value?.id ?? 0, attempt.value),
-    queryFn: () => {
-      if (!run.value) throw new Error('No workflow run selected')
-
-      return fetchWorkflowRunDetail(requireToken(auth.token), run.value, attempt.value)
-    },
-    enabled: () => !!auth.token && !!run.value,
+    queryKey: () => githubKeys.runDetail(run.value.repo, run.value.id, run.value.attempt),
+    queryFn: () => fetchWorkflowRunDetail(requireToken(auth.token), run.value),
+    enabled: () => !!auth.token,
     staleTime: MINUTE_MS,
   })
 }

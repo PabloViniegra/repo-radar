@@ -21,6 +21,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useVisitChangesStore } from '@/stores/visitChanges'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { attentionCounterState } from '@/domain/attention'
+import { describeCoverage, overviewScopes } from '@/domain/coverage'
 import { visibleVisitEvents } from '@/domain/changes'
 import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
@@ -63,13 +64,17 @@ const scopeAnnouncement = ref('')
 
 const attentionState = computed(() => attentionCounterState(dashboard.attention))
 const visitEvents = computed(() => visibleVisitEvents(visit.events, settings.showBotPrs))
+const coverage = computed(() => describeCoverage(dashboard.coverage, overviewScopes))
 
 const dials = computed(() =>
   buildDials({
     repoCount: dashboard.visibleRepos.length,
     failingRepos: dashboard.failingRepos,
     reviewRequested: dashboard.visibleReviewRequested,
-    openPrCount: dashboard.openPrCount,
+    reviewsIncomplete: !!dashboard.coverage.reviewRequested,
+    personalPrsIncomplete: dashboard.personalPrsIncomplete,
+    issuesIncomplete: !!dashboard.coverage.assignedIssues,
+    personalPrCount: dashboard.personalPrCount,
     assignedIssues: dashboard.assignedIssues,
   }),
 )
@@ -78,15 +83,17 @@ const announcement = computed(() => {
   if (!dashboard.loaded) return ''
   const n = dashboard.attention.length
 
-  if (!n && staleSince.value) return ''
-
   if (n) return `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención`
+
+  if (staleSince.value || dashboard.overviewIncomplete) return ''
 
   return dashboard.snoozedCount ? 'Sin pendientes nuevos' : 'Todo en orden'
 })
 
 const empty = computed<{ icon: IconName; positive: boolean; title: string; hint?: string }>(() => {
   if (filter.value) return { icon: 'filter', positive: false, title: `Nada coincide con «${filter.value}»` }
+
+  if (dashboard.coverage.repos) return { icon: 'repo', positive: false, title: 'Sin coincidencias en los repositorios consultados' }
 
   if (scope.value === 'failing') return { icon: 'check-circle', positive: true, title: 'Sin repositorios con fallos' }
 
@@ -128,14 +135,13 @@ watch(scope, (next) => {
     </header>
 
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline' && !failedFirstLoad" :error="dashboard.error" @retry="dashboard.sync()" />
-
-    <DialRow v-if="!failedFirstLoad" :class="$style.dials" :dials="dials" :loading="!dashboard.loaded" @show-failing="showFailingRepos" />
+    <ErrorBanner v-if="coverage.error" :error="coverage.error" @retry="dashboard.sync()" />
 
     <section class="section">
       <div class="section-header">
         <h2 ref="attentionHeading" tabindex="-1" class="t-headline-md" :class="$style.heading">
           Requiere atención
-          <CounterPill v-if="dashboard.loaded" :value="dashboard.attention.length" :state="attentionState" />
+          <CounterPill v-if="dashboard.loaded && (!dashboard.overviewIncomplete || dashboard.attention.length)" :value="dashboard.attention.length" :state="attentionState" />
         </h2>
       </div>
       <p :class="$style['sr-only']" role="status">{{ announcement }}</p>
@@ -145,7 +151,10 @@ watch(scope, (next) => {
       </EmptyState>
       <SkeletonRows v-else-if="!dashboard.loaded" :rows="3" />
       <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
+      <p v-if="coverage.limit" class="t-body-sm muted">{{ coverage.limit }}</p>
     </section>
+
+    <DialRow v-if="!failedFirstLoad" :class="$style.dials" :dials="dials" :loading="!dashboard.loaded" @show-failing="showFailingRepos" />
 
     <VisitChanges v-if="visitEvents.length" :events="visitEvents" @seen="markChangesSeen" />
 
@@ -199,7 +208,7 @@ watch(scope, (next) => {
   gap: var(--space-1);
 }
 .dials {
-  margin-bottom: var(--space-8);
+  margin-block: var(--space-6);
 }
 .sr-only {
   position: absolute;

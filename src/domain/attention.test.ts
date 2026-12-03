@@ -49,6 +49,7 @@ describe('buildAttention', () => {
       updatedAt: '2026-01-09T12:00:00Z',
       reviewDecision: 'APPROVED',
       ci: 'SUCCESS',
+      mergeState: 'CLEAN',
     }
 
     const items = buildAttention({ failingRepos: [], reviewRequested: [], myPrs: [idlePr, readyPr] }, Date.parse('2026-01-10T00:00:00Z'))

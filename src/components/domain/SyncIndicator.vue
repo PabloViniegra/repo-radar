@@ -22,7 +22,7 @@ useSpin(icon, () => dashboard.syncing)
     @click="dashboard.sync()"
   >
     <span ref="icon" :key="failed ? 'alert' : 'sync'" :class="$style.icon"><AppIcon :name="failed ? 'alert' : 'sync'" :size="20" /></span>
-    <RadarPing :class="$style.ping" :trigger="failed ? null : dashboard.lastSyncedAt" />
+    <RadarPing :class="$style.ping" :trigger="failed || dashboard.syncing ? null : dashboard.runsSyncedAt" />
   </button>
 </template>
 

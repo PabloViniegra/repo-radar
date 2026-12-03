@@ -15,6 +15,12 @@ describe('trayStatus', () => {
     expect(trayStatus({ items: [], loaded: true, staleSince: null })).toEqual({ count: 0, tooltip: 'Repo Radar: todo en orden', summary: 'Todo en orden' })
   })
 
+  it('does not report a clear board when reviews could not be confirmed', () => {
+    expect(trayStatus({ items: [], loaded: true, staleSince: null, incomplete: true })).toEqual({
+      count: 0, tooltip: 'Repo Radar: cobertura parcial', summary: 'Cobertura parcial',
+    })
+  })
+
   it('counts pending items and names the most urgent one', () => {
     const status = trayStatus({ items: [item('CI fallando en main'), item('Revisión pendiente', 'o/x')], loaded: true, staleSince: null })
 

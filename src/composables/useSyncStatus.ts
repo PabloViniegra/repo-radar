@@ -14,7 +14,7 @@ export function useSyncStatus() {
   const text = computed(() => {
     void now.value // re-render as time passes
 
-    if (dashboard.syncing && !dashboard.loaded) return 'Sincronizando…'
+    if (dashboard.syncing) return 'Sincronizando…'
 
     const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Sin sincronizar'
     const err = dashboard.error
@@ -48,7 +48,9 @@ export function useSyncStatus() {
       )
     }
 
-    if (dashboard.lastSyncedAt) parts.push(`Última sincronización: ${absoluteTime(dashboard.lastSyncedAt)}`)
+    if (dashboard.lastSyncedAt) parts.push(`Repositorios y actividad: ${absoluteTime(dashboard.lastSyncedAt)}`)
+
+    if (dashboard.runsSyncedAt) parts.push(`Actions: ${absoluteTime(dashboard.runsSyncedAt)}`)
 
     if (dashboard.rateLimit) parts.push(`API: ${dashboard.rateLimit.remaining}/${dashboard.rateLimit.limit} restantes`)
 

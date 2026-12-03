@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { SyncError } from '@/domain/types'
+import { clockTime } from '@/domain/time'
 import TabBar from '@/components/ui/TabBar.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -13,36 +15,64 @@ type Tab = 'failing' | 'active' | 'recent'
 
 const dashboard = useDashboard()
 const settings = useSettingsStore()
-const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded)
+const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded && !dashboard.runsPrevious)
+const coverage = computed(() => dashboard.runsCoverage)
+
+const coverageError = computed<SyncError | null>(() => {
+  const result = coverage.value
+
+  if (!result || result.checked === result.total) return null
+
+  return {
+    kind: 'other',
+    message: `Se pudieron consultar ${result.checked} de ${result.total} repositorios seleccionados para Actions.`,
+  }
+})
+
+const previous = computed(() => dashboard.runsPrevious || !!dashboard.runsError)
+const provisional = computed(() => previous.value || !!coverageError.value)
 
 const tabs = computed(() => [
-  { id: 'failing' as const, label: 'Fallidas', count: dashboard.failingRuns.length, state: 'alert' as const },
-  { id: 'active' as const, label: 'En curso', count: dashboard.activeRuns.length, state: 'caution' as const },
-  { id: 'recent' as const, label: 'Recientes', count: dashboard.recentRuns.length },
+  { id: 'failing' as const, label: 'Fallidas', count: provisional.value ? undefined : dashboard.failingRuns.length, state: 'alert' as const },
+  { id: 'active' as const, label: 'En curso', count: provisional.value ? undefined : dashboard.activeRuns.length, state: 'caution' as const },
+  { id: 'recent' as const, label: 'Recientes', count: provisional.value ? undefined : dashboard.recentRuns.length },
 ])
 
 const list = computed(
   () => ({ failing: dashboard.failingRuns, active: dashboard.activeRuns, recent: dashboard.recentRuns })[tab.value],
 )
+
+const emptyTitle = computed(() => {
+  if (previous.value) return 'Sin resultados en la consulta anterior'
+
+  if (coverageError.value) return 'Sin resultados en los datos disponibles'
+
+  return { failing: 'Sin fallos en las ejecuciones consultadas', active: 'Nada en curso', recent: 'Sin ejecuciones recientes' }[tab.value]
+})
 </script>
 
 <template>
   <div class="page">
     <header class="page-header">
       <h1 class="t-headline-lg">Actions</h1>
-      <p class="t-body-sm muted">
-        Últimas ejecuciones de los repositorios consultados. Se priorizan los fijados y los de actividad más reciente. Límite configurado: {{ settings.actionsRepoLimit }}.
-      </p>
+      <div class="t-body-sm muted">
+        <p>Hasta 15 ejecuciones por repositorio. Se consultan hasta {{ settings.actionsRepoLimit }} repositorios por actividad, con prioridad para los fijados. Si los fijados superan ese número, se consultan todos.</p>
+        <p v-if="dashboard.runsSyncedAt || dashboard.runsUpdating" role="status">
+          <template v-if="dashboard.runsSyncedAt">{{ previous ? 'Datos de la consulta anterior' : 'Última consulta de Actions' }} · {{ clockTime(dashboard.runsSyncedAt) }}.</template>
+          <template v-if="dashboard.runsUpdating"> Actualizando ejecuciones…</template>
+        </p>
+      </div>
     </header>
-    <ErrorBanner v-if="dashboard.runsError && (!dashboard.runsLoaded || dashboard.runsError.kind !== 'offline')" :error="dashboard.runsError" @retry="dashboard.sync()" />
+    <ErrorBanner v-if="dashboard.runsError" :error="dashboard.runsError" @retry="dashboard.sync()" />
+    <ErrorBanner v-else-if="coverageError" :error="coverageError" @retry="dashboard.sync()" />
     <TabBar v-if="dashboard.runsLoaded || !dashboard.runsError" v-model="tab" :tabs="tabs" panel-id="actions-panel" />
     <div v-if="dashboard.runsLoaded || !dashboard.runsError" id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">
       <SkeletonRows v-if="!dashboard.runsLoaded" />
       <EmptyState
         v-else-if="!list.length"
-        :icon="tab === 'failing' ? 'check-circle' : 'play'"
-        :positive="tab === 'failing'"
-        :title="tab === 'failing' ? 'Sin fallos en las ejecuciones consultadas' : tab === 'active' ? 'Nada en curso' : 'Sin ejecuciones recientes'"
+        :icon="provisional ? 'alert' : tab === 'failing' ? 'check-circle' : 'play'"
+        :positive="!provisional && tab === 'failing'"
+        :title="emptyTitle"
       />
       <div v-else class="panel list" :data-defer-rows="list.length > 50 || undefined">
         <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />

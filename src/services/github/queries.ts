@@ -81,6 +81,7 @@ export const REPO_IDS_QUERY = /* GraphQL */ `
         affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
       ) {
         nodes { id }
+        pageInfo { hasNextPage }
       }
     }
   }
@@ -97,21 +98,27 @@ export const SEARCH_QUERY = /* GraphQL */ `
   query Searches {
     reviewRequested: search(query: "is:pr is:open archived:false review-requested:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
+      pageInfo { hasNextPage }
     }
     myPrs: search(query: "is:pr is:open archived:false author:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
+      pageInfo { hasNextPage }
     }
     assignedPrs: search(query: "is:pr is:open archived:false assignee:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
+      pageInfo { hasNextPage }
     }
     assignedIssues: search(query: "is:issue is:open archived:false assignee:@me", type: ISSUE, first: 50) {
       nodes { ...IssueFields }
+      pageInfo { hasNextPage }
     }
     myIssues: search(query: "is:issue is:open archived:false author:@me", type: ISSUE, first: 50) {
       nodes { ...IssueFields }
+      pageInfo { hasNextPage }
     }
     repoIssues: search(query: "is:issue is:open archived:false user:@me", type: ISSUE, first: 50) {
       nodes { ...IssueFields }
+      pageInfo { hasNextPage }
     }
     rateLimit { remaining limit resetAt }
   }
@@ -179,14 +186,18 @@ export interface RawIssue {
 }
 
 /** Search nodes can be empty objects when the type doesn't match the fragment. */
-type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] | null } | null
+interface PageInfo {
+  hasNextPage: boolean
+}
+
+type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] | null; pageInfo?: PageInfo } | null
 
 export interface RepoIdsResponse {
   viewer: {
     login: string
     name: string | null
     avatarUrl: string
-    repositories: { nodes: ({ id: string } | null)[] }
+    repositories: { nodes: ({ id: string } | null)[]; pageInfo?: PageInfo }
   }
 }
 

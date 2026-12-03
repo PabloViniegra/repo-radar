@@ -5,6 +5,7 @@ export interface TrayInput {
   items: AttentionItem[]
   loaded: boolean
   staleSince: string | null
+  incomplete?: boolean
 }
 
 export interface TrayStatus {
@@ -13,15 +14,18 @@ export interface TrayStatus {
   summary: string
 }
 
-export function trayStatus({ items, loaded, staleSince }: TrayInput): TrayStatus {
+export function trayStatus({ items, loaded, staleSince, incomplete }: TrayInput): TrayStatus {
   if (!loaded) return { count: 0, tooltip: 'Repo Radar', summary: 'Sin datos todavía' }
 
   const [top] = items
-  const headline = top ? `${top.title} · ${top.repo}` : 'Todo en orden'
+  const clear = incomplete ? 'Cobertura parcial' : 'Todo en orden'
+  const headline = top ? `${top.title} · ${top.repo}` : clear
   const stale = staleSince ? clockTime(staleSince) : null
-  const lines = [top ? `Repo Radar: ${items.length} ${items.length === 1 ? 'pendiente' : 'pendientes'}` : 'Repo Radar: todo en orden']
+  const lines = [top ? `Repo Radar: ${items.length} ${items.length === 1 ? 'pendiente' : 'pendientes'}` : `Repo Radar: ${clear.toLowerCase()}`]
 
   if (top) lines.push(headline)
+
+  if (top && incomplete) lines.push(clear)
 
   if (stale) lines.push(`Datos de las ${stale}`)
 

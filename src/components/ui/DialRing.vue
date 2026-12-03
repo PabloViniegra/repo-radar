@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { arcTo, killAnimations } from '@/animations'
 import type { UiState } from '@/domain/state'
 
-const props = defineProps<{ value: number; fill: number; state?: UiState }>()
+const props = defineProps<{ value: number | null; fill: number; state?: UiState }>()
 
 const arc = useTemplateRef<SVGCircleElement>('arc')
 
@@ -26,7 +26,7 @@ onBeforeUnmount(() => {
       <circle cx="38" cy="38" r="33" pathLength="100" :class="$style.track" />
       <circle ref="arc" cx="38" cy="38" r="33" pathLength="100" :class="[$style.arc, state && $style[`arc--${state}`], { [$style.empty]: !fill }]" />
     </svg>
-    <span class="t-display" :class="[$style.value, { [$style.zero]: !value }]">{{ value }}</span>
+    <span class="t-display" :class="[$style.value, { [$style.zero]: !value }]">{{ value ?? '—' }}</span>
   </span>
 </template>
 
@@ -72,5 +72,14 @@ onBeforeUnmount(() => {
 }
 .zero {
   color: var(--color-text-subtle);
+}
+@container content (max-width: 900px) {
+  .ring {
+    width: var(--size-rail-button);
+    height: var(--size-rail-button);
+  }
+  .value {
+    font-size: var(--type-headline-md-size);
+  }
 }
 </style>

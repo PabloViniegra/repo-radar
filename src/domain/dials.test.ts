@@ -12,7 +12,7 @@ const pr: PullRequest = {
   updatedAt: '2026-01-01T00:00:00Z', repo: 'o/api', author: null, labels: [], reviewDecision: null, ci: null, comments: 0, autoMerge: false, mergeState: 'UNKNOWN',
 }
 
-const empty = { repoCount: 4, failingRepos: [], reviewRequested: [], openPrCount: 0, assignedIssues: [] }
+const empty = { repoCount: 4, failingRepos: [], reviewRequested: [], personalPrCount: 0, assignedIssues: [] }
 
 describe('buildDials', () => {
   it('fills the CI arc as the share of failing repos and names the first one', () => {
@@ -23,7 +23,19 @@ describe('buildDials', () => {
 
   it('leads with reviews when CI is green, and with nothing when both are clear', () => {
     expect(buildDials({ ...empty, reviewRequested: [pr] }).find((d) => d.lead)?.id).toBe('reviews')
-    expect(buildDials({ ...empty, openPrCount: 3 }).some((d) => d.lead)).toBe(false)
+    expect(buildDials({ ...empty, personalPrCount: 3 }).some((d) => d.lead)).toBe(false)
+  })
+
+  it('uses the personal PR count and opens the combined personal tab', () => {
+    const dial = buildDials({ ...empty, reviewRequested: [pr], personalPrCount: 2 }).find((d) => d.id === 'prs')
+
+    expect(dial).toMatchObject({ value: 2, to: '/pulls?tab=yours' })
+  })
+
+  it('shows an unknown review count when the search is incomplete', () => {
+    const dial = buildDials({ ...empty, reviewsIncomplete: true }).find((d) => d.id === 'reviews')
+
+    expect(dial).toMatchObject({ value: null, fill: 0, label: 'Revisiones: consulta incompleta' })
   })
 
   it('leaves zero dials empty', () => {

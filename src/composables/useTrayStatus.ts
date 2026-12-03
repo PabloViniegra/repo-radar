@@ -8,6 +8,7 @@ export function useTrayStatus(dashboard: Dashboard): void {
     trayStatus({
       items: dashboard.attention,
       loaded: dashboard.loaded,
+      incomplete: dashboard.overviewIncomplete,
       staleSince: dashboard.snapshotError ? dashboard.lastSyncedAt : null,
     }),
   )

@@ -1,7 +1,8 @@
 import { computed, inject, provide, reactive, watch, type InjectionKey } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { toSyncError } from '@/services/github/client'
-import type { Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/types'
+import type { DashboardCoverage, Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/types'
+import { overviewScopes } from '@/domain/coverage'
 import { isFailing, repoHealth } from '@/domain/state'
 import { describeSyncError } from '@/domain/errors'
 import { applySnoozes, buildAttention } from '@/domain/attention'
@@ -44,8 +45,21 @@ function createDashboard() {
 
   const loaded = computed(() => snapshot.value !== undefined)
   const runsLoaded = computed(() => runsQuery.data.value !== undefined)
+  const runsCoverage = computed(() => runsQuery.data.value?.coverage)
+
+  const coverage = computed<DashboardCoverage>(() => {
+    const data = snapshot.value
+
+    return data?.reviewRequested === null ? { ...data.coverage, reviewRequested: 'incomplete' } : data?.coverage ?? {}
+  })
+
+  const overviewIncomplete = computed(() => overviewScopes.some((scope) => coverage.value[scope]))
+  const personalPrsIncomplete = computed(() => !!(coverage.value.myPrs || coverage.value.assignedPrs))
+  const runsUpdating = computed(() => runsQuery.isFetching.value)
+  const runsPrevious = computed(() => runsQuery.isPlaceholderData.value)
+  const runsSyncedAt = computed(() => runsQuery.data.value?.fetchedAt ?? null)
   const syncing = computed(() => dashboardQuery.isFetching.value || runsQuery.isFetching.value)
-  const lastSyncedAt = computed(() => (dashboardQuery.dataUpdatedAt.value ? new Date(dashboardQuery.dataUpdatedAt.value).toISOString() : null))
+  const lastSyncedAt = computed(() => snapshot.value?.fetchedAt ?? (dashboardQuery.dataUpdatedAt.value ? new Date(dashboardQuery.dataUpdatedAt.value).toISOString() : null))
 
   const describe = (cause: Error | null) => (cause ? describeSyncError(toSyncError(cause)) : null)
   const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value))
@@ -75,6 +89,9 @@ function createDashboard() {
     new Set(filterBotPrs([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value], settings.showBotPrs).map((p) => p.id)).size,
   )
 
+  const personalPrs = computed(() => [...new Map([...assignedPrs.value, ...myPrs.value].map((pr) => [pr.id, pr])).values()])
+  const personalPrCount = computed(() => filterBotPrs(personalPrs.value, settings.showBotPrs).length)
+
   const allAttention = computed(() =>
     buildAttention(
       { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value },
@@ -90,7 +107,7 @@ function createDashboard() {
 
   // Prune against unfiltered data so hiding bots, forks or archived repos in settings doesn't drop their snoozes.
   watch(snapshot, (snap) => {
-    if (!snap?.reviewRequested) return
+    if (!snap?.reviewRequested || snap.coverage?.reviewRequested || snap.coverage?.repos || snap.coverage?.myPrs) return
 
     snoozes.prune(buildAttention({ failingRepos: snap.repos.filter((r) => isFailing(r.ci)), reviewRequested: snap.reviewRequested, myPrs: snap.myPrs }))
   })
@@ -120,6 +137,13 @@ function createDashboard() {
     error,
     snapshotError,
     runsError,
+    runsCoverage,
+    coverage,
+    overviewIncomplete,
+    personalPrsIncomplete,
+    runsUpdating,
+    runsPrevious,
+    runsSyncedAt,
     changed,
     loaded,
     runsLoaded,
@@ -130,6 +154,8 @@ function createDashboard() {
     activeRuns,
     recentRuns,
     openPrCount,
+    personalPrs,
+    personalPrCount,
     attention,
     snoozedCount,
     sortRepos,

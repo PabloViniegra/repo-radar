@@ -4,7 +4,7 @@ import { onBeforeUnmount, type ShallowRef } from 'vue'
 export function useRowFocusHandoff(button: Readonly<ShallowRef<HTMLElement | null>>): void {
   onBeforeUnmount(() => {
     if (button.value && document.activeElement === button.value) {
-      button.value.parentElement?.querySelector<HTMLElement>('[data-row]')?.focus()
+      button.value.parentElement?.querySelector<HTMLElement>('[data-row], [data-focus-handoff]')?.focus()
     }
   })
 }

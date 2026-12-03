@@ -37,7 +37,8 @@ function move(step: number) {
 <style module>
 .tabs {
   display: inline-flex;
-  height: 34px;
+  min-height: 34px;
+  flex-wrap: wrap;
   margin-bottom: var(--space-4);
   padding: var(--space-1);
   border-radius: var(--radius-full);
@@ -46,6 +47,7 @@ function move(step: number) {
 }
 .tab {
   display: inline-flex;
+  min-height: 26px;
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4);

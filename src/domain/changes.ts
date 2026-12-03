@@ -2,23 +2,18 @@ import { isFailing } from './state'
 import { isBotPr } from './prs'
 import type { DashboardSnapshot, PullRequest, Repo } from './types'
 
-export interface SyncSlice {
-  repos: Repo[]
-  reviewRequested: PullRequest[]
-}
-
 export interface SyncChanges {
   changedIds: Set<string>
   newlyFailing: Repo[]
   newReviews: PullRequest[]
 }
 
-export function diffSync(prev: SyncSlice, next: SyncSlice): SyncChanges {
+export function diffSync(previousRepos: Repo[], currentRepos: Repo[], newReviews: PullRequest[]): SyncChanges {
   const changedIds = new Set<string>()
-  const prevRepos = new Map(prev.repos.map((r) => [r.id, r]))
+  const prevRepos = new Map(previousRepos.map((r) => [r.id, r]))
   const newlyFailing: Repo[] = []
 
-  for (const r of next.repos) {
+  for (const r of currentRepos) {
     const before = prevRepos.get(r.id)
 
     if (!before) continue
@@ -28,12 +23,28 @@ export function diffSync(prev: SyncSlice, next: SyncSlice): SyncChanges {
     if (!isFailing(before.ci) && isFailing(r.ci)) newlyFailing.push(r)
   }
 
-  const prevReview = new Set(prev.reviewRequested.map((p) => p.id))
-  const newReviews = next.reviewRequested.filter((p) => !prevReview.has(p.id))
-
   for (const p of newReviews) changedIds.add(p.id)
 
   return { changedIds, newlyFailing, newReviews }
+}
+
+type ReviewSnapshot = Pick<DashboardSnapshot, 'reviewRequested' | 'coverage'>
+
+export function observeReviews(previous: string[] | null, snapshot: ReviewSnapshot) {
+  const reviews = snapshot.reviewRequested
+  const partial = !!snapshot.coverage?.reviewRequested
+
+  if (!reviews || (partial && !reviews.length)) return { ids: previous, added: [] }
+
+  const known = new Set(previous)
+  const added = previous ? reviews.filter((pr) => !known.has(pr.id)) : []
+  const visible = reviews.map((pr) => pr.id)
+
+  if (!partial) return { ids: visible, added }
+
+  for (const id of visible) known.add(id)
+
+  return { ids: [...known], added }
 }
 
 interface VisitEventBase {
@@ -81,11 +92,11 @@ export function visibleVisitEvents(events: VisitEvent[], showBots: boolean): Vis
   return (showBots ? events : events.filter((event) => !isBotReview(event))).slice(0, VISIT_EVENT_LIMIT)
 }
 
-type VisitSnapshot = Pick<DashboardSnapshot, 'repos' | 'reviewRequested'>
+type VisitSnapshot = Pick<DashboardSnapshot, 'repos'> & ReviewSnapshot
 
 export function collectVisitChanges(previous: VisitChanges | null, snapshot: VisitSnapshot, at: string): VisitChanges {
   const previousCi = new Map(previous?.ci.map((entry) => [entry.id, entry]))
-  const { reviewRequested } = snapshot
+  const reviews = observeReviews(previous?.reviewIds ?? null, snapshot)
   const ci: BranchCi[] = []
   const events: VisitEvent[] = []
 
@@ -112,19 +123,13 @@ export function collectVisitChanges(previous: VisitChanges | null, snapshot: Vis
     }
   }
 
-  if (previous?.reviewIds && reviewRequested) {
-    const previousReviews = new Set(previous.reviewIds)
-
-    for (const pr of reviewRequested) {
-      if (previousReviews.has(pr.id)) continue
-
-      events.push({ id: `review:${pr.id}:${at}`, kind: 'review', repo: pr.repo, number: pr.number, title: pr.title, bot: isBotPr(pr), at })
-    }
+  for (const pr of reviews.added) {
+    events.push({ id: `review:${pr.id}:${at}`, kind: 'review', repo: pr.repo, number: pr.number, title: pr.title, bot: isBotPr(pr), at })
   }
 
   return {
     ci,
-    reviewIds: reviewRequested?.map((pr) => pr.id) ?? previous?.reviewIds ?? null,
+    reviewIds: reviews.ids,
     events: retainVisitEvents([...events, ...(previous?.events ?? [])]),
   }
 }

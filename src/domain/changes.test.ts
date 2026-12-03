@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeNotifications, collectVisitChanges, diffSync, visibleVisitEvents } from './changes'
+import { changeNotifications, collectVisitChanges, diffSync, observeReviews, visibleVisitEvents } from './changes'
 import type { PullRequest, Repo } from './types'
 
 const repo = (id: string, ci: Repo['ci'], extra: Partial<Repo> = {}): Repo => ({
@@ -45,8 +45,9 @@ const pr = (id: string, number = 1): PullRequest => ({
 describe('diffSync', () => {
   it('flags repos that started failing and review requests that are new', () => {
     const changes = diffSync(
-      { repos: [repo('a', 'SUCCESS'), repo('b', 'FAILURE')], reviewRequested: [pr('p1')] },
-      { repos: [repo('a', 'FAILURE'), repo('b', 'FAILURE'), repo('c', 'FAILURE')], reviewRequested: [pr('p1'), pr('p2')] },
+      [repo('a', 'SUCCESS'), repo('b', 'FAILURE')],
+      [repo('a', 'FAILURE'), repo('b', 'FAILURE'), repo('c', 'FAILURE')],
+      observeReviews(['p1'], { reviewRequested: [pr('p1'), pr('p2')] }).added,
     )
 
     expect(changes.newlyFailing.map((r) => r.id)).toEqual(['a'])
@@ -56,8 +57,9 @@ describe('diffSync', () => {
 
   it('marks a repo as changed when its counters move', () => {
     const changes = diffSync(
-      { repos: [repo('a', 'SUCCESS')], reviewRequested: [] },
-      { repos: [repo('a', 'SUCCESS', { openPrs: 2 })], reviewRequested: [] },
+      [repo('a', 'SUCCESS')],
+      [repo('a', 'SUCCESS', { openPrs: 2 })],
+      [],
     )
 
     expect([...changes.changedIds]).toEqual(['a'])
@@ -128,6 +130,21 @@ describe('collectVisitChanges', () => {
 
     const cleared = collectVisitChanges(restored, { ...snapshot, reviewRequested: [] }, '2026-01-01T10:15:00Z')
     expect(collectVisitChanges(cleared, snapshot, '2026-01-01T10:20:00Z').events[0]?.id).toBe('review:existing:2026-01-01T10:20:00Z')
+  })
+
+  it('records new reviews on capped pages without treating a returning PR as new', () => {
+    const coverage = { reviewRequested: 'limited' } as const
+    const initial = collectVisitChanges(null, { repos: [], reviewRequested: [pr('old')], coverage }, '2026-01-01T10:00:00Z')
+    const later = { repos: [], reviewRequested: [pr('new')], coverage }
+    const next = collectVisitChanges(initial, later, '2026-01-01T10:05:00Z')
+    const returning = { ...later, reviewRequested: [pr('old'), pr('new')] }
+    const reviewChanges = observeReviews(initial.reviewIds, later)
+
+    expect(next.events.map((event) => event.id)).toEqual(['review:new:2026-01-01T10:05:00Z'])
+    expect(collectVisitChanges(next, returning, '2026-01-01T10:10:00Z').events).toEqual(next.events)
+    expect([...diffSync([], [], reviewChanges.added).changedIds]).toEqual(['new'])
+    expect(changeNotifications(diffSync([], [], reviewChanges.added))).toHaveLength(1)
+    expect(observeReviews(reviewChanges.ids, returning).added).toEqual([])
   })
 
   it('retains CI changes even when bot reviews fill the visible history quota', () => {

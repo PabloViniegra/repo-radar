@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { dialogIn, fadeOut, transitionHooks } from '@/animations'
 import EveSetupSteps from '@/components/domain/EveSetupSteps.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -7,36 +7,31 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import { useEveConnect } from '@/composables/useEveConnect'
 import { useEveOnboarding } from '@/composables/useEveOnboarding'
-import { EVE_KEY_ENV, eveOnboardingDoneAfterTokenChange, shouldOfferEveOnboarding } from '@/domain/eveSetup'
+import { useFocusReturn } from '@/composables/useFocusReturn'
+import { EVE_KEY_ENV } from '@/domain/eveSetup'
 import { isMac } from '@/platform/tauri'
-import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
 const settings = useSettingsStore()
-const agent = useAgentStore()
-const { open, show, hide } = useEveOnboarding()
+const { open, hide } = useEveOnboarding()
 const transition = transitionHooks(dialogIn, fadeOut)
 const dialog = useTemplateRef<HTMLElement>('dialog')
 
-const offered = computed(() => shouldOfferEveOnboarding({ done: settings.eveOnboardingDone, tokenLoaded: agent.tokenLoaded, hasToken: agent.hasToken }))
+const { urlInput, keyInput, connecting, failure, urlValid, connect } = useEveConnect(hide)
 
-function finish(): void {
-  settings.eveOnboardingDone = true
-  hide()
-}
-
-const { urlInput, keyInput, connecting, failure, urlValid, connect } = useEveConnect(finish)
+useFocusReturn(() => open.value, dialog)
 
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape') {
     e.preventDefault()
-    finish()
+
+    if (!connecting.value) hide()
   } else if (e.key === 'Tab' && dialog.value) {
     const focusables = [...dialog.value.querySelectorAll<HTMLElement>('button:not(:disabled), input, summary')]
     const first = focusables[0]
     const last = focusables[focusables.length - 1]
 
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.value)) {
       e.preventDefault()
       last?.focus()
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -47,40 +42,18 @@ function onKey(e: KeyboardEvent): void {
 }
 
 watch(
-  offered,
-  (isOffered) => {
-    if (isOffered) show()
-  },
-  { immediate: true },
-)
-
-watch(
-  () => agent.hasToken,
-  (hasToken) => {
-    settings.eveOnboardingDone = eveOnboardingDoneAfterTokenChange({ done: settings.eveOnboardingDone, hasToken, dialogOpen: open.value })
-  },
-  { immediate: true },
-)
-
-watch(
   open,
-  async (isOpen, wasOpen) => {
-    if (!isOpen) {
-      if (wasOpen) document.getElementById('contenido-principal')?.focus()
-
-      return
-    }
+  async (isOpen) => {
+    if (!isOpen) return
 
     urlInput.value = settings.eveUrl
+    keyInput.value = ''
+    failure.value = null
     await nextTick()
     dialog.value?.focus()
   },
   { immediate: true },
 )
-
-onMounted(() => {
-  void agent.initToken()
-})
 
 onBeforeUnmount(hide)
 </script>
@@ -122,10 +95,9 @@ onBeforeUnmount(hide)
           </div>
 
           <footer :class="$style.footer">
-            <span class="t-caption subtle">Puedes hacerlo más tarde en Ajustes → Agente Eve.</span>
             <div :class="$style.actions">
-              <AppButton variant="ghost" :disabled="connecting" @click="finish">Omitir</AppButton>
-              <AppButton type="submit" form="eve-onboarding-form" variant="primary" icon="plug" :disabled="connecting || !urlValid">
+              <AppButton variant="ghost" :disabled="connecting" @click="hide">Cerrar</AppButton>
+              <AppButton type="submit" form="eve-onboarding-form" variant="primary" icon="plug" :disabled="!urlValid" :aria-disabled="connecting" :aria-busy="connecting">
                 {{ connecting ? 'Conectando…' : 'Conectar' }}
               </AppButton>
             </div>
@@ -225,7 +197,7 @@ onBeforeUnmount(hide)
 .footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-4);
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-6);

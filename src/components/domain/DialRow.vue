@@ -24,7 +24,7 @@ defineEmits<{ showFailing: [] }>()
       <DialRing :value="d.value" :fill="d.fill" :state="d.value ? d.state : undefined" />
       <span :class="$style.text">
         <span class="t-title truncate">{{ d.title }}</span>
-        <span class="t-body-sm muted truncate">{{ d.caption }}</span>
+        <span class="t-body-sm muted" :class="$style.caption">{{ d.caption }}</span>
       </span>
     </component>
   </nav>
@@ -35,11 +35,6 @@ defineEmits<{ showFailing: [] }>()
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
-}
-@container content (max-width: 820px) {
-  .dials {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .dial {
   display: flex;
@@ -68,5 +63,22 @@ defineEmits<{ showFailing: [] }>()
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+.caption {
+  overflow-wrap: anywhere;
+}
+@container content (max-width: 900px) {
+  .dial {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .placeholder {
+    block-size: var(--size-workflow-row);
+  }
+}
+@container content (max-width: 720px) {
+  .dials {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

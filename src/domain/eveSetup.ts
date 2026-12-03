@@ -50,24 +50,3 @@ const repoRadar = withAuthChallenges((request: Request) => {
 
 export default eveChannel({ auth: [repoRadar, localDev()] })
 `
-
-export interface EveOnboardingInput {
-  done: boolean
-  tokenLoaded: boolean
-  hasToken: boolean
-}
-
-export function shouldOfferEveOnboarding({ done, tokenLoaded, hasToken }: EveOnboardingInput): boolean {
-  return !done && tokenLoaded && !hasToken
-}
-
-export interface EveTokenChangeInput {
-  done: boolean
-  hasToken: boolean
-  dialogOpen: boolean
-}
-
-// A key saved outside the open dialog means the user already set Eve up, so removing it later must not reopen the guide.
-export function eveOnboardingDoneAfterTokenChange({ done, hasToken, dialogOpen }: EveTokenChangeInput): boolean {
-  return done || (hasToken && !dialogOpen)
-}

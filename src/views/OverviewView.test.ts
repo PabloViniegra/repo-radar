@@ -145,8 +145,7 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
     annotations: [],
   }
 
-  queryClient.setQueryData(githubKeys.runDetail(run.repo, run.id), oldDetail)
-  queryClient.setQueryData(githubKeys.runDetail(run.repo, run.id, 1), oldDetail)
+  queryClient.setQueryData(githubKeys.runDetail(previous.repo, previous.id, previous.attempt), oldDetail)
 
   const app = createApp({
     setup() {
@@ -176,6 +175,17 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
     firstOpener.click()
     await nextTick()
     expect(root.querySelector('aside h2')?.textContent).toBe('CI anterior')
+    expect(document.activeElement).toBe(root.querySelector('aside h2'))
+
+    queryClient.setQueryData(githubKeys.workflowRuns([run.repo]), {
+      runs: [{ ...previous, attempt: previous.attempt + 1, status: 'queued', conclusion: null }, run],
+      rateLimit: null,
+    })
+    await vi.waitFor(() => expect(root.querySelector('aside')?.textContent).toContain('En cola'))
+
+    queryClient.setQueryData(githubKeys.workflowRuns([run.repo]), { runs: [run], rateLimit: null })
+    await vi.waitFor(() => expect(root.querySelector('aside')?.textContent).toContain('Último estado conocido: intento 3, En cola.'))
+    expect(root.querySelector('aside [aria-label="Relanzar jobs fallidos"]')).toBeNull()
 
     alert.focus()
     alert.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))

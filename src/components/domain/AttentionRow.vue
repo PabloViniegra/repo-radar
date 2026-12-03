@@ -27,7 +27,7 @@ function label(): string {
       <AppIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
       <RepoName :class="$style.repo" :full="item.repo" strong />
       <span :class="[$style.title, hasSubject() && 't-body-sm muted']">{{ item.title }}</span>
-      <span v-if="hasSubject()" class="truncate t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
+      <span v-if="hasSubject()" class="t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
       <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
     </a>
     <button
@@ -81,7 +81,7 @@ function label(): string {
   border-radius: var(--radius-lg);
 }
 .repo {
-  flex: 0 1 220px;
+  flex: 0 1 170px;
   min-width: 0;
 }
 .title {
@@ -94,6 +94,8 @@ function label(): string {
 .detail {
   flex: 1 1 0;
   min-width: 12ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .time {
   white-space: nowrap;
@@ -136,7 +138,7 @@ function label(): string {
 @container content (max-width: 640px) {
   .link {
     display: grid;
-    grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
     padding-block: var(--space-2);
@@ -145,12 +147,12 @@ function label(): string {
     grid-area: 1 / 1;
   }
   .title {
-    grid-area: 1 / 2 / 2 / 4;
+    grid-area: 1 / 2;
     white-space: normal;
     overflow-wrap: anywhere;
   }
   .repo {
-    grid-area: 2 / 2 / 3 / 5;
+    grid-area: 2 / 2 / 3 / 4;
     display: flex;
   }
   .repo > span {
@@ -162,15 +164,12 @@ function label(): string {
     flex-shrink: 0;
     max-width: 100%;
   }
-  .repo:has(+ .title + .detail) {
-    grid-column-end: 3;
-  }
   .detail {
-    grid-area: 2 / 3 / 3 / 5;
+    grid-area: 3 / 2 / 4 / 4;
     min-width: 0;
   }
   .time {
-    grid-area: 1 / 4;
+    grid-area: 1 / 3;
   }
 }
 </style>

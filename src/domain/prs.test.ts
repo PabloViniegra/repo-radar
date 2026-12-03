@@ -48,17 +48,21 @@ describe('bot detection', () => {
 })
 
 describe('isReadyToShip', () => {
-  it('is true for open non-draft approved PRs with passing or absent CI', () => {
-    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'SUCCESS' }))).toBe(true)
-    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: null }))).toBe(true)
+  it('is true for clean, open, non-draft approved PRs with passing or absent CI', () => {
+    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'SUCCESS', mergeState: 'CLEAN' }))).toBe(true)
+    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: null, mergeState: 'CLEAN' }))).toBe(true)
   })
 
   it('is false for drafts, unapproved PRs, or failing/pending CI', () => {
-    expect(isReadyToShip(makePr({ isDraft: true, reviewDecision: 'APPROVED', ci: 'SUCCESS' }))).toBe(false)
-    expect(isReadyToShip(makePr({ reviewDecision: 'REVIEW_REQUIRED', ci: 'SUCCESS' }))).toBe(false)
-    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'FAILURE' }))).toBe(false)
-    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'PENDING' }))).toBe(false)
-    expect(isReadyToShip(makePr({ state: 'MERGED', reviewDecision: 'APPROVED', ci: 'SUCCESS' }))).toBe(false)
+    expect(isReadyToShip(makePr({ isDraft: true, reviewDecision: 'APPROVED', ci: 'SUCCESS', mergeState: 'CLEAN' }))).toBe(false)
+    expect(isReadyToShip(makePr({ reviewDecision: 'REVIEW_REQUIRED', ci: 'SUCCESS', mergeState: 'CLEAN' }))).toBe(false)
+    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'FAILURE', mergeState: 'CLEAN' }))).toBe(false)
+    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'PENDING', mergeState: 'CLEAN' }))).toBe(false)
+    expect(isReadyToShip(makePr({ state: 'MERGED', reviewDecision: 'APPROVED', ci: 'SUCCESS', mergeState: 'CLEAN' }))).toBe(false)
+  })
+
+  it.each(['BLOCKED', 'DIRTY', 'BEHIND', 'UNKNOWN'] as const)('does not present an approved PR with merge state %s as ready', (mergeState) => {
+    expect(isReadyToShip(makePr({ reviewDecision: 'APPROVED', ci: 'SUCCESS', mergeState }))).toBe(false)
   })
 })
 

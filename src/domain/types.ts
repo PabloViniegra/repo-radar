@@ -117,10 +117,16 @@ export interface SyncError {
   resetAt?: string
 }
 
+export type DashboardScope = 'repos' | 'reviewRequested' | 'myPrs' | 'assignedPrs' | 'assignedIssues' | 'myIssues' | 'repoIssues'
+
+export type DashboardCoverage = Partial<Record<DashboardScope, 'incomplete' | 'limited'>>
+
 export interface DashboardSnapshot {
   viewer: Viewer
   repos: Repo[]
   reviewRequested: PullRequest[] | null
+  coverage?: DashboardCoverage
+  fetchedAt?: string
   myPrs: PullRequest[]
   assignedPrs: PullRequest[]
   assignedIssues: Issue[]

@@ -23,9 +23,9 @@ const settings = useSettingsStore()
 
 const items = computed<RailItem[]>(() => [
   { to: '/', label: 'Resumen', icon: 'home', shortcut: 'G O' },
-  { to: '/pulls', label: 'Pull requests', icon: 'git-pull-request', shortcut: 'G P', count: dashboard.openPrCount },
-  { to: '/actions', label: 'Actions', icon: 'play', shortcut: 'G A', count: dashboard.runsLoaded ? dashboard.failingRuns.length : undefined, state: 'alert' },
-  { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'G I', count: dashboard.assignedIssues.length },
+  { to: '/pulls', label: 'Pull requests', icon: 'git-pull-request', shortcut: 'G P', count: dashboard.coverage.reviewRequested || dashboard.personalPrsIncomplete ? undefined : dashboard.openPrCount },
+  { to: '/actions', label: 'Actions', icon: 'play', shortcut: 'G A', count: dashboard.runsLoaded && !dashboard.runsError && !dashboard.runsPrevious && dashboard.runsCoverage?.checked === dashboard.runsCoverage?.total ? dashboard.failingRuns.length : undefined, state: 'alert' },
+  { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'G I', count: dashboard.coverage.assignedIssues ? undefined : dashboard.assignedIssues.length },
 ])
 
 const settingsItem: RailItem = { to: '/settings', label: 'Ajustes', icon: 'gear', shortcut: 'G S' }

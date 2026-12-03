@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
+import { useEveOnboarding } from '@/composables/useEveOnboarding'
 import { DEFAULT_EVE_URL, normalizeEveUrl } from '@/domain/eve'
 import { checkEveHealth, type EveHealthStatus } from '@/services/eve/client'
 import { useAgentStore } from '@/stores/agent'
@@ -9,6 +10,7 @@ import { useSettingsStore } from '@/stores/settings'
 
 const settings = useSettingsStore()
 const agent = useAgentStore()
+const eveOnboarding = useEveOnboarding()
 
 const tokenInput = ref('')
 const savingToken = ref(false)
@@ -99,7 +101,6 @@ onMounted(() => {
   void agent.initToken()
 })
 </script>
-
 <template>
   <section class="section">
     <div class="section-header">
@@ -121,7 +122,6 @@ onMounted(() => {
             {{ expanded ? 'Ocultar' : 'Configurar' }}
           </AppButton>
         </div>
-
         <div v-if="expanded" id="eve-config-panel" :class="$style.fields">
           <div :class="$style.field">
             <label for="eve-deploy-url">Dirección del servidor</label>
@@ -159,8 +159,8 @@ onMounted(() => {
             </div>
             <span v-if="agent.tokenError" class="t-caption" :class="$style.err" role="alert">{{ agent.tokenError }}</span>
           </div>
-
           <div :class="$style.footer">
+            <AppButton size="sm" variant="ghost" aria-haspopup="dialog" @click="eveOnboarding.show()">Guía de configuración</AppButton>
             <AppButton size="sm" variant="secondary" icon="plug" :disabled="testing || !urlValid" @click="handleTest">
               {{ testing ? 'Probando…' : 'Probar conexión' }}
             </AppButton>

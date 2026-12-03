@@ -24,7 +24,7 @@ useTrayStatus(dashboard)
 
 onMounted(() => auth.init())
 
-const offline = computed(() => dashboard.error?.kind === 'offline')
+const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
 </script>
 
 <template>

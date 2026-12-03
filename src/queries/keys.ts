@@ -1,3 +1,5 @@
+import type { WorkflowRun } from '@/domain/types'
+
 const ALL = ['github'] as const
 
 export const githubKeys = {
@@ -9,6 +11,7 @@ export const githubKeys = {
   runDetail: (repo: string, runId: number, attempt?: number) =>
     [...ALL, 'run-detail', repo, runId, ...(attempt === undefined ? [] : [attempt])] as const,
   runAttempt: (repo: string, runId: number, attempt: number) => [...ALL, 'run-attempt', repo, runId, attempt] as const,
+  rerun: (run: Pick<WorkflowRun, 'repo' | 'id' | 'attempt'>) => [...ALL, 'rerun', run.repo, run.id, run.attempt] as const,
 }
 
 export const appKeys = {

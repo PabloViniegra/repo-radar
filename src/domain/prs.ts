@@ -34,8 +34,8 @@ export function isBotPr(pr: Pick<PullRequest, 'author'>): boolean {
   return isBotLogin(pr.author?.login)
 }
 
-export function isReadyToShip(pr: Pick<PullRequest, 'state' | 'isDraft' | 'reviewDecision' | 'ci'>): boolean {
-  return pr.state === 'OPEN' && !pr.isDraft && pr.reviewDecision === 'APPROVED' && (pr.ci === 'SUCCESS' || pr.ci === null)
+export function isReadyToShip(pr: Pick<PullRequest, 'state' | 'isDraft' | 'reviewDecision' | 'ci' | 'mergeState'>): boolean {
+  return pr.state === 'OPEN' && !pr.isDraft && pr.reviewDecision === 'APPROVED' && pr.mergeState === 'CLEAN' && (pr.ci === 'SUCCESS' || pr.ci === null)
 }
 
 export const AUTO_MERGE_REQUIREMENTS =

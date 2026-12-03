@@ -58,6 +58,17 @@ async function snooze(item: AttentionItem, index: number): Promise<void> {
   target?.focus()
 }
 
+async function restoreSnoozed(): Promise<void> {
+  const hadFocus = document.activeElement === restore.value
+
+  snoozes.restoreAll()
+
+  if (!hadFocus) return
+
+  await nextTick()
+  list.value?.querySelector<HTMLElement>('[data-row]')?.focus()
+}
+
 function inspectItem(id: string): void {
   const target = peekTargets.value.get(id)
 
@@ -71,6 +82,10 @@ function inspectItem(id: string): void {
       <AppIcon name="check-circle" :size="16" class="subtle" />
       <span class="t-title">Nada pendiente a las {{ clockTime(staleSince) }}</span>
       <span class="t-body-sm muted">La última sincronización falló; puede haber cambios sin ver.</span>
+    </div>
+    <div v-else-if="!visible.length && dashboard.overviewIncomplete" :class="$style.clear">
+      <AppIcon name="alert" :size="16" class="subtle" />
+      <span class="t-title">Sin pendientes en los datos disponibles</span>
     </div>
     <div v-else-if="!visible.length && dashboard.snoozedCount" :class="$style.clear">
       <AppIcon name="bell-slash" :size="16" class="subtle" />
@@ -99,8 +114,8 @@ function inspectItem(id: string): void {
         {{ expanded ? 'Ver menos' : `Ver ${hidden} más` }}
       </button>
     </div>
-    <button v-if="dashboard.snoozedCount" ref="restore" type="button" class="t-body-sm" :class="$style.more" @click="snoozes.restoreAll()">
-      {{ dashboard.snoozedCount === 1 ? 'Mostrar 1 pospuesto' : `Mostrar ${dashboard.snoozedCount} pospuestos` }}
+    <button v-if="dashboard.snoozedCount" ref="restore" type="button" class="t-body-sm" :class="$style.more" @click="restoreSnoozed">
+      {{ dashboard.snoozedCount === 1 ? 'Restaurar 1 pospuesto' : `Restaurar ${dashboard.snoozedCount} pospuestos` }}
     </button>
   </div>
 </template>

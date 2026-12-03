@@ -24,6 +24,7 @@ import { isJobFailing, safeExternalUrl, splitRepo } from '@/domain/peek'
 import type { RerunMode, RunAttempt } from '@/domain/runs'
 import type {
   DashboardSnapshot,
+  DashboardCoverage,
   Issue,
   PrCheck,
   PullRequest,
@@ -110,32 +111,63 @@ export async function fetchViewer(token: string): Promise<Viewer> {
 
 const REPO_BATCH = 25
 
-async function fetchRepos(token: string, ids: string[]): Promise<RawRepo[]> {
+async function fetchRepos(token: string, ids: string[], onPartialErrors: () => void): Promise<RawRepo[]> {
   const batches: string[][] = []
 
   for (let i = 0; i < ids.length; i += REPO_BATCH) batches.push(ids.slice(i, i + REPO_BATCH))
 
-  const results = await mapLimit(batches, 4, (batch) => graphql<ReposResponse>(token, REPOS_QUERY, { ids: batch }))
+  const results = await mapLimit(batches, 4, (batch) => graphql<ReposResponse>(token, REPOS_QUERY, { ids: batch }, { onPartialErrors }))
 
   return results.flatMap((r) => r.nodes.filter(isNode<RawRepo>))
 }
 
 export async function fetchDashboard(token: string, repoCount = 100): Promise<DashboardSnapshot> {
+  const searchErrors = new Set<string | number | undefined>()
+  let repoError = false
+
   const [{ viewer, repos }, d] = await Promise.all([
-    graphql<RepoIdsResponse>(token, REPO_IDS_QUERY, { repoCount: Math.min(repoCount, 100) }).then(async (r) => ({
+    graphql<RepoIdsResponse>(token, REPO_IDS_QUERY, { repoCount: Math.min(repoCount, 100) }, {
+      onPartialErrors: (errors) => {
+        repoError = errors.some((error) => error.path?.[1] === 'repositories')
+      },
+    }).then(async (r) => ({
       viewer: r.viewer,
       repos: await fetchRepos(
         token,
         r.viewer.repositories.nodes.flatMap((n) => (n ? [n.id] : [])),
+        () => {
+          repoError = true
+        },
       ),
     })),
-    graphql<SearchResponse>(token, SEARCH_QUERY),
+    graphql<SearchResponse>(token, SEARCH_QUERY, {}, {
+      onPartialErrors: (errors) => {
+        for (const error of errors) searchErrors.add(error.path?.[0])
+      },
+    }),
   ])
+
+  const coverage: DashboardCoverage = {}
+  const repositoryPage = viewer.repositories
+
+  if (repoError || repos.length < repositoryPage.nodes.length) coverage.repos = 'incomplete'
+  else if (repositoryPage.pageInfo?.hasNextPage) coverage.repos = 'limited'
+
+  const searches = ['reviewRequested', 'myPrs', 'assignedPrs', 'assignedIssues', 'myIssues', 'repoIssues'] as const
+
+  for (const scope of searches) {
+    const result = d[scope]
+
+    if (!result?.nodes || result.nodes.includes(null) || searchErrors.has(scope)) coverage[scope] = 'incomplete'
+    else if (result.pageInfo?.hasNextPage) coverage[scope] = 'limited'
+  }
 
   return {
     viewer: { login: viewer.login, name: viewer.name, avatarUrl: viewer.avatarUrl },
     repos: repos.map(mapRepo),
     reviewRequested: d.reviewRequested?.nodes?.filter(isNode<RawPr>).map(mapPr) ?? null,
+    coverage,
+    fetchedAt: new Date().toISOString(),
     myPrs: (d.myPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedPrs: (d.assignedPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedIssues: (d.assignedIssues?.nodes ?? []).filter(isNode<RawIssue>).map(mapIssue),
@@ -149,10 +181,7 @@ export async function fetchDashboard(token: string, repoCount = 100): Promise<Da
  * Actions has no GraphQL API, so we hit REST for the N most relevant repos
  * (pinned first, then most recently pushed). ~1 request per repo per sync.
  */
-export async function fetchWorkflowRuns(
-  token: string,
-  repos: Repo[],
-): Promise<{ runs: WorkflowRun[]; rateLimit: RateLimit | null }> {
+export async function fetchWorkflowRuns(token: string, repos: Repo[]) {
   let rateLimit: RateLimit | null = null
 
   const perRepo = await mapLimit(repos, 5, async (repo) => {
@@ -187,11 +216,17 @@ export async function fetchWorkflowRuns(
       // but auth / rate-limit / offline errors must bubble up.
       if (err instanceof GitHubError && err.kind !== 'other') throw err
 
-      return []
+      return null
     }
   })
 
-  return { runs: perRepo.flat(), rateLimit }
+  const checked = perRepo.filter((runs) => runs !== null)
+
+  if (!checked.length && repos.length) {
+    throw new GitHubError('other', 'No se pudieron consultar las ejecuciones de Actions de ningún repositorio seleccionado')
+  }
+
+  return { runs: checked.flat(), rateLimit, coverage: { checked: checked.length, total: repos.length }, fetchedAt: new Date().toISOString() }
 }
 
 export async function rerunWorkflowRun(token: string, run: WorkflowRun, mode: RerunMode): Promise<void> {
@@ -274,9 +309,8 @@ export async function fetchPullRequestDetail(token: string, pr: PullRequest): Pr
   }
 }
 
-export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun, attempt?: number): Promise<WorkflowRunDetail> {
-  const runPath = `/repos/${run.repo}/actions/runs/${run.id}`
-  const detailPath = attempt === undefined ? runPath : `${runPath}/attempts/${attempt}`
+export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): Promise<WorkflowRunDetail> {
+  const detailPath = `/repos/${run.repo}/actions/runs/${run.id}/attempts/${run.attempt}`
 
   const { data } = await rest<RawWorkflowJobsResponse>(token, `${detailPath}/jobs?per_page=30`)
 
