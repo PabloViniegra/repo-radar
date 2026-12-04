@@ -6,7 +6,7 @@ import {
   MERGE_METHOD_QUERY,
   PERSONAL_PRS_SEARCH_QUERY,
   PR_DETAIL_QUERY,
-  REPOS_HEAD_QUERY,
+  REPO_INDEX_QUERY,
   REPOS_QUERY,
   REVIEW_SEARCH_QUERY,
   SECONDARY_ISSUES_SEARCH_QUERY,
@@ -22,7 +22,7 @@ import {
   type RawWorkflowJobsResponse,
   type RawWorkflowRun,
   type RawWorkflowRuns,
-  type ReposHeadResponse,
+  type RepoIndexResponse,
   type ReposResponse,
   type ReviewSearchResponse,
   type SecondaryIssuesSearchResponse,
@@ -116,18 +116,14 @@ export async function fetchViewer(token: string): Promise<Viewer> {
   return { login: data.login, name: data.name, avatarUrl: data.avatar_url }
 }
 
-const REPO_BATCH = 25
+// Repo cost is dominated by statusCheckRollup; small batches fired together beat few large ones.
+const REPO_BATCH = 10
+const REPO_BATCH_CONCURRENCY = 10
 const WORKFLOW_RUNS_CONCURRENCY = 8
-
-export interface ActionsRepoCandidate {
-  nameWithOwner: string
-  isArchived: boolean
-  defaultBranch: string | null
-}
 
 export interface FetchDashboardOptions {
   repoCount?: number
-  onRepoCandidates?: (candidates: ActionsRepoCandidate[]) => void
+  onRepoCandidates?: (repos: Repo[]) => void
 }
 
 export interface SecondaryIssuesResult {
@@ -142,7 +138,7 @@ async function fetchRepoBatches(token: string, ids: string[], query: string, onP
 
   for (let i = 0; i < ids.length; i += REPO_BATCH) batches.push(ids.slice(i, i + REPO_BATCH))
 
-  const results = await mapLimit(batches, 4, (batch) => graphql<ReposResponse>(token, query, { ids: batch }, { onPartialErrors }))
+  const results = await mapLimit(batches, REPO_BATCH_CONCURRENCY, (batch) => graphql<ReposResponse>(token, query, { ids: batch }, { onPartialErrors }))
 
   return results.flatMap((r) => r.nodes.filter(isNode<RawRepo>))
 }
@@ -159,7 +155,6 @@ function recordSearchCoverage(
 
 export async function fetchDashboard(token: string, options: FetchDashboardOptions = {}): Promise<DashboardSnapshot> {
   const repoCount = Math.min(options.repoCount ?? 100, 100)
-  const headCount = Math.min(repoCount, REPO_BATCH)
   const searchErrors = new Set<string | number | undefined>()
   let repoError = false
 
@@ -168,45 +163,33 @@ export async function fetchDashboard(token: string, options: FetchDashboardOptio
   }
 
   const [{ viewer, repos }, reviews, personalPrs, assignedIssues] = await Promise.all([
-    graphql<ReposHeadResponse>(token, REPOS_HEAD_QUERY, { headCount, repoCount }, {
+    graphql<RepoIndexResponse>(token, REPO_INDEX_QUERY, { repoCount }, {
       onPartialErrors: (errors) => {
-        repoError = errors.some((error) => error.path?.[1] === 'firstRepos' || error.path?.[1] === 'repoIndex')
+        repoError = errors.some((error) => error.path?.[1] === 'repositories')
       },
     }).then(async (r) => {
-      const indexNodes = r.viewer.repoIndex.nodes.filter((n): n is NonNullable<typeof n> => n !== null)
-
-      options.onRepoCandidates?.(
-        indexNodes.map((n) => ({
-          nameWithOwner: n.nameWithOwner,
-          isArchived: n.isArchived,
-          defaultBranch: n.defaultBranchRef?.name ?? null,
-        })),
-      )
-
-      const byId = new Map<string, RawRepo>()
-
-      for (const node of r.viewer.firstRepos.nodes.filter(isNode<RawRepo>)) byId.set(node.id, node)
-
-      const remaining = indexNodes.filter((n) => !byId.has(n.id))
-      const activeIds = remaining.filter((n) => !n.isArchived).map((n) => n.id)
-      const archivedIds = remaining.filter((n) => n.isArchived).map((n) => n.id)
+      const indexNodes = r.viewer.repositories.nodes.filter((n): n is NonNullable<typeof n> => n !== null)
+      const activeIds = indexNodes.filter((n) => !n.isArchived).map((n) => n.id)
+      const archivedIds = indexNodes.filter((n) => n.isArchived).map((n) => n.id)
 
       const markRepoError = () => {
         repoError = true
       }
 
-      const [activeTail, archivedTail] = await Promise.all([
+      const [active, archived] = await Promise.all([
         fetchRepoBatches(token, activeIds, REPOS_QUERY, markRepoError),
         fetchRepoBatches(token, archivedIds, ARCHIVED_REPOS_QUERY, markRepoError),
       ])
 
-      for (const node of [...activeTail, ...archivedTail]) byId.set(node.id, node)
+      const byId = new Map([...active, ...archived].map((node) => [node.id, node]))
 
       const ordered = indexNodes.flatMap((n) => {
         const repo = byId.get(n.id)
 
-        return repo ? [repo] : []
+        return repo ? [mapRepo(repo)] : []
       })
+
+      options.onRepoCandidates?.(ordered)
 
       return { viewer: r.viewer, repos: ordered }
     }),
@@ -216,7 +199,7 @@ export async function fetchDashboard(token: string, options: FetchDashboardOptio
   ])
 
   const coverage: DashboardCoverage = {}
-  const repositoryPage = viewer.repoIndex
+  const repositoryPage = viewer.repositories
 
   if (repoError || repos.length < repositoryPage.nodes.length) coverage.repos = 'incomplete'
   else if (repositoryPage.pageInfo?.hasNextPage) coverage.repos = 'limited'
@@ -228,7 +211,7 @@ export async function fetchDashboard(token: string, options: FetchDashboardOptio
 
   return {
     viewer: { login: viewer.login, name: viewer.name, avatarUrl: viewer.avatarUrl },
-    repos: repos.map(mapRepo),
+    repos,
     reviewRequested: reviews.reviewRequested?.nodes?.filter(isNode<RawPr>).map(mapPr) ?? null,
     coverage,
     fetchedAt: new Date().toISOString(),

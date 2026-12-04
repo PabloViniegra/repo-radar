@@ -85,37 +85,23 @@ const ISSUE_FIELDS = /* GraphQL */ `
   }
 `
 
-export const REPOS_HEAD_QUERY = /* GraphQL */ `
-  query ReposHead($headCount: Int!, $repoCount: Int!) {
+export const REPO_INDEX_QUERY = /* GraphQL */ `
+  query RepoIndex($repoCount: Int!) {
     viewer {
       login
       name
       avatarUrl
-      firstRepos: repositories(
-        first: $headCount
-        orderBy: { field: PUSHED_AT, direction: DESC }
-        ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
-        affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
-      ) {
-        nodes { ...RepoFields }
-      }
-      repoIndex: repositories(
+      repositories(
         first: $repoCount
         orderBy: { field: PUSHED_AT, direction: DESC }
         ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
         affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
       ) {
-        nodes {
-          id
-          nameWithOwner
-          isArchived
-          defaultBranchRef { name }
-        }
+        nodes { id isArchived }
         pageInfo { hasNextPage }
       }
     }
   }
-  ${REPO_FIELDS}
 `
 
 export const REPOS_QUERY = /* GraphQL */ `
@@ -247,20 +233,12 @@ interface PageInfo {
 
 type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] | null; pageInfo?: PageInfo } | null
 
-export interface RawRepoIndexNode {
-  id: string
-  nameWithOwner: string
-  isArchived: boolean
-  defaultBranchRef: { name: string } | null
-}
-
-export interface ReposHeadResponse {
+export interface RepoIndexResponse {
   viewer: {
     login: string
     name: string | null
     avatarUrl: string
-    firstRepos: { nodes: (RawRepo | Record<string, never> | null)[] }
-    repoIndex: { nodes: (RawRepoIndexNode | null)[]; pageInfo?: PageInfo }
+    repositories: { nodes: ({ id: string; isArchived: boolean } | null)[]; pageInfo?: PageInfo }
   }
 }
 

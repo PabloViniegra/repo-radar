@@ -74,15 +74,14 @@ it('preserves usable search data and marks reviews incomplete on a scoped GraphQ
   vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
     const body = String(init.body)
 
-    if (body.includes('query ReposHead')) {
+    if (body.includes('query RepoIndex')) {
       return Promise.resolve(Response.json({
         data: {
           viewer: {
             login: 'demo',
             name: null,
             avatarUrl: '',
-            firstRepos: { nodes: [] },
-            repoIndex: { nodes: [], pageInfo: { hasNextPage: true } },
+            repositories: { nodes: [], pageInfo: { hasNextPage: true } },
           },
         },
       }))
@@ -118,18 +117,21 @@ it('splits core searches into parallel GraphQL requests and loads secondary issu
     const body = String(init.body)
     queries.push(body)
 
-    if (body.includes('query ReposHead')) {
+    if (body.includes('query RepoIndex')) {
       return Promise.resolve(Response.json({
         data: {
           viewer: {
             login: 'demo',
             name: null,
             avatarUrl: '',
-            firstRepos: { nodes: [rawRepo('alpha')] },
-            repoIndex: { nodes: [{ id: 'alpha', nameWithOwner: 'demo/alpha', isArchived: false, defaultBranchRef: { name: 'main' } }], pageInfo: { hasNextPage: false } },
+            repositories: { nodes: [{ id: 'alpha', isArchived: false }], pageInfo: { hasNextPage: false } },
           },
         },
       }))
+    }
+
+    if (body.includes('query Repos(')) {
+      return Promise.resolve(Response.json({ data: { nodes: [rawRepo('alpha')] } }))
     }
 
     if (body.includes('query ReviewSearch')) {
@@ -163,7 +165,6 @@ it('splits core searches into parallel GraphQL requests and loads secondary issu
   expect(queries.some((q) => q.includes('query PersonalPrsSearch'))).toBe(true)
   expect(queries.some((q) => q.includes('query AssignedIssuesSearch'))).toBe(true)
   expect(queries.some((q) => q.includes('myIssues') || q.includes('repoIssues'))).toBe(false)
-  expect(queries.some((q) => q.includes('query Repos('))).toBe(false)
 
   const secondary = await fetchSecondaryIssues('fixture')
 
@@ -172,17 +173,9 @@ it('splits core searches into parallel GraphQL requests and loads secondary issu
   expect(secondary.coverage).toEqual({ myIssues: 'limited', repoIssues: 'incomplete' })
 })
 
-it('skips statusCheckRollup for archived tail repos and notifies Actions candidates right after ReposHead', async () => {
-  const first25 = Array.from({ length: 25 }, (_, i) => rawRepo(`r${i}`))
-  const tailActive = rawRepo('tail-active', false)
-  const tailArchived = rawRepo('tail-archived', true)
-
-  const allIndex = [...first25, tailActive, tailArchived].map((r) => ({
-    id: r.id,
-    nameWithOwner: r.nameWithOwner,
-    isArchived: r.isArchived,
-    defaultBranchRef: { name: 'main' },
-  }))
+it('keeps the repo index light, skips statusCheckRollup for archived repos and notifies Actions candidates before searches finish', async () => {
+  const raws = [...Array.from({ length: 25 }, (_, i) => rawRepo(`r${i}`)), rawRepo('tail-active', false), rawRepo('tail-archived', true)]
+  const byId = new Map(raws.map((r) => [r.id, r]))
 
   let resolveSearch!: () => void
 
@@ -197,26 +190,24 @@ it('skips statusCheckRollup for archived tail repos and notifies Actions candida
     const body = String(init.body)
     queries.push(body)
 
-    if (body.includes('query ReposHead')) {
+    if (body.includes('query RepoIndex')) {
       return Response.json({
         data: {
           viewer: {
             login: 'demo',
             name: null,
             avatarUrl: '',
-            firstRepos: { nodes: first25 },
-            repoIndex: { nodes: allIndex, pageInfo: { hasNextPage: false } },
+            repositories: { nodes: raws.map((r) => ({ id: r.id, isArchived: r.isArchived })), pageInfo: { hasNextPage: false } },
           },
         },
       })
     }
 
-    if (body.includes('query Repos(')) {
-      return Response.json({ data: { nodes: [tailActive] } })
-    }
+    if (body.includes('query Repos(') || body.includes('query ArchivedRepos(')) {
+      // SAFETY: fetchRepoBatches always sends `{ ids: string[] }` as variables.
+      const { variables } = JSON.parse(body) as { variables: { ids: string[] } }
 
-    if (body.includes('query ArchivedRepos(')) {
-      return Response.json({ data: { nodes: [tailArchived] } })
+      return Response.json({ data: { nodes: variables.ids.map((id) => byId.get(id)) } })
     }
 
     await searchGate
@@ -242,8 +233,9 @@ it('skips statusCheckRollup for archived tail repos and notifies Actions candida
   resolveSearch()
   const result = await pending
 
-  expect(result.repos).toHaveLength(27)
+  expect(result.repos.map((r) => r.id)).toEqual(raws.map((r) => r.id))
   expect(result.repos.find((r) => r.id === 'tail-archived')?.ci).toBeNull()
+  expect(queries.find((q) => q.includes('query RepoIndex'))).not.toContain('defaultBranchRef')
   const archivedQuery = queries.find((q) => q.includes('query ArchivedRepos('))
 
   expect(archivedQuery).toBeDefined()

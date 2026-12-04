@@ -70,15 +70,14 @@ describe('useDashboardQuery startup optimizations', () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
       const body = String(init.body)
 
-      if (body.includes('query ReposHead')) {
+      if (body.includes('query RepoIndex')) {
         return Promise.resolve(Response.json({
           data: {
             viewer: {
               login: 'fresh-user',
               name: 'Fresh',
               avatarUrl: '',
-              firstRepos: { nodes: [] },
-              repoIndex: { nodes: [], pageInfo: { hasNextPage: false } },
+              repositories: { nodes: [], pageInfo: { hasNextPage: false } },
             },
           },
         }))
@@ -118,15 +117,14 @@ describe('useDashboardQuery startup optimizations', () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
       const body = String(init.body)
 
-      if (body.includes('query ReposHead')) {
+      if (body.includes('query RepoIndex')) {
         return Promise.resolve(Response.json({
           data: {
             viewer: {
               login: 'fresh-user',
               name: 'Fresh',
               avatarUrl: '',
-              firstRepos: { nodes: [] },
-              repoIndex: { nodes: [], pageInfo: { hasNextPage: false } },
+              repositories: { nodes: [], pageInfo: { hasNextPage: false } },
             },
           },
         }))
@@ -168,7 +166,7 @@ describe('useDashboardQuery startup optimizations', () => {
     }
   })
 
-  it('prefetches Actions workflow runs into QueryClient as soon as ReposHead resolves', async () => {
+  it('prefetches Actions workflow runs into QueryClient as soon as repos resolve, before searches finish', async () => {
     let resolveSearch!: () => void
 
     const searchGate = new Promise<void>((resolve) => {
@@ -186,16 +184,15 @@ describe('useDashboardQuery startup optimizations', () => {
 
       const body = String(init?.body ?? '')
 
-      if (body.includes('query ReposHead')) {
+      if (body.includes('query RepoIndex')) {
         return Response.json({
           data: {
             viewer: {
               login: 'demo',
               name: null,
               avatarUrl: '',
-              firstRepos: { nodes: [] },
-              repoIndex: {
-                nodes: [{ id: 'r1', nameWithOwner: 'demo/app', isArchived: false, defaultBranchRef: { name: 'main' } }],
+              repositories: {
+                nodes: [{ id: 'r1', isArchived: false }],
                 pageInfo: { hasNextPage: false },
               },
             },
@@ -203,7 +200,29 @@ describe('useDashboardQuery startup optimizations', () => {
         })
       }
 
-      if (body.includes('query Repos(')) return Response.json({ data: { nodes: [] } })
+      if (body.includes('query Repos(')) {
+        return Response.json({
+          data: {
+            nodes: [{
+              id: 'r1',
+              name: 'app',
+              nameWithOwner: 'demo/app',
+              url: 'https://github.com/demo/app',
+              description: null,
+              isPrivate: false,
+              isArchived: false,
+              isFork: false,
+              pushedAt: null,
+              stargazerCount: 0,
+              owner: { login: 'demo' },
+              primaryLanguage: null,
+              defaultBranchRef: { name: 'main', target: null },
+              pullRequests: { totalCount: 0 },
+              issues: { totalCount: 0 },
+            }],
+          },
+        })
+      }
 
       await searchGate
 
@@ -243,15 +262,14 @@ describe('useDashboardQuery startup optimizations', () => {
 
       if (authHeader === 'Bearer tok-a') await userAGate
 
-      if (body.includes('query ReposHead')) {
+      if (body.includes('query RepoIndex')) {
         return Response.json({
           data: {
             viewer: {
               login: authHeader === 'Bearer tok-a' ? 'user-a' : 'user-b',
               name: null,
               avatarUrl: '',
-              firstRepos: { nodes: [] },
-              repoIndex: { nodes: [], pageInfo: { hasNextPage: false } },
+              repositories: { nodes: [], pageInfo: { hasNextPage: false } },
             },
           },
         })
@@ -318,15 +336,14 @@ describe('useDashboardQuery startup optimizations', () => {
     vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
       const body = String(init?.body ?? '')
 
-      if (body.includes('query ReposHead')) {
+      if (body.includes('query RepoIndex')) {
         return Promise.resolve(Response.json({
           data: {
             viewer: {
               login: 'demo',
               name: null,
               avatarUrl: '',
-              firstRepos: { nodes: [] },
-              repoIndex: { nodes: [], pageInfo: { hasNextPage: false } },
+              repositories: { nodes: [], pageInfo: { hasNextPage: false } },
             },
           },
         }))
