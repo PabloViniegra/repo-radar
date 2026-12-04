@@ -48,9 +48,16 @@ async function submitToken() {
         </p>
       </div>
 
-      <p v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
-        <AppIcon name="alert" :size="14" /> {{ auth.error }}
-      </p>
+      <div v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
+        <AppIcon name="alert" :size="14" />
+        <div>
+          <p>{{ auth.error.message }}</p>
+          <details v-if="auth.error.detail" :class="$style.detail">
+            <summary>Detalles</summary>
+            <p class="t-mono selectable">{{ auth.error.detail }}</p>
+          </details>
+        </div>
+      </div>
       <template v-if="mode === 'device'">
         <div v-if="auth.device" :class="$style.device">
           <p class="t-body-sm muted">Introduce este código en github.com</p>
@@ -142,6 +149,17 @@ async function submitToken() {
 .error > :first-child {
   flex-shrink: 0;
   margin-top: 3px;
+}
+.detail {
+  margin-top: var(--space-1);
+}
+.detail summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.detail :global(.t-mono) {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
 }
 .field {
   display: flex;

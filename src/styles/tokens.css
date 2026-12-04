@@ -25,6 +25,7 @@
   --type-title-size: 14px;
   --type-title-line: 20px;
   --type-title-weight: 500;
+  --type-title-light-weight: 300;
   --type-body-size: 14px;
   --type-body-line: 20px;
   --type-body-weight: 400;
@@ -53,7 +54,6 @@
   --size-rail-button: 44px;
   --size-row: 50px;
   --size-workflow-row: 56px;
-  --size-dial: 76px;
   --size-content-max: 1200px;
 
   --radius-sm: 6px;

@@ -5,6 +5,26 @@ const RECENT_RUNS_LIMIT = 60
 
 export type RerunMode = 'failed' | 'all'
 
+const EVENT_LABELS = {
+  push: 'push',
+  pull_request: 'PR',
+  pull_request_target: 'PR',
+  workflow_dispatch: 'manual',
+  schedule: 'programado',
+  release: 'release',
+  merge_group: 'cola de merge',
+  workflow_run: 'tras otro workflow',
+  repository_dispatch: 'externo',
+} as const satisfies Record<string, string>
+
+function isKnownEvent(event: string): event is keyof typeof EVENT_LABELS {
+  return Object.prototype.hasOwnProperty.call(EVENT_LABELS, event)
+}
+
+export function runEventLabel(event: string): string {
+  return isKnownEvent(event) ? EVENT_LABELS[event] : event.replace(/_/g, ' ')
+}
+
 export type RunAttempt = Pick<WorkflowRun, 'id' | 'attempt' | 'sha' | 'status' | 'conclusion'>
 
 export function previousAttempt(run: RunAttempt): number | null {

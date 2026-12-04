@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
       <EmptyState
         icon="plug"
         title="Agente Eve sin configurar"
-        description="Configura la URL de tu despliegue de Eve en Ajustes para empezar."
+        hint="Configura la URL de tu despliegue de Eve en Ajustes para empezar."
       >
         <AppButton variant="primary" icon="gear" @click="goToSettings">Ir a Ajustes</AppButton>
       </EmptyState>

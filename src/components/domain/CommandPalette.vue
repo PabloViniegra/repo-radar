@@ -11,6 +11,7 @@ const EMPTY_QUERY_REPOS = 8
 const MAX_RESULTS = 40
 
 const GROUP_LABELS: Record<CommandGroup, string> = {
+  Attention: 'Requiere atención',
   Navigation: 'Navegación',
   Repositories: 'Repositorios',
   'Pull requests': 'Pull requests',
@@ -29,8 +30,8 @@ const results = computed(() => {
   if (!open.value) return []
   const q = query.value.trim().toLowerCase()
 
-  if (q) return rankByQuery(commands.value, q, MAX_RESULTS)
-  const quick = commands.value.filter((c) => c.group === 'Navigation' || c.group === 'Actions')
+  if (q) return rankByQuery(commands.value.filter((c) => c.group !== 'Attention'), q, MAX_RESULTS)
+  const quick = commands.value.filter((c) => c.group === 'Attention' || c.group === 'Navigation' || c.group === 'Actions')
   const repos = commands.value.filter((c) => c.group === 'Repositories' && !c.secondary).slice(0, EMPTY_QUERY_REPOS)
 
   return [...quick, ...repos]

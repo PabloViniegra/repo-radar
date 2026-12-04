@@ -18,7 +18,7 @@ describe('buildDials', () => {
   it('fills the CI arc as the share of failing repos and names the first one', () => {
     const [ci] = buildDials({ ...empty, failingRepos: [failing('billing'), failing('web')] })
 
-    expect(ci).toMatchObject({ value: 2, fill: 0.5, caption: 'billing en main y 1 más', label: '2 repos con CI fallando', lead: true })
+    expect(ci).toMatchObject({ value: 2, fill: 0.5, caption: 'billing en main y 1 más', label: '2 repos con CI fallando: billing y 1 más', lead: true })
   })
 
   it('leads with reviews when CI is green, and with nothing when both are clear', () => {
@@ -35,10 +35,14 @@ describe('buildDials', () => {
   it('shows an unknown review count when the search is incomplete', () => {
     const dial = buildDials({ ...empty, reviewsIncomplete: true }).find((d) => d.id === 'reviews')
 
-    expect(dial).toMatchObject({ value: null, fill: 0, label: 'Revisiones: consulta incompleta' })
+    expect(dial).toMatchObject({ value: null, fill: null, label: 'Revisiones: consulta incompleta' })
   })
 
-  it('leaves zero dials empty', () => {
-    expect(buildDials(empty).map((d) => d.fill)).toEqual([0, 0, 0, 0])
+  it('gives only CI an arc, since the other totals have no scope to fill against', () => {
+    expect(buildDials({ ...empty, reviewRequested: [pr], personalPrCount: 2 }).map((d) => d.fill)).toEqual([0, null, null, null])
+  })
+
+  it('names the first pending review in its label', () => {
+    expect(buildDials({ ...empty, reviewRequested: [pr] }).find((d) => d.id === 'reviews')?.label).toBe('1 revisión pendiente: o/api #7')
   })
 })

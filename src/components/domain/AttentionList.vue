@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import AttentionRow from './AttentionRow.vue'
-import type { AttentionItem } from '@/domain/attention'
+import { snoozeKey, type AttentionItem } from '@/domain/attention'
 import { resolveAttentionPeekTarget, type PeekTarget } from '@/domain/peek'
 import { clockTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
@@ -24,8 +24,10 @@ const root = useTemplateRef<HTMLElement>('root')
 const list = useTemplateRef<HTMLElement>('list')
 const restore = useTemplateRef<HTMLButtonElement>('restore')
 const expanded = ref(false)
+const lastSnoozed = ref<AttentionItem | null>(null)
 const hidden = computed(() => Math.max(0, props.items.length - props.limit))
 const visible = computed(() => (expanded.value ? props.items : props.items.slice(0, props.limit)))
+const undoItem = computed(() => (lastSnoozed.value && snoozes.keys.includes(snoozeKey(lastSnoozed.value)) ? lastSnoozed.value : null))
 
 const peekTargets = computed(() => {
   const map = new Map<string, PeekTarget>()
@@ -51,6 +53,7 @@ async function snooze(item: AttentionItem, index: number): Promise<void> {
   const neighbour = rows?.[index + 1] ?? rows?.[index - 1]
 
   snoozes.snooze(item)
+  lastSnoozed.value = item
 
   if (!hadFocus) return
 
@@ -61,10 +64,23 @@ async function snooze(item: AttentionItem, index: number): Promise<void> {
   target?.focus()
 }
 
+async function undoSnooze(item: AttentionItem): Promise<void> {
+  snoozes.unsnooze(item)
+  lastSnoozed.value = null
+
+  if (props.items.findIndex((i) => i.id === item.id) >= props.limit) expanded.value = true
+  await nextTick()
+
+  const target = list.value?.querySelector<HTMLElement>(`[data-attention-id="${CSS.escape(item.id)}"] [data-row]`) ?? restore.value ?? list.value?.querySelector<HTMLElement>('[data-row]')
+
+  target?.focus()
+}
+
 async function restoreSnoozed(): Promise<void> {
   const hadFocus = document.activeElement === restore.value
 
   snoozes.restoreAll()
+  lastSnoozed.value = null
 
   if (!hadFocus) return
 
@@ -114,6 +130,7 @@ watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snooz
         :item="item"
         :tick="now"
         :peek-target="peekTargets.get(item.id)"
+        :data-attention-id="item.id"
         @inspect="inspectItem(item.id)"
         @snooze="snooze(item, index)"
       />
@@ -121,9 +138,17 @@ watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snooz
         {{ expanded ? 'Ver menos' : `Ver ${hidden} más` }}
       </button>
     </div>
-    <button v-if="dashboard.snoozedCount" ref="restore" type="button" class="t-body-sm" :class="$style.more" @click="restoreSnoozed">
-      {{ dashboard.snoozedCount === 1 ? 'Restaurar 1 pospuesto' : `Restaurar ${dashboard.snoozedCount} pospuestos` }}
-    </button>
+    <div :class="[$style.snoozed, { [$style.idle]: !dashboard.snoozedCount }]">
+      <p class="t-body-sm muted" :class="$style.undo" role="status">
+        <template v-if="undoItem">
+          <span class="truncate">Pospuesto: {{ undoItem.title }} · {{ undoItem.repo }}</span>
+          <button type="button" :class="$style['undo-btn']" @click="undoSnooze(undoItem)">Deshacer</button>
+        </template>
+      </p>
+      <button v-if="dashboard.snoozedCount" ref="restore" type="button" class="t-body-sm" :class="$style.more" @click="restoreSnoozed">
+        {{ dashboard.snoozedCount === 1 ? 'Restaurar 1 pospuesto' : `Restaurar ${dashboard.snoozedCount} pospuestos` }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -138,6 +163,40 @@ watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snooz
   position: relative;
   display: inline-flex;
   color: var(--color-state-ok);
+}
+.snoozed {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--color-border);
+}
+.idle {
+  border-top: 0;
+}
+.undo:empty {
+  padding: 0;
+}
+.snoozed .more {
+  flex-shrink: 0;
+  width: auto;
+  border-top: 0;
+}
+.undo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+.undo-btn {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-weight: var(--type-body-medium-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .more {
   width: 100%;

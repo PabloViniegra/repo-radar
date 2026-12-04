@@ -7,37 +7,33 @@ import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import PullRequestRow from '@/components/domain/PullRequestRow.vue'
-import { filterBotPrs, partitionBotPrs } from '@/domain/prs'
+import { partitionBotPrs } from '@/domain/prs'
 import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useSettingsStore } from '@/stores/settings'
 import { describeCoverage } from '@/domain/coverage'
 import type { DashboardScope } from '@/domain/types'
 
-type Tab = 'review' | 'mine' | 'assigned' | 'yours'
+type Tab = 'review' | 'yours'
 
 const scopes: Record<Tab, DashboardScope[]> = {
   review: ['reviewRequested'],
-  mine: ['myPrs'],
-  assigned: ['assignedPrs'],
   yours: ['myPrs', 'assignedPrs'],
 }
 
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const botsExpanded = ref(false)
-const tab = useRouteTab<Tab>(['review', 'mine', 'assigned', 'yours'], () => (dashboard.visibleReviewRequested.length || dashboard.coverage.reviewRequested ? 'review' : 'mine'), () => dashboard.loaded)
+const tab = useRouteTab<Tab>(['review', 'yours'], () => (dashboard.visibleReviewRequested.length || dashboard.coverage.reviewRequested ? 'review' : 'yours'), () => dashboard.loaded)
 const coverage = computed(() => describeCoverage(dashboard.coverage, scopes[tab.value]))
 
 const tabs = computed(() => [
   { id: 'review' as const, label: 'Revisión pendiente', count: dashboard.coverage.reviewRequested ? undefined : dashboard.visibleReviewRequested.length, state: 'caution' as const },
-  { id: 'mine' as const, label: 'Creados por mí', count: dashboard.coverage.myPrs ? undefined : filterBotPrs(dashboard.myPrs, settings.showBotPrs).length },
-  { id: 'assigned' as const, label: 'Asignados', count: dashboard.coverage.assignedPrs ? undefined : filterBotPrs(dashboard.assignedPrs, settings.showBotPrs).length },
-  { id: 'yours' as const, label: 'Tuyos y asignados', count: dashboard.personalPrsIncomplete ? undefined : dashboard.personalPrCount },
+  { id: 'yours' as const, label: 'Tus PRs', count: dashboard.personalPrsIncomplete ? undefined : dashboard.personalPrCount },
 ])
 
 const sorted = computed(() => {
-  const source = { review: dashboard.reviewRequested, mine: dashboard.myPrs, assigned: dashboard.assignedPrs, yours: dashboard.personalPrs }[tab.value]
+  const source = { review: dashboard.reviewRequested, yours: dashboard.personalPrs }[tab.value]
 
   return [...source].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 })
@@ -48,9 +44,7 @@ const empty = computed(
   () =>
     ({
       review: { title: 'No hay revisiones pendientes', hint: 'Nadie está esperando tu revisión.' },
-      mine: { title: 'No tienes pull requests abiertos', hint: 'Los pull requests que abras aparecerán aquí.' },
-      assigned: { title: 'Nada asignado', hint: undefined },
-      yours: { title: 'Sin PRs abiertos creados por ti o asignados', hint: undefined },
+      yours: { title: 'Sin PRs abiertos creados por ti o asignados', hint: 'Los pull requests que abras o te asignen aparecerán aquí.' },
     })[tab.value],
 )
 

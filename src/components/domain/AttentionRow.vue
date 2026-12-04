@@ -23,12 +23,12 @@ function label(): string {
 
 <template>
   <div class="row" :class="$style['att-row']">
-    <a :href="item.url" data-row :class="$style.link" :aria-label="label()" @click.prevent="openExternal(item.url)">
+    <a :href="item.url" data-row :class="[$style.link, { [$style['no-subject']]: !hasSubject() }]" :aria-label="label()" @click.prevent="openExternal(item.url)">
       <AppIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
-      <RepoName :class="$style.repo" :full="item.repo" strong />
-      <span :class="[$style.title, hasSubject() && 't-body-sm muted']">{{ item.title }}</span>
+      <span class="t-body-sm" :class="[$style.title, $style[`c-${item.state}`]]">{{ item.title }}</span>
       <span v-if="hasSubject()" class="t-body-medium" :class="$style.detail" :title="item.detail">{{ item.detail }}</span>
-      <span v-if="item.at" class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(item.at)">{{ relativeTime(item.at, tick) }}</span>
+      <RepoName :class="$style.repo" :full="item.repo" />
+      <span class="t-body-sm subtle" :class="$style.time" :title="item.at ? absoluteTime(item.at) : undefined">{{ item.at ? relativeTime(item.at, tick) : '' }}</span>
     </a>
     <button
       v-if="peekTarget"
@@ -40,6 +40,7 @@ function label(): string {
     >
       <AppIcon name="eye" :size="14" />
     </button>
+    <span v-else :class="$style.slot" aria-hidden="true" />
     <button
       :class="$style.ask"
       aria-label="Posponer hasta que cambie"
@@ -83,6 +84,7 @@ function label(): string {
 .repo {
   flex: 0 1 170px;
   min-width: 0;
+  margin-left: auto;
 }
 .title {
   flex: 0 1 auto;
@@ -94,12 +96,20 @@ function label(): string {
 .detail {
   flex: 1 1 0;
   min-width: 12ch;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .time {
+  flex-shrink: 0;
+  min-inline-size: 9ch;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.slot {
+  flex-shrink: 0;
+  width: 28px;
 }
 .c-alert {
   color: var(--color-state-alert);
@@ -123,13 +133,6 @@ function label(): string {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--motion-ease-out);
-}
-.att-row:hover .ask,
-.att-row:focus-within .ask,
-.ask:focus-visible {
-  opacity: 1;
 }
 .ask:hover {
   background: var(--color-surface);
@@ -152,8 +155,9 @@ function label(): string {
     overflow-wrap: anywhere;
   }
   .repo {
-    grid-area: 2 / 2 / 3 / 4;
+    grid-area: 3 / 2 / 4 / 4;
     display: flex;
+    margin-left: 0;
   }
   .repo > span {
     min-width: 0;
@@ -164,9 +168,14 @@ function label(): string {
     flex-shrink: 0;
     max-width: 100%;
   }
+  .no-subject .repo {
+    grid-area: 2 / 2 / 3 / 4;
+  }
   .detail {
-    grid-area: 3 / 2 / 4 / 4;
+    grid-area: 2 / 2 / 3 / 4;
     min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .time {
     grid-area: 1 / 3;

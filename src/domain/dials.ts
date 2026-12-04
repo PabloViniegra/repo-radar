@@ -4,8 +4,8 @@ import type { Issue, PullRequest, Repo } from './types'
 export interface Dial {
   id: 'ci' | 'reviews' | 'prs' | 'issues'
   value: number | null
-  /** Arc proportion in [0, 1]. */
-  fill: number
+  /** Arc proportion in [0, 1], or null when the total has no scope to measure against. */
+  fill: number | null
   title: string
   caption: string
   label: string
@@ -31,7 +31,7 @@ function more(first: string, n: number): string {
   return n > 1 ? `${first} y ${n - 1} más` : first
 }
 
-/** The Overview dial row (DESIGN.md › Dial): CI is the only dial with a scope, so it is the only partial arc. */
+/** The Overview totals strip (DESIGN.md › Totals): CI is the only total with a scope, so it is the only one with an arc. */
 export function buildDials(input: DialInput): Dial[] {
   const ci = input.failingRepos.length
   const reviews = input.reviewRequested.length
@@ -48,23 +48,25 @@ export function buildDials(input: DialInput): Dial[] {
       fill: input.repoCount ? ci / input.repoCount : 0,
       title: 'CI fallando',
       caption: failing ? more(`${failing.name} en ${failing.defaultBranch ?? 'la rama principal'}`, ci) : `De ${input.repoCount} repos visibles`,
-      label: `${ci} ${plural(ci, 'repo con CI fallando', 'repos con CI fallando')}`,
+      label: `${ci} ${plural(ci, 'repo con CI fallando', 'repos con CI fallando')}${failing ? `: ${more(failing.name, ci)}` : ''}`,
       state: 'alert',
     },
     {
       id: 'reviews',
       value: input.reviewsIncomplete ? null : reviews,
-      fill: reviews && !input.reviewsIncomplete ? 1 : 0,
+      fill: null,
       title: 'Revisiones',
       caption: input.reviewsIncomplete ? 'Consulta incompleta' : review ? more(`${review.repo.split('/')[1] ?? review.repo} #${review.number}`, reviews) : 'Nadie te espera',
-      label: input.reviewsIncomplete ? 'Revisiones: consulta incompleta' : `${reviews} ${plural(reviews, 'revisión pendiente', 'revisiones pendientes')}`,
+      label: input.reviewsIncomplete
+        ? 'Revisiones: consulta incompleta'
+        : `${reviews} ${plural(reviews, 'revisión pendiente', 'revisiones pendientes')}${review ? `: ${more(`${review.repo} #${review.number}`, reviews)}` : ''}`,
       state: 'caution',
       to: '/pulls?tab=review',
     },
     {
       id: 'prs',
       value: input.personalPrsIncomplete ? null : prs,
-      fill: prs && !input.personalPrsIncomplete ? 1 : 0,
+      fill: null,
       title: 'Tus PRs',
       caption: input.personalPrsIncomplete ? 'Cobertura parcial' : 'Creados por ti o asignados',
       label: input.personalPrsIncomplete ? 'Tus PRs: cobertura parcial' : `${prs} ${plural(prs, 'PR tuyo o asignado', 'PRs tuyos o asignados')}`,
@@ -73,7 +75,7 @@ export function buildDials(input: DialInput): Dial[] {
     {
       id: 'issues',
       value: input.issuesIncomplete ? null : issues,
-      fill: issues && !input.issuesIncomplete ? 1 : 0,
+      fill: null,
       title: 'Issues',
       caption: input.issuesIncomplete ? 'Cobertura parcial' : 'Asignados a ti',
       label: input.issuesIncomplete ? 'Issues asignados: cobertura parcial' : `${issues} ${plural(issues, 'issue asignado', 'issues asignados')}`,

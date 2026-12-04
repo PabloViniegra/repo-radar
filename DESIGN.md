@@ -86,6 +86,11 @@ typography:
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
+  title-light:
+    fontFamily: Hanken Grotesk
+    fontSize: 14px
+    fontWeight: 300
+    lineHeight: 20px
   body:
     fontFamily: Hanken Grotesk
     fontSize: 14px
@@ -139,7 +144,6 @@ spacing:
   rail-button: 44px
   row: 50px
   workflow-row: 56px
-  dial: 76px
   content-max: 1200px
 motion:
   fast:
@@ -254,10 +258,10 @@ components:
   dial:
     backgroundColor: "{colors.dark.surface}"
     textColor: "{colors.dark.text}"
-    typography: "{typography.display}"
-    rounded: "{rounded.xl}"
-    size: "{spacing.dial}"
-    padding: 18px
+    typography: "{typography.headline-md}"
+    rounded: "{rounded.lg}"
+    size: "{spacing.rail-button}"
+    padding: 8px
   dial-lead:
     backgroundColor: "{colors.dark.surface-raised}"
   list-row:
@@ -361,7 +365,7 @@ Dark is the default theme because this is a desktop developer tool. Light ("whit
 
 Tokens are grouped as `colors.dark.*` and `colors.light.*` with identical keys. Components reference the `dark` group in the front matter; at runtime both groups are exposed as the same CSS custom properties under `:root[data-theme="dark"]` and `:root[data-theme="light"]`, so components never know which theme is active.
 
-**Housing.** `background` is the chassis (window, titlebar, rail). `surface` is a panel or dial set into it. `surface-raised` is anything lifted toward the hand: hovered and selected rows, the lead dial, secondary buttons, the checked switch position. `surface-sunken` is a well pressed into the housing: inputs and switch tracks. `border` separates rows inside a panel; panels themselves have no outline. Text uses three levels: `text`, `text-muted` (metadata, inactive controls) and `text-subtle` (timestamps, placeholders).
+**Housing.** `background` is the chassis (window, titlebar, rail). `surface` is a panel or dial set into it. `surface-raised` is anything lifted toward the hand: hovered and selected rows, the lead total, secondary buttons, the checked switch position. `surface-sunken` is a well pressed into the housing: inputs and switch tracks. `border` separates rows inside a panel; panels themselves have no outline. Text uses three levels: `text`, `text-muted` (metadata, inactive controls) and `text-subtle` (timestamps, placeholders).
 
 **Controls.** `primary` is the inverted control (the active rail button, the main action in a dialog). `signal` is reserved for the Sync key; it never marks state, links or selection.
 
@@ -403,12 +407,13 @@ The only other non-semantic color is `focus`, used exclusively for keyboard focu
 
 Fallbacks: `"Hanken Grotesk", -apple-system, "Segoe UI", system-ui, sans-serif` and `"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace`.
 
-- `display` — the number inside a dial. Tabular numerals.
+- `display` — reserved for a single large figure; the totals strip uses `headline-md` with tabular numerals.
 - `headline-lg` — page titles, set light (300): the product name in `text` weight 500 followed by the account in 300 is the signature header.
+- `title-light` — the account login after the product name in the titlebar, in `text-muted`.
 - `headline-md` — section titles.
-- `title` — dial labels and repo names in rows.
+- `title` — total labels and repo names in rows.
 - `body` / `body-medium` — default text / emphasised text and buttons.
-- `body-sm` — row metadata and dial captions. `caption` — badges and tooltips.
+- `body-sm` — row metadata and total captions. `caption` — badges and tooltips.
 - `mono` / `mono-sm` — SHAs, branches, durations, timestamps / rail counters and keyboard hints.
 
 Rules: three weights on screen (300, 400, 500), never 600 or bolder. No uppercase text anywhere, including labels. Repo names render as `owner/` in `text-muted` followed by `name` in `text`. Times are relative ("3m ago"), with the absolute timestamp in a tooltip.
@@ -421,13 +426,13 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Repo Radar  tidewater   [ ⌘K  Search repos, PRs, runs… ]   2m ago  ◐ │ titlebar 44px
 ├──────┬───────────────────────────────────────────────────────────────┤
-│ (◉)  │                            ( All | Pinned | Mine | Failing )  │
-│ (⇄)7 │ ╭──────────────────╮ ╭──────────╮ ╭──────────╮ ╭──────────╮   │
-│ (▷)3 │ │ ◔ 1  Failing CI  │ │ ◔ 2 Revs │ │ ◕ 7 PRs  │ │ ◑ 14 Iss │   │ dials
-│ (◌)14│ ╰──────────────────╯ ╰──────────╯ ╰──────────╯ ╰──────────╯   │
+│ (◉)  │ Needs attention 2                                             │
+│ (⇄)7 │ ╭───────────────────────────────────────────────────────────╮ │
+│ (▷)3 │ │ ● acme/api    CI failing on main              12m   (↗)   │ │ panel
+│ (◌)14│ │ ● #142 Add rate limit headers   Review requested 1h (↗)   │ │
+│      │ ╰───────────────────────────────────────────────────────────╯ │
 │      │ ╭───────────────────────────────────────────────────────────╮ │
-│      │ │ ● acme/api    CI failing on main              12m   (↗)   │ │ panel
-│ (⚙)  │ │ ● #142 Add rate limit headers   Review requested 1h (↗)   │ │
+│ (⚙)  │ │ [◔1 Failing CI] │ 2 Reviews │ 7 Your PRs │ 14 Issues      │ │ totals
 │ (⟳)  │ ╰───────────────────────────────────────────────────────────╯ │
 └──────┴───────────────────────────────────────────────────────────────┘
   rail 76px                           content padding 24px, max 1200px
@@ -436,9 +441,9 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 - **Titlebar:** custom (`decorations: false`), 44px, on `background` with no bottom line. Empty areas carry `data-tauri-drag-region`. Window controls are round 28px ghost buttons on the right (Windows/Linux); a hovered close button uses `state-alert`.
 - **Rail:** replaces a text sidebar. A single column of round `rail-button`s on `background`: Overview, Pull requests, Actions, Issues, then Settings at the bottom above the signal Sync key. Each destination carries a `counter` on its top-right edge and a tooltip with its name and shortcut. The rail never collapses.
 - **Scope switch:** the Overview repository scope (All / Pinned / Mine / Failing) is a `segmented` switch aligned right in the page header; pinned repositories live there instead of in navigation.
-- **Content:** `spacing.6` padding, `spacing.4` between dials and panels, `spacing.8` between sections, `content-max` width.
-- **Dials row:** four dials in an asymmetric grid; the lead dial (failing CI if any, otherwise pending reviews) sits on `surface-raised`.
-- **Rows** are 50px (`spacing.row`) inside a `panel`. Workflow runs use 56px (`spacing.workflow-row`). In narrow content areas, attention rows put the reason on its own line.
+- **Content:** `spacing.6` padding, `spacing.4` between panels, `spacing.8` between sections, `content-max` width.
+- **Totals strip:** under the attention panel, one `surface` panel split into four equal segments; the lead total (failing CI if any, otherwise pending reviews) sits on `surface-raised`. Two columns below 720px of content.
+- **Rows** are 50px (`spacing.row`) inside a `panel`. Workflow runs use 56px (`spacing.workflow-row`). Attention rows read icon · reason (body-sm, in the state colour) · subject · repo, with time on a fixed right-aligned track so times line up down the list; in narrow content areas the subject and repo wrap below the reason. Row actions (peek, snooze, Eve, pin) stay visible in `text-subtle` so they are discoverable and keep 3:1 contrast; hover lifts them to `text`.
 - **Window:** minimum 960×600, default 1280×800.
 
 ## Elevation & Depth
@@ -447,7 +452,7 @@ Depth is **physical tone**, not lines: `surface-sunken` → `background` → `su
 
 Two tactile treatments are allowed on in-flow elements:
 
-- **Raised** (rail buttons, secondary buttons, checked switch position, lead dial): a 1px top highlight `inset 0 1px 0 rgb(255 255 255 / .05)` plus `0 1px 2px rgb(0 0 0 / .4)`. In light theme the highlight is pure white and the drop is `rgb(0 0 0 / .08)`.
+- **Raised** (rail buttons, secondary buttons, checked switch position, lead total): a 1px top highlight `inset 0 1px 0 rgb(255 255 255 / .05)` plus `0 1px 2px rgb(0 0 0 / .4)`. In light theme the highlight is pure white and the drop is `rgb(0 0 0 / .08)`.
 - **Sunken** (inputs, switch tracks, unlit lamps): `inset 0 1px 3px rgb(0 0 0 / .5)`; light theme uses `rgb(0 0 0 / .10)`.
 
 Floating layers only:
@@ -460,7 +465,7 @@ Floating layers only:
 - `sm` 6px — kbd, label swatches.
 - `md` 10px — inputs, tooltips.
 - `lg` 14px — rows (hover and selected fills are inset 8px from the panel edge).
-- `xl` 22px — panels, dials, command palette and dialogs.
+- `xl` 22px — panels, the totals strip, command palette and dialogs.
 - `full` — every button, rail buttons, the segmented switch, badges, counters, lamps, avatars.
 
 All buttons are round (icon-only) or pill-shaped (with label); there are no square-cornered controls. Lines are always 1px and only separate rows. There are no thick strokes or colored edges: a failed workflow row is marked by its lit `state-alert` lamp and `surface-raised` fill.
@@ -507,25 +512,25 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Counter** — a `full` pill in `mono-sm`, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px icon plus label on the state container, no border. The compact variant, used in rows, is the 16px state icon in the state foreground with a tooltip; lamps are reserved for repo health.
 - **StatusLamp** — 10px. Lit lamps use the state foreground; `state-alert` adds a 3px ring of its container; `caution` for running CI pulses; unlit lamps are sunken `surface-raised`.
-- **Dial** — a `panel` holding a ring (`spacing.dial`) whose arc shows the value over a `surface-sunken` track: the CI dial fills by failing repos of all repos, the others fill completely when non-zero. The arc uses the dial's state foreground (`state-alert`, `state-caution`) or `text` when it has no state; the number in `display` at its centre, a `title` label and a `body-sm` caption naming the subject ("billing-api on main, 12m"). A zero renders the number in `text-subtle` with an empty arc. The CI dial applies the failing scope and focuses Repositories; the others link to their view or tab.
+- **Total** — one segment of the totals strip: the number in `headline-md` (tabular), a `title` label and a one-line `body-sm` caption naming the subject ("billing-api on main"). A zero renders in `text-subtle`. Only failing CI has a scope to measure against, so only a leading CI total draws a ring (`spacing.rail-button`): its arc is failing repos of all visible repos, in `state-alert`, over a `surface-sunken` track. A leading reviews total colours its number `state-caution` instead. The accessible name carries the count and the caption's subject. The CI total applies the failing scope and focuses Repositories; the others link to their view or tab.
 - **Tabs** — a `segmented` switch, not underline tabs; a counter follows each label.
-- **Tooltip** — inverted (`tooltip` / `on-tooltip`).
-- **Skeleton** — `surface-raised` bars with a `border-strong` shimmer, matching the final row or dial shape. Lists never use generic spinners.
+- **Tooltip** — inverted (`tooltip` / `on-tooltip`). Rail tooltips also appear immediately on `:focus-visible`, so keyboard users see the name and shortcut.
+- **Skeleton** — `surface-raised` bars with a `border-strong` shimmer, matching the final row or strip shape. Lists never use generic spinners.
 - **Kbd** — raised `mono-sm` keycaps.
 
 **Domain**
 
-- **RepoRow** — health lamp · `owner/name` · language logo (`lang-*`: official Simple Icons mark, monochrome in `text-muted`, inset to Phosphor's optical size; a Phosphor glyph when no official mark exists, `lang-generic` when unmapped) + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin · round open button. Click opens the repo on GitHub; the pin toggles pinned state. The name is the row's real link and its only `j`/`k` target; Eve and pin stay in the Tab order, while the PR, CI and issue shortcuts are pointer-only because the repo link reaches the same pages.
+- **RepoRow** — health lamp · `owner/name` · language logo (`lang-*`: official Simple Icons mark, monochrome in `text-muted`, inset to Phosphor's optical size; a Phosphor glyph when no official mark exists, `lang-generic` when unmapped) + name · PR counter · CI badge (compact) · issue counter · default branch (`mono`) · relative push time · pin · round open button. Click opens the repo on GitHub; the pin toggles pinned state. The name is the row's real link and its only `j`/`k` target; Eve and pin stay in the Tab order. The PR counter, CI badge and issue counter are read-only, so a near-miss click opens the repo instead of a different page.
 - **PullRequestRow** — state icon · title (`body-medium`; `text-muted` if draft) · `#number` (`text-subtle`) · repo · labels · CI badge · review decision · author avatar · relative time.
 - **WorkflowRunRow** — status icon · workflow name · branch chip (`mono`) · 7-char SHA · event · duration (`mono`, tabular) · relative time. Failed runs sit on `surface-raised` with a lit `state-alert` lamp.
 - **IssueRow** — state icon · title · `#number` · labels · assignee avatars (at most 3 stacked) · comment count · relative time.
-- **Dials** — replaces the attention totals: the four-dial row above the attention panel (Failing CI, Reviews, Your PRs, Issues), with the lead dial chosen by severity.
+- **Totals** — a secondary summary under the attention panel (Failing CI, Reviews, Your PRs, Issues), with the lead total chosen by severity. The attention list stays the primary answer.
 - **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-alert`), up to 6 items sorted by severity: failing CI on the default branch > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time) and sit on `surface-raised`. The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` in the state foreground. The empty state is `check-circle` in `state-ok` with "All clear" and one ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". A failed first load replaces the skeletons with an error empty state and Retry instead of shimmering forever.
 - **CommandPalette** — `⌘K` / `Ctrl+K`. Groups: Navigation, Repositories, Pull requests, Issues. Fuzzy filter; ↑/↓ moves, Enter opens, Esc closes.
 - **SyncIndicator** — the signal key in the rail plus "2m ago" (`mono`, `text-subtle`) in the titlebar. The key's icon spins while syncing. On error it shows `alert`, with the reason in a tooltip.
 - **AuthScreen** — a centered 400px `panel` offering GitHub OAuth Device Flow (the user code is shown in large `mono` in a sunken well with a copy button) or a personal access token as an alternative.
 
-**Data states.** Every data-backed view designs all of these: first load (skeleton rows and dials), loaded, empty (24px icon in `text-subtle` + one line), refreshing (content stays, the signal key spins, no layout shift) and error (an inline panel on `state-alert-container` with a Retry button; a rate limit shows its reset time). When offline, a 32px banner under the titlebar on `state-caution-container` reads "Offline — showing data from 14:32".
+**Data states.** Every data-backed view designs all of these: first load (skeleton rows and totals strip), loaded, empty (24px icon in `text-subtle` + one line), refreshing (content stays, the signal key spins, no layout shift) and error (an inline panel on `state-alert-container` with a Retry button; a rate limit shows its reset time). When offline, a 32px banner under the titlebar on `state-caution-container` reads "Offline — showing data from 14:32".
 
 **Keyboard.** `⌘K` palette · `r` refresh · `/` focus the page filter (opens the palette where there is none) · `g o` / `g p` / `g a` / `g i` / `g s` go to Overview / Pull requests / Actions / Issues / Settings · `j` / `k` move through lists · `Enter` / `o` open · `f` cycles the Overview repository scope · `?` shows the shortcut sheet · `Esc` in a filter clears it, then leaves it. Settings can disable character-only shortcuts.
 

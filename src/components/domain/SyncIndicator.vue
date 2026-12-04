@@ -18,8 +18,8 @@ useSpin(icon, () => dashboard.syncing)
     :class="$style.key"
     :title="tooltip"
     :aria-label="`Actualizar. ${tooltip}`"
-    :disabled="dashboard.syncing"
-    @click="dashboard.sync()"
+    :aria-disabled="dashboard.syncing || undefined"
+    @click="dashboard.syncing || dashboard.sync()"
   >
     <span ref="icon" :key="failed ? 'alert' : 'sync'" :class="$style.icon"><AppIcon :name="failed ? 'alert' : 'sync'" :size="20" /></span>
     <RadarPing :class="$style.ping" :trigger="failed || dashboard.syncing ? null : dashboard.runsSyncedAt" />
@@ -43,7 +43,7 @@ useSpin(icon, () => dashboard.syncing)
 .key:hover {
   opacity: 0.9;
 }
-.key:disabled {
+.key[aria-disabled='true'] {
   cursor: progress;
 }
 .icon {

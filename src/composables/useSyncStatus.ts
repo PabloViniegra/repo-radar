@@ -14,9 +14,9 @@ export function useSyncStatus() {
   const text = computed(() => {
     void now.value // re-render as time passes
 
-    if (dashboard.syncing) return 'Sincronizando…'
-
     const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Sin sincronizar'
+
+    if (dashboard.syncing) return dashboard.lastSyncedAt ? `${when} · sincronizando` : 'Sincronizando…'
     const err = dashboard.error
 
     if (!err) return when

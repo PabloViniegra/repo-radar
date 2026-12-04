@@ -22,6 +22,12 @@ export const useSnoozesStore = defineStore('snoozes', () => {
     keys.value = [...keys.value, snoozeKey(item)]
   }
 
+  function unsnooze(item: AttentionItem): void {
+    const key = snoozeKey(item)
+
+    keys.value = keys.value.filter((k) => k !== key)
+  }
+
   function restoreAll(): void {
     keys.value = []
   }
@@ -40,5 +46,5 @@ export const useSnoozesStore = defineStore('snoozes', () => {
     }
   })
 
-  return { keys, snooze, restoreAll, prune }
+  return { keys, snooze, unsnooze, restoreAll, prune }
 })

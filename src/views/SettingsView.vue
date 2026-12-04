@@ -74,6 +74,7 @@ onMounted(() => {
               <div :class="$style.setting">
                 <div :class="$style.copy">
                   <span>Repositorios revisados para Actions</span>
+                  <span class="t-caption subtle">Los más activos, con prioridad para los fijados; si los fijados superan el límite, se revisan todos. Hasta 15 ejecuciones por repositorio.</span>
                   <span class="t-caption" :class="actionsQuota.high ? $style.caution : 'subtle'">
                     Consumo estimado: <span class="t-mono">~{{ actionsQuota.perHour }} req/h</span>
                     <template v-if="actionsQuota.high"> · alto frente a tu cuota por hora</template>

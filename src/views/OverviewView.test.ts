@@ -90,7 +90,7 @@ it('abre los repositorios con CI fallando y limpia la búsqueda anterior', async
     filter.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
 
-    const total = root.querySelector<HTMLButtonElement>('button[aria-label="1 repo con CI fallando"]')
+    const total = root.querySelector<HTMLButtonElement>('button[aria-label^="1 repo con CI fallando:"]')
     expect(total).not.toBeNull()
     total?.click()
     await nextTick()

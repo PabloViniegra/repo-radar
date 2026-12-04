@@ -6,7 +6,7 @@ import RepoName from './RepoName.vue'
 import RerunButton from './RerunButton.vue'
 import type { WorkflowRun } from '@/domain/types'
 import { isRunActive, isRunFailed, runMeta } from '@/domain/state'
-import { rerunMode } from '@/domain/runs'
+import { rerunMode, runEventLabel } from '@/domain/runs'
 import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
@@ -55,7 +55,7 @@ const timing = computed(() => {
 
       <span class="t-mono truncate" :class="$style.branch" :title="run.branch">{{ run.branch }}</span>
       <span class="t-mono subtle selectable" :class="$style.sha" :title="run.sha">{{ run.sha.slice(0, 7) }}</span>
-      <span class="t-body-sm subtle" :class="$style.event">{{ run.event.replace(/_/g, ' ') }}</span>
+      <span class="t-body-sm subtle" :class="$style.event">{{ runEventLabel(run.event) }}</span>
       <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
       <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
     </a>
@@ -175,14 +175,6 @@ const timing = computed(() => {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--motion-ease-out);
-}
-.run-row:hover .ask,
-.run-row:focus-within .ask,
-.ask:focus-visible,
-.ask[data-state] {
-  opacity: 1;
 }
 .ask[aria-disabled='true'] {
   cursor: progress;

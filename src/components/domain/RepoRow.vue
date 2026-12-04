@@ -68,30 +68,26 @@ const pushed = computed(() => {
       </template>
     </span>
 
-    <button
+    <span
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
       :title="`${repo.openPrs} ${repo.openPrs === 1 ? 'pull request abierto' : 'pull requests abiertos'}`"
-      :aria-label="`${repo.openPrs} pull requests abiertos, abrir en GitHub`"
-      @click.stop="openExternal(`${repo.url}/pulls`)"
+      aria-hidden="true"
     >
       <AppIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
-    </button>
+    </span>
 
     <span :class="$style.ci">
-      <button v-if="ci" :class="$style['ci-btn']" :aria-label="`${ci.label}, abrir Actions en GitHub`" @click.stop="openExternal(`${repo.url}/actions`)">
-        <StatusBadge :meta="ci" compact />
-      </button>
+      <StatusBadge v-if="ci" :meta="ci" compact />
       <span v-else class="subtle" title="Sin comprobaciones en la rama principal">—</span>
     </span>
 
-    <button
+    <span
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
       :title="`${repo.openIssues} ${repo.openIssues === 1 ? 'issue abierto' : 'issues abiertos'}`"
-      :aria-label="`${repo.openIssues} issues abiertos, abrir en GitHub`"
-      @click.stop="openExternal(`${repo.url}/issues`)"
+      aria-hidden="true"
     >
       <AppIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
-    </button>
+    </span>
 
     <span class="t-body-sm subtle truncate" :class="$style.meta" :title="absoluteTime(repo.pushedAt)">
       <span v-if="repo.defaultBranch" class="t-mono" :class="$style.branch">{{ repo.defaultBranch }}</span>
@@ -154,31 +150,17 @@ const pushed = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
   padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
   color: var(--color-text-muted);
   font-size: var(--type-body-sm-size);
   font-variant-numeric: tabular-nums;
 }
-.metric:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
 .metric--zero {
   color: var(--color-text-subtle);
 }
-.ci,
-.ci-btn {
+.ci {
   display: inline-flex;
   justify-content: center;
-}
-.ci-btn {
-  border: 0;
-  background: none;
-  padding: 0;
 }
 .meta {
   text-align: right;
@@ -198,17 +180,9 @@ const pushed = computed(() => {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--motion-ease-out);
 }
-.repo-row:hover .pin,
-.repo-row:focus-within .pin,
-.repo-row:hover .ask,
-.repo-row:focus-within .ask,
-.pin--on,
-.pin:focus-visible,
-.ask:focus-visible {
-  opacity: 1;
+.pin--on {
+  color: var(--color-text);
 }
 .pin:hover,
 .ask:hover {

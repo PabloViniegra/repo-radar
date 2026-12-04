@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { failingRuns, passedOnRetry, previousAttempt, rerunMode, type RunAttempt } from './runs'
+import { failingRuns, passedOnRetry, previousAttempt, rerunMode, runEventLabel, type RunAttempt } from './runs'
 import type { WorkflowRun } from './types'
 
 const run = (status: WorkflowRun['status'], conclusion: string | null): WorkflowRun => ({
@@ -91,4 +91,8 @@ describe('failingRuns', () => {
 
     expect(failingRuns([pr, at('2026-01-02T00:00:00Z', {})])).toEqual([pr])
   })
+})
+
+it('names run triggers in Spanish and falls back to the raw event without underscores', () => {
+  expect(['workflow_dispatch', 'schedule', 'pull_request', 'check_suite'].map(runEventLabel)).toEqual(['manual', 'programado', 'PR', 'check suite'])
 })

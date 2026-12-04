@@ -31,6 +31,7 @@ const coverageError = computed<SyncError | null>(() => {
 
 const previous = computed(() => dashboard.runsPrevious || !!dashboard.runsError)
 const provisional = computed(() => previous.value || !!coverageError.value)
+const repoCount = computed(() => coverage.value?.total ?? settings.actionsRepoLimit)
 
 const tabs = computed(() => [
   { id: 'failing' as const, label: 'Fallidas', count: provisional.value ? undefined : dashboard.failingRuns.length, state: 'alert' as const },
@@ -56,9 +57,8 @@ const emptyTitle = computed(() => {
     <header class="page-header">
       <h1 class="t-headline-lg">Actions</h1>
       <div class="t-body-sm muted">
-        <p>Hasta 15 ejecuciones por repositorio. Se consultan hasta {{ settings.actionsRepoLimit }} repositorios por actividad, con prioridad para los fijados. Si los fijados superan ese número, se consultan todos.</p>
         <p :class="$style.status" role="status">
-          <template v-if="dashboard.runsSyncedAt">{{ previous ? 'Datos de la consulta anterior' : 'Última consulta de Actions' }} · {{ clockTime(dashboard.runsSyncedAt) }}.</template>
+          <template v-if="dashboard.runsSyncedAt">{{ previous ? 'Datos de la consulta anterior' : 'Última consulta de Actions' }} · {{ clockTime(dashboard.runsSyncedAt) }} · {{ repoCount }} {{ repoCount === 1 ? 'repo' : 'repos' }}, hasta 15 ejecuciones cada uno.</template>
           <template v-if="dashboard.runsUpdating"> Actualizando ejecuciones…</template>
         </p>
       </div>

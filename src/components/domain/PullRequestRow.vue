@@ -162,14 +162,6 @@ const updated = computed(() => {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--motion-ease-out);
-}
-.pr-row:hover .ask,
-.pr-row:focus-within .ask,
-.ask:focus-visible,
-.ask[data-state] {
-  opacity: 1;
 }
 .ask[aria-disabled='true'] {
   cursor: progress;

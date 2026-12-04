@@ -15,23 +15,46 @@ interface RailItem {
   icon: IconName
   shortcut: string
   count?: number
+  unit?: (n: number) => string
   state?: UiState
 }
+
+const plural = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`
 
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 
 const items = computed<RailItem[]>(() => [
-  { to: '/', label: 'Resumen', icon: 'home', shortcut: 'G O' },
-  { to: '/pulls', label: 'Pull requests', icon: 'git-pull-request', shortcut: 'G P', count: dashboard.coverage.reviewRequested || dashboard.personalPrsIncomplete ? undefined : dashboard.openPrCount },
-  { to: '/actions', label: 'Actions', icon: 'play', shortcut: 'G A', count: dashboard.runsLoaded && !dashboard.runsError && !dashboard.runsPrevious && dashboard.runsCoverage?.checked === dashboard.runsCoverage?.total ? dashboard.failingRuns.length : undefined, state: 'alert' },
-  { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'G I', count: dashboard.coverage.assignedIssues ? undefined : dashboard.assignedIssues.length },
+  { to: '/', label: 'Resumen', icon: 'home', shortcut: 'g o' },
+  {
+    to: '/pulls',
+    label: 'Pull requests',
+    icon: 'git-pull-request',
+    shortcut: 'g p',
+    count: dashboard.coverage.reviewRequested ? undefined : dashboard.visibleReviewRequested.length,
+    unit: plural('revisión pendiente', 'revisiones pendientes'),
+    state: 'caution',
+  },
+  {
+    to: '/actions',
+    label: 'Actions',
+    icon: 'play',
+    shortcut: 'g a',
+    count: dashboard.runsLoaded && !dashboard.runsError && !dashboard.runsPrevious && dashboard.runsCoverage?.checked === dashboard.runsCoverage?.total ? dashboard.failingRuns.length : undefined,
+    unit: plural('ejecución fallida', 'ejecuciones fallidas'),
+    state: 'alert',
+  },
+  { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'g i', count: dashboard.coverage.assignedIssues ? undefined : dashboard.assignedIssues.length, unit: plural('issue asignado', 'issues asignados') },
 ])
 
-const settingsItem: RailItem = { to: '/settings', label: 'Ajustes', icon: 'gear', shortcut: 'G S' }
+const settingsItem: RailItem = { to: '/settings', label: 'Ajustes', icon: 'gear', shortcut: 'g s' }
+
+function name(item: RailItem) {
+  return item.count && item.unit && dashboard.loaded ? `${item.label}, ${item.unit(item.count)}` : item.label
+}
 
 function hint(item: RailItem) {
-  return settings.characterShortcuts ? `${item.label} (${item.shortcut})` : item.label
+  return settings.characterShortcuts ? `${name(item)} (${item.shortcut})` : name(item)
 }
 </script>
 
@@ -44,11 +67,11 @@ function hint(item: RailItem) {
       :class="[$style.button, { [$style.settings]: item === settingsItem }]"
       active-class=""
       :exact-active-class="$style.active"
-      :title="hint(item)"
-      :aria-label="item.count && dashboard.loaded ? `${item.label}, ${item.count}` : item.label"
+      :aria-label="name(item)"
     >
       <AppIcon :name="item.icon" :size="20" />
       <CounterPill v-if="item.count && dashboard.loaded" :class="$style.count" :value="item.count" :state="item.state" />
+      <span class="t-caption" :class="$style.tip" aria-hidden="true">{{ hint(item) }}</span>
     </RouterLink>
     <SyncIndicator :class="$style.sync" />
   </nav>
@@ -88,6 +111,27 @@ function hint(item: RailItem) {
   background: var(--color-primary);
   color: var(--color-on-primary);
   box-shadow: var(--shadow-raised);
+}
+.tip {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  z-index: 1;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-tooltip);
+  color: var(--color-on-tooltip);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-tooltip) var(--motion-tooltip-ease) 0s;
+}
+.button:hover .tip,
+.button:focus-visible .tip {
+  opacity: 1;
+  transition-delay: var(--motion-tooltip-delay);
+}
+.button:focus-visible .tip {
+  transition-delay: 0s;
 }
 .settings {
   margin-top: auto;

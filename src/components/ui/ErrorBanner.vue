@@ -20,7 +20,7 @@ const message = computed(() =>
   <div :class="$style.banner" role="alert">
     <AppIcon name="alert" />
     <span>{{ message }}</span>
-    <AppButton size="sm" variant="secondary" @click="$emit('retry')">Reintentar</AppButton>
+    <AppButton v-if="error.kind !== 'rate-limit'" size="sm" variant="secondary" @click="$emit('retry')">Reintentar</AppButton>
   </div>
 </template>
 

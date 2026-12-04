@@ -99,21 +99,15 @@ const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
 .content:focus-visible {
   outline: 0;
 }
-/* Floats outside the layout so connectivity changes never shift content; announced from TitleBar. */
+/* DESIGN.md › Data states: an in-flow band, so it never covers the rows it describes; announced from TitleBar. */
 .offline {
-  position: fixed;
-  z-index: 1;
-  bottom: var(--space-4);
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised);
+  min-block-size: var(--space-8);
+  padding: 0 var(--space-4);
+  background: var(--color-state-caution-container);
   color: var(--color-state-caution);
-  pointer-events: none;
 }
 </style>

@@ -8,7 +8,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
-export type CommandGroup = 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
+export type CommandGroup = 'Attention' | 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
 
 export interface Command {
   id: string
@@ -18,8 +18,11 @@ export interface Command {
   icon: IconName
   state?: UiState
   secondary?: boolean
+  path?: string
   run: () => void
 }
+
+const ATTENTION_LIMIT = 3
 
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
   return [...new Map(items.map((item) => [item.id, item])).values()]
@@ -32,11 +35,11 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
   const settings = useSettingsStore()
 
   const navigation: Command[] = [
-    { id: 'nav:o', group: 'Navigation', label: 'Ir a Resumen', hint: 'G O', icon: 'home', run: () => router.push('/') },
-    { id: 'nav:p', group: 'Navigation', label: 'Ir a Pull requests', hint: 'G P', icon: 'git-pull-request', run: () => router.push('/pulls') },
-    { id: 'nav:a', group: 'Navigation', label: 'Ir a Actions', hint: 'G A', icon: 'play', run: () => router.push('/actions') },
-    { id: 'nav:i', group: 'Navigation', label: 'Ir a Issues', hint: 'G I', icon: 'issue-opened', run: () => router.push('/issues') },
-    { id: 'nav:s', group: 'Navigation', label: 'Ir a Ajustes', hint: 'G S', icon: 'gear', run: () => router.push('/settings') },
+    { id: 'nav:o', group: 'Navigation', label: 'Ir a Resumen', hint: 'g o', path: '/', icon: 'home', run: () => router.push('/') },
+    { id: 'nav:p', group: 'Navigation', label: 'Ir a Pull requests', hint: 'g p', path: '/pulls', icon: 'git-pull-request', run: () => router.push('/pulls') },
+    { id: 'nav:a', group: 'Navigation', label: 'Ir a Actions', hint: 'g a', path: '/actions', icon: 'play', run: () => router.push('/actions') },
+    { id: 'nav:i', group: 'Navigation', label: 'Ir a Issues', hint: 'g i', path: '/issues', icon: 'issue-opened', run: () => router.push('/issues') },
+    { id: 'nav:s', group: 'Navigation', label: 'Ir a Ajustes', hint: 'g s', path: '/settings', icon: 'gear', run: () => router.push('/settings') },
     { id: 'act:agent', group: 'Actions', label: 'Abrir o cerrar agente Eve', hint: isMac ? '⌘ J' : 'Ctrl J', icon: 'sparkle-fill', run: () => agent.toggle() },
     { id: 'act:sync', group: 'Actions', label: 'Actualizar ahora', hint: 'R', icon: 'sync', run: () => dashboard.sync() },
   ]
@@ -72,6 +75,12 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
       ? navigation
       : navigation.map((cmd) => (cmd.id === 'act:agent' ? cmd : { ...cmd, hint: undefined }))
 
-    return [...shortcuts, ...repos, ...prs, ...issues]
+    const here = router.currentRoute.value.path
+
+    const attention = dashboard.attention.slice(0, ATTENTION_LIMIT).map<Command>((a) => ({
+      id: `attention:${a.id}`, group: 'Attention', label: a.detail === a.repo ? a.title : `${a.title}: ${a.detail}`, hint: a.repo, icon: a.icon, state: a.state, run: () => openExternal(a.url),
+    }))
+
+    return [...attention, ...shortcuts.filter((cmd) => cmd.path !== here), ...repos, ...prs, ...issues]
   })
 }

@@ -26,7 +26,7 @@ onBeforeUnmount(() => {
       <circle cx="38" cy="38" r="33" pathLength="100" :class="$style.track" />
       <circle ref="arc" cx="38" cy="38" r="33" pathLength="100" :class="[$style.arc, state && $style[`arc--${state}`], { [$style.empty]: !fill }]" />
     </svg>
-    <span class="t-display" :class="[$style.value, { [$style.zero]: !value }]">{{ value ?? '—' }}</span>
+    <span class="t-headline-md" :class="[$style.value, { [$style.zero]: !value }]">{{ value ?? '—' }}</span>
   </span>
 </template>
 
@@ -36,8 +36,8 @@ onBeforeUnmount(() => {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: var(--size-dial);
-  height: var(--size-dial);
+  width: var(--size-rail-button);
+  height: var(--size-rail-button);
 }
 .svg {
   position: absolute;
@@ -47,7 +47,7 @@ onBeforeUnmount(() => {
 .track,
 .arc {
   fill: none;
-  stroke-width: 6;
+  stroke-width: 5;
 }
 .track {
   stroke: var(--color-surface-sunken);
@@ -69,17 +69,9 @@ onBeforeUnmount(() => {
 }
 .value {
   position: relative;
+  font-variant-numeric: tabular-nums;
 }
 .zero {
   color: var(--color-text-subtle);
-}
-@container content (max-width: 900px) {
-  .ring {
-    width: var(--size-rail-button);
-    height: var(--size-rail-button);
-  }
-  .value {
-    font-size: var(--type-headline-md-size);
-  }
 }
 </style>

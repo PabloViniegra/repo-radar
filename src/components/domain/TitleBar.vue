@@ -34,6 +34,7 @@ function cycleTheme() {
     <div :class="$style.brand" data-tauri-drag-region>
       <img :src="appIcon" alt="" aria-hidden="true" :class="$style['brand-icon']" />
       <span class="t-title" data-tauri-drag-region>Repo Radar</span>
+      <span v-if="dashboard.viewer" class="t-title muted truncate" :class="$style.account" data-tauri-drag-region>{{ dashboard.viewer.login }}</span>
     </div>
 
     <button v-if="signedIn" :class="$style.search" @click="palette.show()">
@@ -105,9 +106,13 @@ function cycleTheme() {
 }
 .brand {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text);
+}
+.account {
+  font-weight: var(--type-title-light-weight);
 }
 .brand-icon {
   width: 20px;

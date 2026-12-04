@@ -99,10 +99,6 @@ function createDashboard() {
   const activeRuns = computed(() => selectActiveRuns(runs.value))
   const recentRuns = computed(() => selectRecentRuns(runs.value))
 
-  const openPrCount = computed(() =>
-    new Set(filterBotPrs([...myPrs.value, ...reviewRequested.value, ...assignedPrs.value], settings.showBotPrs).map((p) => p.id)).size,
-  )
-
   const personalPrs = computed(() => [...new Map([...assignedPrs.value, ...myPrs.value].map((pr) => [pr.id, pr])).values()])
   const personalPrCount = computed(() => filterBotPrs(personalPrs.value, settings.showBotPrs).length)
 
@@ -169,7 +165,6 @@ function createDashboard() {
     failingRuns,
     activeRuns,
     recentRuns,
-    openPrCount,
     personalPrs,
     personalPrCount,
     attention,
