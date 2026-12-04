@@ -5,6 +5,7 @@ const ALL = ['github'] as const
 export const githubKeys = {
   all: ALL,
   dashboard: () => [...ALL, 'dashboard'] as const,
+  secondaryIssues: () => [...ALL, 'secondary-issues'] as const,
   workflowRunsAll: () => [...ALL, 'workflow-runs'] as const,
   workflowRuns: (repos: readonly string[]) => [...githubKeys.workflowRunsAll(), repos] as const,
   prDetail: (repo: string, number: number) => [...ALL, 'pr-detail', repo, number] as const,

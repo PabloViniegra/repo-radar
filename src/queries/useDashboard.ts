@@ -10,10 +10,12 @@ import { filterBotPrs } from '@/domain/prs'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
 import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
 import { useNow } from '@/composables/useNow'
+import { useAuthStore } from '@/stores/auth'
 import { useChangesStore } from '@/stores/changes'
 import { useSettingsStore } from '@/stores/settings'
 import { useSnoozesStore } from '@/stores/snoozes'
-import { useDashboardQuery, useWorkflowRunsQuery } from './github'
+import { clearCache } from './cache'
+import { useDashboardQuery, useSecondaryIssuesQuery, useWorkflowRunsQuery } from './github'
 import { githubKeys } from './keys'
 
 const NO_REPOS: Repo[] = []
@@ -22,13 +24,22 @@ const NO_ISSUES: Issue[] = []
 const NO_RUNS: WorkflowRun[] = []
 
 function createDashboard() {
+  const auth = useAuthStore()
   const settings = useSettingsStore()
   const changes = useChangesStore()
   const snoozes = useSnoozesStore()
   const queryClient = useQueryClient()
   const now = useNow()
   const dashboardQuery = useDashboardQuery()
+  const secondaryIssuesQuery = useSecondaryIssuesQuery()
   const snapshot = dashboardQuery.data
+
+  watch(() => auth.status, (status) => {
+    if (status === 'signed-out') {
+      clearCache()
+      queryClient.removeQueries({ queryKey: githubKeys.all })
+    }
+  })
 
   const repos = computed(() => snapshot.value?.repos ?? NO_REPOS)
   const runsQuery = useWorkflowRunsQuery(computed(() => snapshot.value?.repos))
@@ -38,19 +49,21 @@ function createDashboard() {
   const myPrs = computed(() => snapshot.value?.myPrs ?? NO_PRS)
   const assignedPrs = computed(() => snapshot.value?.assignedPrs ?? NO_PRS)
   const assignedIssues = computed(() => snapshot.value?.assignedIssues ?? NO_ISSUES)
-  const myIssues = computed(() => snapshot.value?.myIssues ?? NO_ISSUES)
-  const repoIssues = computed(() => snapshot.value?.repoIssues ?? NO_ISSUES)
+  const myIssues = computed(() => secondaryIssuesQuery.data.value?.myIssues ?? NO_ISSUES)
+  const repoIssues = computed(() => secondaryIssuesQuery.data.value?.repoIssues ?? NO_ISSUES)
   const runs = computed(() => runsQuery.data.value?.runs ?? NO_RUNS)
   const rateLimit = computed(() => snapshot.value?.rateLimit ?? runsQuery.data.value?.rateLimit ?? null)
 
   const loaded = computed(() => snapshot.value !== undefined)
+  const secondaryIssuesLoaded = computed(() => secondaryIssuesQuery.data.value !== undefined)
   const runsLoaded = computed(() => runsQuery.data.value !== undefined)
   const runsCoverage = computed(() => runsQuery.data.value?.coverage)
 
   const coverage = computed<DashboardCoverage>(() => {
     const data = snapshot.value
+    const base = data?.reviewRequested === null ? { ...data.coverage, reviewRequested: 'incomplete' as const } : data?.coverage ?? {}
 
-    return data?.reviewRequested === null ? { ...data.coverage, reviewRequested: 'incomplete' } : data?.coverage ?? {}
+    return { ...base, ...secondaryIssuesQuery.data.value?.coverage }
   })
 
   const overviewIncomplete = computed(() => overviewScopes.some((scope) => coverage.value[scope]))
@@ -62,8 +75,9 @@ function createDashboard() {
   const lastSyncedAt = computed(() => snapshot.value?.fetchedAt ?? (dashboardQuery.dataUpdatedAt.value ? new Date(dashboardQuery.dataUpdatedAt.value).toISOString() : null))
 
   const describe = (cause: Error | null) => (cause ? describeSyncError(toSyncError(cause)) : null)
-  const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value))
+  const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value ?? secondaryIssuesQuery.error.value))
   const snapshotError = computed<SyncError | null>(() => describe(dashboardQuery.error.value))
+  const secondaryIssuesError = computed<SyncError | null>(() => describe(secondaryIssuesQuery.error.value))
   const runsError = computed<SyncError | null>(() => describe(runsQuery.error.value) ?? (!loaded.value ? snapshotError.value : null))
 
   const visibleReviewRequested = computed(() => filterBotPrs(reviewRequested.value, settings.showBotPrs))
@@ -136,6 +150,7 @@ function createDashboard() {
     lastSyncedAt,
     error,
     snapshotError,
+    secondaryIssuesError,
     runsError,
     runsCoverage,
     coverage,
@@ -146,6 +161,7 @@ function createDashboard() {
     runsSyncedAt,
     changed,
     loaded,
+    secondaryIssuesLoaded,
     runsLoaded,
     visibleRepos,
     healthById,

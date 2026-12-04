@@ -56,7 +56,7 @@ export function sortRepos(list: Repo[], by: RepoSort, healthById: Map<string, St
 }
 
 /** Repos whose workflow runs are fetched: pinned first, then the most recently pushed. */
-export function actionsCandidates(repos: Repo[], pinned: string[], limit: number): Repo[] {
+export function actionsCandidates<T extends Pick<Repo, 'nameWithOwner' | 'isArchived'>>(repos: T[], pinned: string[], limit: number): T[] {
   const active = repos.filter((r) => !r.isArchived)
   const pinnedRepos = active.filter((r) => pinned.includes(r.nameWithOwner))
   const rest = active.filter((r) => !pinned.includes(r.nameWithOwner))

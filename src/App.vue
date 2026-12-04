@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { RouterView } from 'vue-router'
 import TitleBar from '@/components/domain/TitleBar.vue'
 import SideNav from '@/components/domain/SideNav.vue'
@@ -22,7 +22,7 @@ const main = useTemplateRef<HTMLElement>('main')
 
 useTrayStatus(dashboard)
 
-onMounted(() => auth.init())
+void auth.init()
 
 const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
 </script>

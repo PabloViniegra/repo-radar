@@ -1,12 +1,23 @@
 import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { enableAutoMerge, fetchDashboard, fetchPullRequestDetail, fetchWorkflowRunAttempt, fetchWorkflowRunDetail, fetchWorkflowRuns, rerunWorkflowRun } from '@/services/github/api'
+import {
+  enableAutoMerge,
+  fetchDashboard,
+  fetchPullRequestDetail,
+  fetchSecondaryIssues,
+  fetchWorkflowRunAttempt,
+  fetchWorkflowRunDetail,
+  fetchWorkflowRuns,
+  rerunWorkflowRun,
+  type SecondaryIssuesResult,
+} from '@/services/github/api'
 import { actionsCandidates } from '@/domain/repos'
 import { passedOnRetry, previousAttempt, type RerunMode } from '@/domain/runs'
 import { withAutoMerge } from '@/domain/prs'
 import type { DashboardSnapshot, PullRequest, Repo, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
+import { readCache, writeCache } from './cache'
 import { githubKeys } from './keys'
 
 const MINUTE_MS = 60_000
@@ -23,13 +34,70 @@ function usePollInterval(): Readonly<Ref<number>> {
   return computed(() => Math.max(1, settings.pollMinutes) * MINUTE_MS)
 }
 
+type WorkflowRunsResult = Awaited<ReturnType<typeof fetchWorkflowRuns>>
+
+interface CachedWorkflowRuns {
+  reposKey: string
+  result: WorkflowRunsResult
+}
+
 export function useDashboardQuery() {
   const auth = useAuthStore()
+  const settings = useSettingsStore()
+  const client = useQueryClient()
 
   return useQuery({
     queryKey: githubKeys.dashboard(),
-    queryFn: () => fetchDashboard(requireToken(auth.token)),
+    queryFn: async () => {
+      const token = requireToken(auth.token)
+
+      const snapshot = await fetchDashboard(token, {
+        onRepoCandidates: (candidates) => {
+          const selected = actionsCandidates(candidates, settings.pinned, settings.actionsRepoLimit)
+          const names = selected.map((r) => r.nameWithOwner)
+          const key = names.join('\n')
+
+          void client.prefetchQuery({
+            queryKey: githubKeys.workflowRuns(names),
+            queryFn: async () => {
+              const result = await fetchWorkflowRuns(token, selected)
+
+              if (auth.token === token) writeCache<CachedWorkflowRuns>('workflow-runs', { reposKey: key, result })
+
+              return result
+            },
+          })
+        },
+      })
+
+      if (auth.token === token) writeCache('dashboard', snapshot)
+
+      return snapshot
+    },
     enabled: () => !!auth.token,
+    initialData: () => readCache<DashboardSnapshot>('dashboard')?.data,
+    initialDataUpdatedAt: () => readCache<DashboardSnapshot>('dashboard')?.updatedAt,
+    refetchInterval: usePollInterval(),
+    refetchIntervalInBackground: true,
+  })
+}
+
+export function useSecondaryIssuesQuery() {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: githubKeys.secondaryIssues(),
+    queryFn: async () => {
+      const token = requireToken(auth.token)
+      const result = await fetchSecondaryIssues(token)
+
+      if (auth.token === token) writeCache('secondary-issues', result)
+
+      return result
+    },
+    enabled: () => !!auth.token,
+    initialData: () => readCache<SecondaryIssuesResult>('secondary-issues')?.data,
+    initialDataUpdatedAt: () => readCache<SecondaryIssuesResult>('secondary-issues')?.updatedAt,
     refetchInterval: usePollInterval(),
     refetchIntervalInBackground: true,
   })
@@ -40,11 +108,32 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
   const settings = useSettingsStore()
 
   const candidates = computed(() => actionsCandidates(repos.value ?? [], settings.pinned, settings.actionsRepoLimit))
+  const names = computed(() => candidates.value.map((r) => r.nameWithOwner))
+  const reposKey = computed(() => names.value.join('\n'))
 
   return useQuery({
-    queryKey: () => githubKeys.workflowRuns(candidates.value.map((r) => r.nameWithOwner)),
-    queryFn: () => fetchWorkflowRuns(requireToken(auth.token), candidates.value),
+    queryKey: () => githubKeys.workflowRuns(names.value),
+    queryFn: async () => {
+      const token = requireToken(auth.token)
+      const selected = candidates.value
+      const key = reposKey.value
+      const result = await fetchWorkflowRuns(token, selected)
+
+      if (auth.token === token) writeCache<CachedWorkflowRuns>('workflow-runs', { reposKey: key, result })
+
+      return result
+    },
     enabled: () => !!auth.token && repos.value !== undefined,
+    initialData: () => {
+      const cached = readCache<CachedWorkflowRuns>('workflow-runs')
+
+      return cached?.data.reposKey === reposKey.value ? cached.data.result : undefined
+    },
+    initialDataUpdatedAt: () => {
+      const cached = readCache<CachedWorkflowRuns>('workflow-runs')
+
+      return cached?.data.reposKey === reposKey.value ? cached.updatedAt : undefined
+    },
     placeholderData: keepPreviousData,
     refetchInterval: usePollInterval(),
     refetchIntervalInBackground: true,

@@ -126,12 +126,14 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
 }
 
 #[tauri::command]
-pub fn auth_get_token() -> Result<Option<String>, AuthError> {
-    match entry()?.get_password() {
+pub async fn auth_get_token() -> Result<Option<String>, AuthError> {
+    tauri::async_runtime::spawn_blocking(|| match entry()?.get_password() {
         Ok(token) => Ok(Some(token)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(e.into()),
-    }
+    })
+    .await
+    .map_err(|e| AuthError::GitHub(e.to_string()))?
 }
 
 /// Store a personal access token pasted by the user.

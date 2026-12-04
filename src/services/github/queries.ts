@@ -6,8 +6,8 @@ import type { MergeStateStatus, RunStatus } from '@/domain/types'
  * no CORS headers. Cost is still a handful of points out of 5,000/hour.
  */
 
-const REPO_FIELDS = /* GraphQL */ `
-  fragment RepoFields on Repository {
+const REPO_BASE_FIELDS = /* GraphQL */ `
+  fragment RepoBaseFields on Repository {
     id
     name
     nameWithOwner
@@ -20,13 +20,30 @@ const REPO_FIELDS = /* GraphQL */ `
     stargazerCount
     owner { login }
     primaryLanguage { name color }
+    pullRequests(states: OPEN) { totalCount }
+    issues(states: OPEN) { totalCount }
+  }
+`
+
+const REPO_FIELDS = /* GraphQL */ `
+  fragment RepoFields on Repository {
+    ...RepoBaseFields
     defaultBranchRef {
       name
       target { ... on Commit { oid statusCheckRollup { state } } }
     }
-    pullRequests(states: OPEN) { totalCount }
-    issues(states: OPEN) { totalCount }
   }
+  ${REPO_BASE_FIELDS}
+`
+
+const ARCHIVED_REPO_FIELDS = /* GraphQL */ `
+  fragment ArchivedRepoFields on Repository {
+    ...RepoBaseFields
+    defaultBranchRef {
+      name
+    }
+  }
+  ${REPO_BASE_FIELDS}
 `
 
 const PR_FIELDS = /* GraphQL */ `
@@ -68,23 +85,37 @@ const ISSUE_FIELDS = /* GraphQL */ `
   }
 `
 
-export const REPO_IDS_QUERY = /* GraphQL */ `
-  query RepoIds($repoCount: Int!) {
+export const REPOS_HEAD_QUERY = /* GraphQL */ `
+  query ReposHead($headCount: Int!, $repoCount: Int!) {
     viewer {
       login
       name
       avatarUrl
-      repositories(
+      firstRepos: repositories(
+        first: $headCount
+        orderBy: { field: PUSHED_AT, direction: DESC }
+        ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+        affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+      ) {
+        nodes { ...RepoFields }
+      }
+      repoIndex: repositories(
         first: $repoCount
         orderBy: { field: PUSHED_AT, direction: DESC }
         ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
         affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
       ) {
-        nodes { id }
+        nodes {
+          id
+          nameWithOwner
+          isArchived
+          defaultBranchRef { name }
+        }
         pageInfo { hasNextPage }
       }
     }
   }
+  ${REPO_FIELDS}
 `
 
 export const REPOS_QUERY = /* GraphQL */ `
@@ -94,12 +125,26 @@ export const REPOS_QUERY = /* GraphQL */ `
   ${REPO_FIELDS}
 `
 
-export const SEARCH_QUERY = /* GraphQL */ `
-  query Searches {
+export const ARCHIVED_REPOS_QUERY = /* GraphQL */ `
+  query ArchivedRepos($ids: [ID!]!) {
+    nodes(ids: $ids) { ...ArchivedRepoFields }
+  }
+  ${ARCHIVED_REPO_FIELDS}
+`
+
+export const REVIEW_SEARCH_QUERY = /* GraphQL */ `
+  query ReviewSearch {
     reviewRequested: search(query: "is:pr is:open archived:false review-requested:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
       pageInfo { hasNextPage }
     }
+    rateLimit { remaining limit resetAt }
+  }
+  ${PR_FIELDS}
+`
+
+export const PERSONAL_PRS_SEARCH_QUERY = /* GraphQL */ `
+  query PersonalPrsSearch {
     myPrs: search(query: "is:pr is:open archived:false author:@me", type: ISSUE, first: 50) {
       nodes { ...PrFields }
       pageInfo { hasNextPage }
@@ -108,10 +153,22 @@ export const SEARCH_QUERY = /* GraphQL */ `
       nodes { ...PrFields }
       pageInfo { hasNextPage }
     }
+  }
+  ${PR_FIELDS}
+`
+
+export const ASSIGNED_ISSUES_SEARCH_QUERY = /* GraphQL */ `
+  query AssignedIssuesSearch {
     assignedIssues: search(query: "is:issue is:open archived:false assignee:@me", type: ISSUE, first: 50) {
       nodes { ...IssueFields }
       pageInfo { hasNextPage }
     }
+  }
+  ${ISSUE_FIELDS}
+`
+
+export const SECONDARY_ISSUES_SEARCH_QUERY = /* GraphQL */ `
+  query SecondaryIssuesSearch {
     myIssues: search(query: "is:issue is:open archived:false author:@me", type: ISSUE, first: 50) {
       nodes { ...IssueFields }
       pageInfo { hasNextPage }
@@ -120,9 +177,7 @@ export const SEARCH_QUERY = /* GraphQL */ `
       nodes { ...IssueFields }
       pageInfo { hasNextPage }
     }
-    rateLimit { remaining limit resetAt }
   }
-  ${PR_FIELDS}
   ${ISSUE_FIELDS}
 `
 
@@ -145,7 +200,7 @@ export interface RawRepo {
   stargazerCount: number
   owner: { login: string }
   primaryLanguage: { name: string; color: string | null } | null
-  defaultBranchRef: { name: string; target: { oid?: string; statusCheckRollup?: Rollup } | null } | null
+  defaultBranchRef: { name: string; target?: { oid?: string; statusCheckRollup?: Rollup } | null } | null
   pullRequests: { totalCount: number }
   issues: { totalCount: number }
 }
@@ -192,12 +247,20 @@ interface PageInfo {
 
 type SearchConn<T> = { nodes: (T | Record<string, never> | null)[] | null; pageInfo?: PageInfo } | null
 
-export interface RepoIdsResponse {
+export interface RawRepoIndexNode {
+  id: string
+  nameWithOwner: string
+  isArchived: boolean
+  defaultBranchRef: { name: string } | null
+}
+
+export interface ReposHeadResponse {
   viewer: {
     login: string
     name: string | null
     avatarUrl: string
-    repositories: { nodes: ({ id: string } | null)[]; pageInfo?: PageInfo }
+    firstRepos: { nodes: (RawRepo | Record<string, never> | null)[] }
+    repoIndex: { nodes: (RawRepoIndexNode | null)[]; pageInfo?: PageInfo }
   }
 }
 
@@ -205,14 +268,23 @@ export interface ReposResponse {
   nodes: (RawRepo | Record<string, never> | null)[]
 }
 
-export interface SearchResponse {
+export interface ReviewSearchResponse {
   reviewRequested: SearchConn<RawPr>
+  rateLimit: { remaining: number; limit: number; resetAt: string } | null
+}
+
+export interface PersonalPrsSearchResponse {
   myPrs: SearchConn<RawPr>
   assignedPrs: SearchConn<RawPr>
+}
+
+export interface AssignedIssuesSearchResponse {
   assignedIssues: SearchConn<RawIssue>
+}
+
+export interface SecondaryIssuesSearchResponse {
   myIssues: SearchConn<RawIssue>
   repoIssues: SearchConn<RawIssue>
-  rateLimit: { remaining: number; limit: number; resetAt: string } | null
 }
 
 export interface RawWorkflowRun {

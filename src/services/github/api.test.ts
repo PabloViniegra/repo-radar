@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/vue-query'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Repo } from '@/domain/types'
-import { fetchDashboard, fetchWorkflowRuns } from './api'
+import { fetchDashboard, fetchSecondaryIssues, fetchWorkflowRuns } from './api'
 import { githubKeys } from '@/queries/keys'
 
 const repo = (name: string): Repo => ({
@@ -52,24 +52,222 @@ it('retains the last Actions results and timestamp when all selected repositorie
   }
 })
 
+const rawRepo = (id: string, archived = false) => ({
+  id,
+  name: id,
+  nameWithOwner: `demo/${id}`,
+  url: `https://github.com/demo/${id}`,
+  description: null,
+  isPrivate: false,
+  isArchived: archived,
+  isFork: false,
+  pushedAt: '2026-01-01T00:00:00Z',
+  stargazerCount: 0,
+  owner: { login: 'demo' },
+  primaryLanguage: null,
+  defaultBranchRef: { name: 'main', target: archived ? undefined : { oid: 'abc', statusCheckRollup: { state: 'SUCCESS' } } },
+  pullRequests: { totalCount: 0 },
+  issues: { totalCount: 0 },
+})
+
 it('preserves usable search data and marks reviews incomplete on a scoped GraphQL error', async () => {
-  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => Promise.resolve(
-    String(init.body).includes('query RepoIds')
-      ? Response.json({ data: { viewer: { login: 'demo', name: null, avatarUrl: '', repositories: { nodes: [], pageInfo: { hasNextPage: true } } } } })
-      : Response.json({
+  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+    const body = String(init.body)
+
+    if (body.includes('query ReposHead')) {
+      return Promise.resolve(Response.json({
         data: {
-          reviewRequested: { nodes: [] }, myPrs: { nodes: [], pageInfo: { hasNextPage: true } }, assignedPrs: { nodes: [] },
-          assignedIssues: null, myIssues: { nodes: [] }, repoIssues: { nodes: [] }, rateLimit: null,
+          viewer: {
+            login: 'demo',
+            name: null,
+            avatarUrl: '',
+            firstRepos: { nodes: [] },
+            repoIndex: { nodes: [], pageInfo: { hasNextPage: true } },
+          },
         },
+      }))
+    }
+
+    if (body.includes('query ReviewSearch')) {
+      return Promise.resolve(Response.json({
+        data: { reviewRequested: { nodes: [] }, rateLimit: null },
         errors: [{ message: 'Forbidden', path: ['reviewRequested', 'nodes', 0] }],
-      }),
-  ))
+      }))
+    }
+
+    if (body.includes('query PersonalPrsSearch')) {
+      return Promise.resolve(Response.json({
+        data: { myPrs: { nodes: [], pageInfo: { hasNextPage: true } }, assignedPrs: { nodes: [] } },
+      }))
+    }
+
+    return Promise.resolve(Response.json({ data: { assignedIssues: null } }))
+  })
 
   const result = await fetchDashboard('fixture')
 
   expect(result.viewer.login).toBe('demo')
   expect(result.reviewRequested).toEqual([])
   expect(result.coverage).toEqual({ repos: 'limited', reviewRequested: 'incomplete', myPrs: 'limited', assignedIssues: 'incomplete' })
+})
+
+it('splits core searches into parallel GraphQL requests and loads secondary issues separately', async () => {
+  const queries: string[] = []
+
+  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+    const body = String(init.body)
+    queries.push(body)
+
+    if (body.includes('query ReposHead')) {
+      return Promise.resolve(Response.json({
+        data: {
+          viewer: {
+            login: 'demo',
+            name: null,
+            avatarUrl: '',
+            firstRepos: { nodes: [rawRepo('alpha')] },
+            repoIndex: { nodes: [{ id: 'alpha', nameWithOwner: 'demo/alpha', isArchived: false, defaultBranchRef: { name: 'main' } }], pageInfo: { hasNextPage: false } },
+          },
+        },
+      }))
+    }
+
+    if (body.includes('query ReviewSearch')) {
+      return Promise.resolve(Response.json({ data: { reviewRequested: { nodes: [] }, rateLimit: null } }))
+    }
+
+    if (body.includes('query PersonalPrsSearch')) {
+      return Promise.resolve(Response.json({ data: { myPrs: { nodes: [] }, assignedPrs: { nodes: [] } } }))
+    }
+
+    if (body.includes('query AssignedIssuesSearch')) {
+      return Promise.resolve(Response.json({ data: { assignedIssues: { nodes: [] } } }))
+    }
+
+    if (body.includes('query SecondaryIssuesSearch')) {
+      return Promise.resolve(Response.json({
+        data: {
+          myIssues: { nodes: [], pageInfo: { hasNextPage: true } },
+          repoIssues: null,
+        },
+      }))
+    }
+
+    return Promise.reject(new Error(`Unexpected query: ${body}`))
+  })
+
+  const dashboard = await fetchDashboard('fixture')
+
+  expect(dashboard.repos.map((r) => r.id)).toEqual(['alpha'])
+  expect(queries.some((q) => q.includes('query ReviewSearch'))).toBe(true)
+  expect(queries.some((q) => q.includes('query PersonalPrsSearch'))).toBe(true)
+  expect(queries.some((q) => q.includes('query AssignedIssuesSearch'))).toBe(true)
+  expect(queries.some((q) => q.includes('myIssues') || q.includes('repoIssues'))).toBe(false)
+  expect(queries.some((q) => q.includes('query Repos('))).toBe(false)
+
+  const secondary = await fetchSecondaryIssues('fixture')
+
+  expect(secondary.myIssues).toEqual([])
+  expect(secondary.repoIssues).toEqual([])
+  expect(secondary.coverage).toEqual({ myIssues: 'limited', repoIssues: 'incomplete' })
+})
+
+it('skips statusCheckRollup for archived tail repos and notifies Actions candidates right after ReposHead', async () => {
+  const first25 = Array.from({ length: 25 }, (_, i) => rawRepo(`r${i}`))
+  const tailActive = rawRepo('tail-active', false)
+  const tailArchived = rawRepo('tail-archived', true)
+
+  const allIndex = [...first25, tailActive, tailArchived].map((r) => ({
+    id: r.id,
+    nameWithOwner: r.nameWithOwner,
+    isArchived: r.isArchived,
+    defaultBranchRef: { name: 'main' },
+  }))
+
+  let resolveSearch!: () => void
+
+  const searchGate = new Promise<void>((resolve) => {
+    resolveSearch = resolve
+  })
+
+  const receivedCandidates: string[][] = []
+  const queries: string[] = []
+
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    const body = String(init.body)
+    queries.push(body)
+
+    if (body.includes('query ReposHead')) {
+      return Response.json({
+        data: {
+          viewer: {
+            login: 'demo',
+            name: null,
+            avatarUrl: '',
+            firstRepos: { nodes: first25 },
+            repoIndex: { nodes: allIndex, pageInfo: { hasNextPage: false } },
+          },
+        },
+      })
+    }
+
+    if (body.includes('query Repos(')) {
+      return Response.json({ data: { nodes: [tailActive] } })
+    }
+
+    if (body.includes('query ArchivedRepos(')) {
+      return Response.json({ data: { nodes: [tailArchived] } })
+    }
+
+    await searchGate
+
+    if (body.includes('query ReviewSearch')) return Response.json({ data: { reviewRequested: { nodes: [] }, rateLimit: null } })
+
+    if (body.includes('query PersonalPrsSearch')) return Response.json({ data: { myPrs: { nodes: [] }, assignedPrs: { nodes: [] } } })
+
+    return Response.json({ data: { assignedIssues: { nodes: [] } } })
+  })
+
+  const pending = fetchDashboard('fixture', {
+    onRepoCandidates: (candidates) => {
+      receivedCandidates.push(candidates.map((c) => c.nameWithOwner))
+    },
+  })
+
+  await vi.waitFor(() => {
+    expect(receivedCandidates).toHaveLength(1)
+  })
+  expect(receivedCandidates[0]).toContain('demo/tail-active')
+
+  resolveSearch()
+  const result = await pending
+
+  expect(result.repos).toHaveLength(27)
+  expect(result.repos.find((r) => r.id === 'tail-archived')?.ci).toBeNull()
+  const archivedQuery = queries.find((q) => q.includes('query ArchivedRepos('))
+
+  expect(archivedQuery).toBeDefined()
+  expect(archivedQuery).not.toContain('statusCheckRollup')
+})
+
+it('fetches workflow runs with concurrency of 8 across candidate repos', async () => {
+  let active = 0
+  let peak = 0
+
+  vi.stubGlobal('fetch', async () => {
+    active += 1
+    peak = Math.max(peak, active)
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    active -= 1
+
+    return Response.json({ workflow_runs: [] })
+  })
+
+  const repos = Array.from({ length: 12 }, (_, i) => repo(`r${i}`))
+
+  await fetchWorkflowRuns('fixture', repos)
+
+  expect(peak).toBe(8)
 })
 
 it('marks a run as belonging to an open pull request only when GitHub lists one', async () => {
