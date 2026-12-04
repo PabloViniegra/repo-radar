@@ -231,6 +231,7 @@ export interface RawWorkflowRun {
   updated_at: string
   run_started_at?: string
   repository: { full_name: string }
+  pull_requests?: unknown[]
 }
 
 export interface RawWorkflowRuns {

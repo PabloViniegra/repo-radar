@@ -21,14 +21,26 @@ export function rerunMode(run: WorkflowRun): RerunMode | null {
   return isRunFailed(run) ? 'failed' : 'all'
 }
 
-/** Latest run per (repo, workflow, branch): what is actually broken right now. */
+const PR_EVENTS = new Set(['pull_request', 'pull_request_target'])
+
+// GitHub empties `pull_requests` once a PR closes, and tag pushes report the tag as `head_branch`.
+// So the default branch and open PR branches get their own slot, while tags and PR-less branches
+// share one slot per workflow that the next default-branch run supersedes.
 export function latestRuns(runs: WorkflowRun[]): WorkflowRun[] {
   const seen = new Map<string, WorkflowRun>()
 
   for (const run of [...runs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
-    const key = `${run.repo}|${run.name}|${run.branch}`
+    if (PR_EVENTS.has(run.event) && !run.hasOpenPr) continue
 
-    if (!seen.has(key)) seen.set(key, run)
+    const workflow = `${run.repo}|${run.name}`
+
+    if (run.isDefaultBranch) {
+      if (!seen.has(`${workflow}|default`)) seen.set(`${workflow}|default`, run)
+    } else if (run.hasOpenPr) {
+      if (!seen.has(`${workflow}|pr|${run.branch}`)) seen.set(`${workflow}|pr|${run.branch}`, run)
+    } else if (!seen.has(`${workflow}|default`) && !seen.has(`${workflow}|other`)) {
+      seen.set(`${workflow}|other`, run)
+    }
   }
 
   return [...seen.values()]

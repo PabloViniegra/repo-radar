@@ -71,3 +71,17 @@ it('preserves usable search data and marks reviews incomplete on a scoped GraphQ
   expect(result.reviewRequested).toEqual([])
   expect(result.coverage).toEqual({ repos: 'limited', reviewRequested: 'incomplete', myPrs: 'limited', assignedIssues: 'incomplete' })
 })
+
+it('marks a run as belonging to an open pull request only when GitHub lists one', async () => {
+  const raw = (id: number, pullRequests: unknown[]) => ({
+    id, name: 'CI', display_title: 'Checks', run_number: id, run_attempt: 1, html_url: '', status: 'completed', conclusion: 'failure',
+    head_branch: 'feat', head_sha: 'abc', event: 'pull_request', created_at: '2026-01-01T10:00:00Z', updated_at: '2026-01-01T10:00:00Z',
+    repository: { full_name: 'demo/app' }, pull_requests: pullRequests,
+  })
+
+  vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ workflow_runs: [raw(1, [{ number: 7 }]), raw(2, [])] })))
+
+  const { runs } = await fetchWorkflowRuns('fixture', [repo('app')])
+
+  expect(runs.map((run) => run.hasOpenPr)).toEqual([true, false])
+})

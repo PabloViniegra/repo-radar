@@ -101,6 +101,7 @@ export interface WorkflowRun {
   updatedAt: string
   startedAt: string | null
   isDefaultBranch: boolean
+  hasOpenPr: boolean
 }
 
 export interface RateLimit {

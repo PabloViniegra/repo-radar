@@ -118,7 +118,7 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
   const run: WorkflowRun = {
     id: 2, name: 'CI', title: 'Checks', runNumber: 2, attempt: 2, repo: failingRepo.nameWithOwner,
     url: `${failingRepo.url}/actions/runs/2`, status: 'completed', conclusion: 'failure', branch: 'main', sha: 'api-head',
-    event: 'push', createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:05:00Z', startedAt: null, isDefaultBranch: true,
+    event: 'push', createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:05:00Z', startedAt: null, isDefaultBranch: true, hasOpenPr: false,
   }
 
   const previous = { ...run, id: 1, sha: 'previous-head', name: 'CI anterior' }

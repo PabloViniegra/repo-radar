@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { passedOnRetry, previousAttempt, rerunMode, type RunAttempt } from './runs'
+import { failingRuns, passedOnRetry, previousAttempt, rerunMode, type RunAttempt } from './runs'
 import type { WorkflowRun } from './types'
 
 const run = (status: WorkflowRun['status'], conclusion: string | null): WorkflowRun => ({
   id: 1, name: 'CI', title: '', runNumber: 1, repo: 'o/r', url: '', status, conclusion, branch: 'main', sha: 'abc',
   attempt: 1,
-  event: 'push', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', startedAt: null, isDefaultBranch: true,
+  event: 'push', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', startedAt: null, isDefaultBranch: true, hasOpenPr: false,
 })
 
 it('confirms a successful retry only against a failed attempt of the same execution and commit', () => {
@@ -35,5 +35,60 @@ describe('rerunMode', () => {
   it('cannot rerun a run that is still going', () => {
     expect(rerunMode(run('in_progress', null))).toBeNull()
     expect(rerunMode(run('queued', null))).toBeNull()
+  })
+})
+
+describe('failingRuns', () => {
+  const at = (createdAt: string, patch: Partial<WorkflowRun>): WorkflowRun => ({ ...run('completed', 'success'), createdAt, updatedAt: createdAt, ...patch })
+
+  it('drops a failed tag run once a newer run of the same workflow passes', () => {
+    const runs = [
+      at('2026-01-01T00:00:00Z', { id: 1, branch: 'v1.0.0', conclusion: 'failure', isDefaultBranch: false }),
+      at('2026-01-02T00:00:00Z', { id: 2, branch: 'main' }),
+      at('2026-01-02T00:00:01Z', { id: 3, branch: 'v1.1.0', isDefaultBranch: false }),
+    ]
+
+    expect(failingRuns(runs)).toEqual([])
+  })
+
+  it('ignores failures from pull requests that are no longer open', () => {
+    const closed = at('2026-01-03T00:00:00Z', { branch: 'dependabot/x', event: 'pull_request', conclusion: 'failure', isDefaultBranch: false })
+
+    expect(failingRuns([at('2026-01-01T00:00:00Z', {}), closed])).toEqual([])
+  })
+
+  it('keeps a default branch failure visible after a newer tag or PR-less branch run passes', () => {
+    const broken = at('2026-01-01T00:00:00Z', { id: 1, conclusion: 'failure' })
+    const tag = at('2026-01-02T00:00:00Z', { id: 2, branch: 'v2.0.0', isDefaultBranch: false })
+    const wip = at('2026-01-03T00:00:00Z', { id: 3, branch: 'wip', isDefaultBranch: false })
+
+    expect(failingRuns([broken, tag, wip])).toEqual([broken])
+  })
+
+  it('keeps a failed PR-less branch run until a newer default branch run supersedes it', () => {
+    const wip = at('2026-01-02T00:00:00Z', { id: 2, branch: 'wip', conclusion: 'failure', isDefaultBranch: false })
+
+    expect(failingRuns([at('2026-01-01T00:00:00Z', { id: 1 }), wip])).toEqual([wip])
+    expect(failingRuns([wip, at('2026-01-03T00:00:00Z', { id: 3 })])).toEqual([])
+  })
+
+  it('supersedes tag failures even when the default branch is the head of an open pull request', () => {
+    const tag = at('2026-01-01T00:00:00Z', { id: 1, branch: 'v1.0.0', conclusion: 'failure', isDefaultBranch: false })
+
+    expect(failingRuns([tag, at('2026-01-02T00:00:00Z', { id: 2, hasOpenPr: true })])).toEqual([])
+  })
+
+  it('lets the newest push or pull request run decide an open pull request branch', () => {
+    const pr = { branch: 'feat', isDefaultBranch: false, hasOpenPr: true }
+    const failedPush = at('2026-01-01T00:00:00Z', { ...pr, id: 1, conclusion: 'failure' })
+    const passedPr = at('2026-01-02T00:00:00Z', { ...pr, id: 2, event: 'pull_request' })
+
+    expect(failingRuns([failedPush, passedPr])).toEqual([])
+  })
+
+  it('keeps an open pull request failing even when the default branch passes', () => {
+    const pr = at('2026-01-01T00:00:00Z', { id: 2, branch: 'feat', event: 'pull_request', conclusion: 'failure', isDefaultBranch: false, hasOpenPr: true })
+
+    expect(failingRuns([pr, at('2026-01-02T00:00:00Z', {})])).toEqual([pr])
   })
 })

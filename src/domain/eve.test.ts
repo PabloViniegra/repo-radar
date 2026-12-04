@@ -60,6 +60,7 @@ const sampleRun: WorkflowRun = {
   title: 'fix: build',
   branch: 'main',
   isDefaultBranch: true,
+  hasOpenPr: false,
   sha: 'abcdef1234567',
   event: 'push',
   status: 'completed',

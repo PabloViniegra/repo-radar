@@ -56,6 +56,7 @@ const run: WorkflowRun = {
   updatedAt: '2026-12-01T10:05:00Z',
   startedAt: '2026-12-01T10:01:00Z',
   isDefaultBranch: true,
+  hasOpenPr: false,
 }
 
 describe('peek helpers', () => {

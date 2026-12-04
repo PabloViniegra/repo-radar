@@ -210,6 +210,7 @@ export async function fetchWorkflowRuns(token: string, repos: Repo[]) {
         updatedAt: r.updated_at,
         startedAt: r.run_started_at ?? null,
         isDefaultBranch: r.head_branch === repo.defaultBranch,
+        hasOpenPr: !!r.pull_requests?.length,
       }))
     } catch (err) {
       // A single repo without Actions access shouldn't break the sync,

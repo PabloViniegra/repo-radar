@@ -20,7 +20,7 @@ it('blocks another POST from either control after GitHub accepts the same attemp
   const run: WorkflowRun = {
     id: 8, name: 'CI', title: 'Checks', runNumber: 8, attempt: 1, repo: 'test/api',
     url: 'https://github.com/test/api/actions/runs/8', status: 'completed', conclusion: 'failure', branch: 'main', sha: 'head',
-    event: 'push', createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:05:00Z', startedAt: null, isDefaultBranch: true,
+    event: 'push', createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:05:00Z', startedAt: null, isDefaultBranch: true, hasOpenPr: false,
   }
 
   const client = new QueryClient()
