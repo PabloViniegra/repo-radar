@@ -75,7 +75,7 @@ watchEffect(() => {
 
     <div :class="$style.actions">
       <AppButton data-focus-handoff size="sm" variant="secondary" icon="link-external" @click="openExternal(run.url)">GitHub</AppButton>
-      <RerunButton v-if="rerun" :key="current.attempt" :run="current" :mode="rerun" />
+      <RerunButton v-if="rerun" :key="current.attempt" :run="current" :mode="rerun" labelled />
       <AppButton
         v-for="item in prompts"
         :key="item.label"

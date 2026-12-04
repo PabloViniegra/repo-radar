@@ -7,7 +7,7 @@ import type { WorkflowRun } from '@/domain/types'
 import { useRerunWorkflowRun, useWorkflowRerunStatus } from '@/queries/github'
 import { useRowFocusHandoff } from '@/composables/useRowFocusHandoff'
 
-const props = defineProps<{ run: WorkflowRun; mode: RerunMode }>()
+const props = defineProps<{ run: WorkflowRun; mode: RerunMode; labelled?: boolean }>()
 
 const { mutate, isPending, error } = useRerunWorkflowRun(() => props.run)
 const status = useWorkflowRerunStatus(() => props.run)
@@ -22,6 +22,7 @@ const label = computed(() => {
   return props.mode === 'failed' ? 'Relanzar jobs fallidos' : 'Relanzar ejecución'
 })
 
+const text = computed(() => (error.value ? 'No se pudo relanzar' : label.value))
 const unavailable = computed(() => isPending.value || status.value === 'pending' || status.value === 'success')
 const state = computed(() => (isPending.value ? 'pending' : error.value ? 'error' : undefined))
 
@@ -37,6 +38,7 @@ useRowFocusHandoff(button)
 <template>
   <button
     ref="button"
+    :class="{ [$style.labelled]: labelled }"
     :aria-label="label"
     :title="label"
     :aria-busy="isPending"
@@ -44,12 +46,43 @@ useRowFocusHandoff(button)
     :aria-disabled="unavailable"
     @click.stop="rerun"
   >
-    <span ref="icon" :key="label" :class="$style.icon"><AppIcon :name="status === 'success' ? 'check-circle' : error ? 'alert' : 'sync'" :size="14" /></span>
+    <span ref="icon" :key="label" :class="$style.icon"><AppIcon :name="status === 'success' ? 'check-circle' : error ? 'alert' : 'sync'" :size="labelled ? 16 : 14" /></span>
+    <span v-if="labelled">{{ text }}</span>
   </button>
 </template>
 
 <style module>
 .icon {
   display: inline-flex;
+}
+.labelled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text);
+  font-size: var(--type-body-sm-size);
+  font-weight: var(--type-body-medium-weight);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-out),
+    color var(--motion-fast) var(--motion-ease-out);
+}
+.labelled:hover {
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, var(--color-text));
+}
+.labelled[aria-disabled='true'] {
+  cursor: default;
+}
+.labelled[data-state='pending'] {
+  cursor: progress;
+}
+.labelled[data-state='error'] {
+  color: var(--color-state-alert);
 }
 </style>
