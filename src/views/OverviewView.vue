@@ -29,7 +29,7 @@ import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
 const REPO_LIMIT = 12
 
 const dashboard = useDashboard()
-const { scope, sort, filter } = storeToRefs(useOverviewStore())
+const { scope, sort, filter, attentionSkeleton } = storeToRefs(useOverviewStore())
 const settings = useSettingsStore()
 const visit = useVisitChangesStore()
 const help = useShortcutHelp()
@@ -149,7 +149,7 @@ watch(scope, (next) => {
       <EmptyState v-if="failedFirstLoad && dashboard.snapshotError" :icon="dashboard.snapshotError.kind === 'offline' ? 'cloud-offline' : 'alert'" title="No se han podido cargar los datos" :hint="dashboard.snapshotError.message">
         <AppButton size="sm" @click="dashboard.sync()">Reintentar</AppButton>
       </EmptyState>
-      <SkeletonRows v-else-if="!dashboard.loaded" :rows="3" />
+      <SkeletonRows v-else-if="!dashboard.loaded" :rows="attentionSkeleton.rows" :style="{ minHeight: `${attentionSkeleton.height}px` }" />
       <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
       <p v-if="coverage.limit" class="t-body-sm muted">{{ coverage.limit }}</p>
     </section>

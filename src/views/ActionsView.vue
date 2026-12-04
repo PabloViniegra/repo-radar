@@ -57,7 +57,7 @@ const emptyTitle = computed(() => {
       <h1 class="t-headline-lg">Actions</h1>
       <div class="t-body-sm muted">
         <p>Hasta 15 ejecuciones por repositorio. Se consultan hasta {{ settings.actionsRepoLimit }} repositorios por actividad, con prioridad para los fijados. Si los fijados superan ese número, se consultan todos.</p>
-        <p v-if="dashboard.runsSyncedAt || dashboard.runsUpdating" role="status">
+        <p :class="$style.status" role="status">
           <template v-if="dashboard.runsSyncedAt">{{ previous ? 'Datos de la consulta anterior' : 'Última consulta de Actions' }} · {{ clockTime(dashboard.runsSyncedAt) }}.</template>
           <template v-if="dashboard.runsUpdating"> Actualizando ejecuciones…</template>
         </p>
@@ -80,3 +80,10 @@ const emptyTitle = computed(() => {
     </div>
   </div>
 </template>
+
+<style module>
+/* Reserved before the first Actions query so its text does not push the tabs and list down. */
+.status {
+  min-height: var(--type-body-sm-line);
+}
+</style>

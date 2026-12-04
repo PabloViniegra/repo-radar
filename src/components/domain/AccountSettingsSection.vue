@@ -76,11 +76,12 @@ async function signOut(): Promise<void> {
           </span>
         </div>
 
-        <div v-if="dashboard.rateLimit" :class="$style.row">
+        <div :class="$style.row">
           <span class="t-body-sm muted">Cuota de la API</span>
-          <span class="t-mono subtle">
+          <span v-if="dashboard.rateLimit" class="t-mono subtle">
             {{ dashboard.rateLimit.remaining }} / {{ dashboard.rateLimit.limit }} · reinicio {{ clockTime(dashboard.rateLimit.resetAt) }}
           </span>
+          <span v-else class="t-mono subtle">—</span>
         </div>
       </div>
     </div>

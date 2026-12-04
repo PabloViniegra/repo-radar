@@ -62,6 +62,7 @@ function cycleTheme() {
         <AppIcon :name="themeIcon" />
       </button>
       <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
+      <span v-else-if="signedIn" :class="$style['avatar-slot']" aria-hidden="true" />
 
       <div v-if="!isMac" :class="$style['window-controls']">
         <button :class="$style.wc" aria-label="Minimizar" @click="appWindow.minimize()">
@@ -112,9 +113,19 @@ function cycleTheme() {
   width: 20px;
   height: 20px;
 }
+/* Wide enough for "Sincronizando…" so the poll cycle does not resize the actions column and move the search button. */
 .synced {
+  min-width: 14ch;
   color: var(--color-text-subtle);
+  text-align: right;
   white-space: nowrap;
+}
+.avatar-slot {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
 }
 .synced--error {
   color: var(--color-state-alert);

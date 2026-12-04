@@ -91,6 +91,7 @@ const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   container: content / inline-size;
 }
 /* Programmatic skip-link target, not an interactive control; avoid a focus frame on click + shortcut. */

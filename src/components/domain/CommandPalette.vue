@@ -146,6 +146,7 @@ function onKey(e: KeyboardEvent) {
   white-space: nowrap;
 }
 .input-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -166,6 +167,7 @@ function onKey(e: KeyboardEvent) {
 }
 .results {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-2);
@@ -198,6 +200,7 @@ function onKey(e: KeyboardEvent) {
   text-align: center;
 }
 .footer {
+  flex-shrink: 0;
   display: flex;
   gap: var(--space-4);
   padding: var(--space-2) var(--space-4);

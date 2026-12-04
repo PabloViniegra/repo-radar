@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import AttentionRow from './AttentionRow.vue'
@@ -8,6 +8,7 @@ import { resolveAttentionPeekTarget, type PeekTarget } from '@/domain/peek'
 import { clockTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { useDashboard } from '@/queries/useDashboard'
+import { useOverviewStore } from '@/stores/overview'
 import { usePeekStore } from '@/stores/peek'
 import { useSnoozesStore } from '@/stores/snoozes'
 
@@ -15,9 +16,11 @@ const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number;
 
 const now = useNow()
 const dashboard = useDashboard()
+const overview = useOverviewStore()
 const peek = usePeekStore()
 const snoozes = useSnoozesStore()
 
+const root = useTemplateRef<HTMLElement>('root')
 const list = useTemplateRef<HTMLElement>('list')
 const restore = useTemplateRef<HTMLButtonElement>('restore')
 const expanded = ref(false)
@@ -74,10 +77,14 @@ function inspectItem(id: string): void {
 
   if (target) peek.toggle(target)
 }
+
+watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snoozedCount, expanded, root], () => {
+  if (root.value && !expanded.value) overview.rememberAttentionSize(visible.value.length, root.value.offsetHeight)
+}, { immediate: true, flush: 'post' })
 </script>
 
 <template>
-  <div class="panel">
+  <div ref="root" class="panel">
     <div v-if="!visible.length && staleSince" :class="$style.clear">
       <AppIcon name="check-circle" :size="16" class="subtle" />
       <span class="t-title">Nada pendiente a las {{ clockTime(staleSince) }}</span>
