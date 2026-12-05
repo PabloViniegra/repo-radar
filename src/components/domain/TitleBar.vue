@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { useSyncStatus } from '@/composables/useSyncStatus'
+import { vTooltip } from '@/directives/tooltip'
 
 const auth = useAuthStore()
 const agent = useAgentStore()
@@ -47,19 +48,19 @@ function cycleTheme() {
     <div :class="$style.actions">
       <UpdateButton />
       <span v-if="signedIn" :class="$style['sr-only']" role="status">{{ syncAnnouncement }}</span>
-      <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" :title="syncTooltip">{{ syncText }}</span>
+      <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" v-tooltip="syncTooltip">{{ syncText }}</span>
       <button
         v-if="signedIn"
         :class="[$style['icon-btn'], $style['agent-btn'], { [$style['icon-btn--active']]: agent.open }]"
         :aria-pressed="agent.open"
         :aria-label="agent.open ? 'Cerrar agente Eve' : 'Abrir agente Eve'"
-        :title="`Agente Eve (${isMac ? '⌘J' : 'Ctrl+J'})`"
+        v-tooltip="`Agente Eve (${isMac ? '⌘J' : 'Ctrl+J'})`"
         @click="agent.toggle()"
       >
         <AppIcon name="sparkle-fill" />
         <StatusDot v-if="agent.busy" state="caution" pulse :class="$style['agent-dot']" />
       </button>
-      <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" :title="'Cambiar tema'" @click="cycleTheme">
+      <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" v-tooltip="'Cambiar tema'" @click="cycleTheme">
         <AppIcon :name="themeIcon" />
       </button>
       <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />

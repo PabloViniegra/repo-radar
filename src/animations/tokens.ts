@@ -1,6 +1,6 @@
-export type DurationToken = 'fast' | 'base' | 'slow' | 'exit' | 'pulse' | 'flash' | 'ping' | 'spin' | 'shimmer' | 'shimmer-stagger'
+export type DurationToken = 'fast' | 'base' | 'slow' | 'exit' | 'pulse' | 'flash' | 'ping' | 'spin' | 'shimmer' | 'shimmer-stagger' | 'tooltip' | 'tooltip-delay'
 
-export type EaseToken = 'ease-out' | 'exit-ease' | 'pulse-ease' | 'flash-ease' | 'ping-ease' | 'spin-ease' | 'shimmer-ease'
+export type EaseToken = 'ease-out' | 'exit-ease' | 'pulse-ease' | 'flash-ease' | 'ping-ease' | 'spin-ease' | 'shimmer-ease' | 'tooltip-ease'
 
 export type ParsedEase = { kind: 'linear' } | { kind: 'bezier'; points: string }
 

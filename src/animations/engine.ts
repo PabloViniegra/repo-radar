@@ -121,6 +121,34 @@ export function popoverIn(target: gsap.TweenTarget): gsap.core.Tween {
   )
 }
 
+export function tooltipIn(target: gsap.TweenTarget): gsap.core.Tween {
+  return gsap.fromTo(
+    target,
+    { opacity: 0, scale: 0.96 },
+    { opacity: 1, scale: 1, duration: duration('tooltip'), ease: ease('tooltip-ease'), clearProps: 'opacity,transform' },
+  )
+}
+
+export function rollIn(target: gsap.TweenTarget, direction: 1 | -1): gsap.core.Tween {
+  return gsap.fromTo(
+    target,
+    { yPercent: 100 * direction, opacity: 0 },
+    { yPercent: 0, opacity: 1, duration: duration('base'), ease: ease('ease-out'), clearProps: 'opacity,transform' },
+  )
+}
+
+export function rollOut(target: gsap.TweenTarget, direction: 1 | -1): gsap.core.Tween {
+  return gsap.to(target, { yPercent: -100 * direction, opacity: 0, duration: duration('exit'), ease: ease('exit-ease') })
+}
+
+export function growIn(targets: gsap.TweenTarget): gsap.core.Tween {
+  return gsap.fromTo(
+    targets,
+    { scaleY: 0 },
+    { scaleY: 1, transformOrigin: '50% 100%', duration: duration('slow'), ease: ease('ease-out'), clearProps: 'transform' },
+  )
+}
+
 export function killAnimations(target: gsap.TweenTarget) {
   gsap.killTweensOf(target)
 }
@@ -192,7 +220,7 @@ const pressed = new WeakSet<HTMLElement>()
 function pressDown(e: PointerEvent) {
   const el = e.currentTarget
 
-  if (!(el instanceof HTMLElement) || e.button !== 0 || prefersReducedMotion()) return
+  if (!(el instanceof HTMLElement) || e.button !== 0 || el.matches(':disabled') || prefersReducedMotion()) return
   pressed.add(el)
   gsap.to(el, { scale: 0.98, duration: duration('fast'), ease: ease('ease-out'), overwrite: true })
 }

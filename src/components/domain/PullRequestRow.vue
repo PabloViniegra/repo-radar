@@ -16,6 +16,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
 import { vFlash } from '@/animations'
+import { vTooltip } from '@/directives/tooltip'
 
 const now = useNow()
 
@@ -46,7 +47,7 @@ const updated = computed(() => {
 
       <div :class="$style.main">
         <div :class="$style['title-line']">
-          <span class="truncate" :class="[$style.title, { [$style.draft]: pr.isDraft }]" :title="pr.title">{{ pr.title }}</span>
+          <span class="truncate" :class="[$style.title, { [$style.draft]: pr.isDraft }]" v-tooltip="pr.title">{{ pr.title }}</span>
           <span class="subtle t-body-sm">#{{ pr.number }}</span>
         </div>
         <div class="t-body-sm" :class="$style['sub-line']">
@@ -59,20 +60,20 @@ const updated = computed(() => {
         <StatusBadge v-if="ci" :meta="ci" compact />
         <StatusBadge v-if="review && pr.reviewDecision !== 'REVIEW_REQUIRED'" :meta="review" />
         <StatusBadge v-if="pr.autoMerge" :meta="AUTO_MERGE_META" />
-        <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" :title="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
+        <span v-if="pr.comments" class="subtle t-body-sm" :class="$style.comments" v-tooltip="`${pr.comments} ${pr.comments === 1 ? 'comentario' : 'comentarios'}`">
           <AppIcon name="comment" :size="14" />{{ pr.comments }}
         </span>
       </div>
 
       <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
-      <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(pr.updatedAt)">{{ updated }}</span>
+      <span class="t-body-sm subtle" :class="$style.time" v-tooltip="absoluteTime(pr.updatedAt)">{{ updated }}</span>
     </a>
     <AutoMergeButton v-if="canEnableAutoMerge(pr)" :class="$style.ask" :pr="pr" />
     <button
       data-peek
       :class="$style.ask"
       aria-label="Inspección rápida de este pull request"
-      title="Inspección rápida (Espacio)"
+      v-tooltip="'Inspección rápida (Espacio)'"
       @click.stop="peek.toggle({ kind: 'pr', pr })"
     >
       <AppIcon name="eye" :size="14" />
@@ -80,7 +81,7 @@ const updated = computed(() => {
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este pull request"
-      title="Preguntar a Eve"
+      v-tooltip="'Preguntar a Eve'"
       @click.stop="agent.askAbout({ kind: 'pr', pr })"
     >
       <AppIcon name="sparkle-fill" :size="14" />

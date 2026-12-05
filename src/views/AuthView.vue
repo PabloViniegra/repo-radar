@@ -3,6 +3,7 @@ import { ref, useTemplateRef } from 'vue'
 import { pulse, useAnimation } from '@/animations'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import CopyButton from '@/components/domain/CopyButton.vue'
 import { OAUTH_SCOPES, useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { openExternal } from '@/platform/tauri'
@@ -12,7 +13,6 @@ const settings = useSettingsStore()
 
 const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
 const pat = ref('')
-const copied = ref(false)
 const busy = ref(false)
 const pulseDot = useTemplateRef<HTMLElement>('pulseDot')
 
@@ -22,13 +22,6 @@ useAnimation(pulseDot, (el, reduced) => {
 
 const PAT_URL =
   'https://github.com/settings/tokens/new?description=Repo%20Radar&scopes=repo,read:org'
-
-async function copyCode() {
-  if (!auth.device) return
-  await navigator.clipboard.writeText(auth.device.user_code)
-  copied.value = true
-  setTimeout(() => (copied.value = false), 1500)
-}
 
 async function submitToken() {
   busy.value = true
@@ -61,10 +54,9 @@ async function submitToken() {
       <template v-if="mode === 'device'">
         <div v-if="auth.device" :class="$style.device">
           <p class="t-body-sm muted">Introduce este código en github.com</p>
-          <button class="t-mono selectable" :class="$style.code" :title="copied ? 'Copiado' : 'Copiar código'" @click="copyCode">
+          <CopyButton class="t-mono selectable" :class="$style.code" :text="auth.device.user_code" label="Copiar código" :icon-size="16">
             {{ auth.device.user_code }}
-            <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
-          </button>
+          </CopyButton>
           <div :class="$style['row-actions']">
             <AppButton variant="secondary" icon="link-external" @click="openExternal(auth.device.verification_uri)">
               Abrir github.com/login/device

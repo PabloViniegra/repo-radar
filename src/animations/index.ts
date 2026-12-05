@@ -1,4 +1,4 @@
-export { arcTo, dialogIn, duration, ease, fadeOut, killAnimations, ping, popoverIn, pulse, shimmer, slideThumb, slideTo, spin, transitionHooks, vFlash, vPress } from './engine'
+export { arcTo, dialogIn, duration, ease, fadeOut, growIn, killAnimations, ping, popoverIn, pulse, rollIn, rollOut, shimmer, slideThumb, slideTo, spin, tooltipIn, transitionHooks, vFlash, vPress } from './engine'
 
 export { useAnimation } from './useAnimation'
 

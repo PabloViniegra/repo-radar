@@ -6,6 +6,7 @@ import type { RerunMode } from '@/domain/runs'
 import type { WorkflowRun } from '@/domain/types'
 import { useRerunWorkflowRun, useWorkflowRerunStatus } from '@/queries/github'
 import { useRowFocusHandoff } from '@/composables/useRowFocusHandoff'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = defineProps<{ run: WorkflowRun; mode: RerunMode; labelled?: boolean }>()
 
@@ -40,7 +41,7 @@ useRowFocusHandoff(button)
     ref="button"
     :class="{ [$style.labelled]: labelled }"
     :aria-label="label"
-    :title="label"
+    v-tooltip="label"
     :aria-busy="isPending"
     :data-state="state"
     :aria-disabled="unavailable"

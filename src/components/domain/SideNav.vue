@@ -6,6 +6,7 @@ import CounterPill from '@/components/ui/CounterPill.vue'
 import SyncIndicator from './SyncIndicator.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
+import { vTooltip } from '@/directives/tooltip'
 import type { IconName } from '@/domain/icons'
 import type { UiState } from '@/domain/state'
 
@@ -68,10 +69,10 @@ function hint(item: RailItem) {
       active-class=""
       :exact-active-class="$style.active"
       :aria-label="name(item)"
+      v-tooltip:right="hint(item)"
     >
       <AppIcon :name="item.icon" :size="20" />
       <CounterPill v-if="item.count && dashboard.loaded" :class="$style.count" :value="item.count" :state="item.state" />
-      <span class="t-caption" :class="$style.tip" aria-hidden="true">{{ hint(item) }}</span>
     </RouterLink>
     <SyncIndicator :class="$style.sync" />
   </nav>
@@ -111,27 +112,6 @@ function hint(item: RailItem) {
   background: var(--color-primary);
   color: var(--color-on-primary);
   box-shadow: var(--shadow-raised);
-}
-.tip {
-  position: absolute;
-  left: calc(100% + var(--space-2));
-  z-index: 1;
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-tooltip);
-  color: var(--color-on-tooltip);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--motion-tooltip) var(--motion-tooltip-ease) 0s;
-}
-.button:hover .tip,
-.button:focus-visible .tip {
-  opacity: 1;
-  transition-delay: var(--motion-tooltip-delay);
-}
-.button:focus-visible .tip {
-  transition-delay: 0s;
 }
 .settings {
   margin-top: auto;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { IconName } from '@/domain/icons'
 import { vPress } from '@/animations'
+import { vTooltip } from '@/directives/tooltip'
 import AppIcon from './AppIcon.vue'
 
 withDefaults(
@@ -11,6 +12,7 @@ withDefaults(
     /** Accessible label; required for icon-only buttons. */
     label?: string
     iconOnly?: boolean
+    hint?: string
     disabled?: boolean
     type?: 'button' | 'submit'
   }>(),
@@ -25,7 +27,7 @@ withDefaults(
     :class="[$style.btn, $style[`btn--${variant}`], $style[`btn--${size}`], { [$style['btn--icon']]: iconOnly }]"
     :disabled="disabled"
     :aria-label="label"
-    :title="iconOnly ? label : undefined"
+    v-tooltip="hint ?? (iconOnly ? label : null)"
   >
     <AppIcon v-if="icon" :name="icon" :size="size === 'lg' ? 18 : 16" />
     <span v-if="!iconOnly && $slots.default"><slot /></span>
@@ -48,7 +50,7 @@ withDefaults(
     opacity var(--motion-fast) var(--motion-ease-out);
 }
 .btn:disabled {
-  pointer-events: none;
+  cursor: default;
 }
 .btn--sm {
   height: 28px;
@@ -75,7 +77,7 @@ withDefaults(
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
-.btn--primary:hover {
+.btn--primary:hover:not(:disabled) {
   opacity: 0.9;
 }
 .btn--secondary {
@@ -83,21 +85,21 @@ withDefaults(
   box-shadow: var(--shadow-raised);
   color: var(--color-text);
 }
-.btn--secondary:hover {
+.btn--secondary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-surface-raised) 92%, var(--color-text));
 }
 .btn--signal {
   background: var(--color-signal);
   color: var(--color-on-signal);
 }
-.btn--signal:hover {
+.btn--signal:hover:not(:disabled) {
   opacity: 0.9;
 }
 .btn--ghost {
   background: transparent;
   color: var(--color-text-muted);
 }
-.btn--ghost:hover {
+.btn--ghost:hover:not(:disabled) {
   background: var(--color-surface-raised);
   color: var(--color-text);
 }
@@ -105,14 +107,14 @@ withDefaults(
   background: transparent;
   color: var(--color-state-alert);
 }
-.btn--danger:hover {
+.btn--danger:hover:not(:disabled) {
   background: var(--color-state-alert-container);
 }
-.btn--primary:active,
-.btn--signal:active {
+.btn--primary:active:not(:disabled),
+.btn--signal:active:not(:disabled) {
   opacity: 0.8;
 }
-.btn--ghost:active {
+.btn--ghost:active:not(:disabled) {
   background: var(--color-surface-raised);
 }
 /* an inverted fill at half opacity reads as muddy grey; disabled drops to a flat neutral instead */

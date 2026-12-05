@@ -55,7 +55,8 @@ Dependencies point one way: `views → components → queries → stores → ser
 | `src/queries/` | TanStack Query client, key factory, query composables and the shared `useDashboard()` view model | `services`, `stores`, `platform`, `domain` |
 | `src/stores/` | Pinia setup stores: client state only (auth session, settings, UI such as changed-row flashes) | `services`, `platform`, `domain` |
 | `src/composables/` | Reusable Composition API logic (`use*`) | `queries`, stores, `domain`, `platform` |
-| `src/components/ui/` | Presentational primitives: props in, events out, no store access | `domain` types only |
+| `src/directives/` | App-wide custom directives (`v-tooltip` and its shared state) | `domain`, `@/animations` |
+| `src/components/ui/` | Presentational primitives: props in, events out, no store access | `domain` types, `@/directives` |
 | `src/components/domain/` | GitHub-specific components | anything above |
 | `src/views/` | Route-level containers | anything above |
 
@@ -95,7 +96,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 - GSAP is mandatory for animation. Import only from `@/animations`; do not import `gsap` elsewhere or write CSS keyframes/transitions for motion beyond simple hover/focus feedback (colour, or the opacity of a control revealed on hover/focus).
 - Durations and easings come from the `--motion-*` tokens via `duration(token)` / `ease(token)`; add a token (in `tokens.css` and `DESIGN.md`) instead of hard-coding timings.
-- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `slideThumb` for the `SegmentedControl` thumb, `arcTo` for dial arcs, `killAnimations` on unmount. Row flashes go through `v-flash`, button press feedback through `v-press`, and `useSpin` spins an icon that must finish its turn when stopped. Add new presets to `engine.ts`.
+- Presets: `pulse`, `spin`, `shimmer` (loops), `ping`, `dialogIn`, `fadeOut`, `tooltipIn`; `rollIn`/`rollOut` for rolling counter digits, `growIn` for bars rising on mount; `slideTo` for state-driven moves (e.g. `ToggleSwitch`), `slideThumb` for the `SegmentedControl` thumb, `arcTo` for dial arcs, `killAnimations` on unmount. Tooltips go through `v-tooltip` (`v-tooltip:right="…"` picks the side) or `AppButton`'s `hint`, never the `title` attribute. Row flashes go through `v-flash`, button press feedback through `v-press`, and `useSpin` spins an icon that must finish its turn when stopped. Add new presets to `engine.ts`.
 - Keyboard-summoned surfaces used all day (command palette, agent drawer) open and close without animation.
 - Component motion: `useAnimation(templateRef, (el, reduced) => …, source?)` runs inside a scoped `gsap.matchMedia`, re-runs when the element, `source` or the motion preference changes, and reverts on unmount. Skip or shorten motion when `reduced` is true.
 - `<Transition v-bind="transitionHooks(enter, leave)">` for enter/leave, `v-flash="changed"` for row change flashes; both skip motion under `prefers-reduced-motion`.

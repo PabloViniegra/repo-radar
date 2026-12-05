@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { failingRuns, passedOnRetry, previousAttempt, rerunMode, runEventLabel, type RunAttempt } from './runs'
+import { failingRuns, historyEntries, historySummary, historyUntil, passedOnRetry, previousAttempt, RUN_HISTORY_LIMIT, rerunMode, runEventLabel, runHistories, runHistoryKey, type RunAttempt } from './runs'
+import { runMeta } from './state'
 import type { WorkflowRun } from './types'
 
 const run = (status: WorkflowRun['status'], conclusion: string | null): WorkflowRun => ({
@@ -95,4 +96,36 @@ describe('failingRuns', () => {
 
 it('names run triggers in Spanish and falls back to the raw event without underscores', () => {
   expect(['workflow_dispatch', 'schedule', 'pull_request', 'check_suite'].map(runEventLabel)).toEqual(['manual', 'programado', 'PR', 'check suite'])
+})
+
+describe('run history', () => {
+  const at = (id: number, minute: number, conclusion: string | null, extra: Partial<WorkflowRun> = {}): WorkflowRun => ({
+    ...run('completed', conclusion),
+    id,
+    runNumber: id,
+    createdAt: `2026-01-01T00:${String(minute).padStart(2, '0')}:00Z`,
+    ...extra,
+  })
+
+  it('groups runs by repo, workflow and branch in chronological order', () => {
+    const groups = runHistories([at(2, 2, 'failure'), at(1, 1, 'success'), at(3, 3, 'success', { branch: 'feat' })])
+
+    expect(groups.get('o/r|CI|main')?.map((r) => r.id)).toEqual([1, 2])
+    expect(groups.get(runHistoryKey(at(3, 3, null, { branch: 'feat' })))?.map((r) => r.id)).toEqual([3])
+  })
+
+  it('ends the history at the given run and keeps only the latest entries', () => {
+    const history = Array.from({ length: 14 }, (_, i) => at(i + 1, i, 'success'))
+
+    expect(historyUntil(history, history[2]).map((r) => r.id)).toEqual([1, 2, 3])
+    expect(historyUntil(history, history[13])).toHaveLength(RUN_HISTORY_LIMIT)
+    expect(historyUntil(history, at(99, 59, 'success'))).toEqual([])
+  })
+
+  it('summarises outcomes for assistive technology', () => {
+    const history = [at(1, 1, 'success'), at(2, 2, 'failure'), at(3, 3, 'cancelled')]
+
+    expect(historySummary(history)).toBe('3 ejecuciones recientes cargadas en main: 1 correcta, 1 fallida, 1 otra')
+    expect(historyEntries(history).map((e) => e.state)).toEqual(['ok', 'alert', runMeta(history[2]).state])
+  })
 })

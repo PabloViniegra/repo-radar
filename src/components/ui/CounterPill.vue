@@ -1,18 +1,29 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import { rollIn, rollOut, transitionHooks } from '@/animations'
 import type { UiState } from '@/domain/state'
 
-defineProps<{ value: number; state?: UiState }>()
+const props = defineProps<{ value: number; state?: UiState }>()
+
+const direction = ref<1 | -1>(1)
+const roll = transitionHooks((el) => rollIn(el, direction.value), (el) => rollOut(el, direction.value))
+
+watch(() => props.value, (next, previous) => (direction.value = next < previous ? -1 : 1), { flush: 'sync' })
 </script>
 
 <template>
-  <span :class="[$style.counter, state && value > 0 ? $style[`counter--${state}`] : null]" :data-state="state && value > 0 ? state : undefined">{{ value }}</span>
+  <span :class="[$style.counter, state && value > 0 ? $style[`counter--${state}`] : null]" :data-state="state && value > 0 ? state : undefined">
+    <Transition v-bind="roll">
+      <span :key="value" :class="$style.digits">{{ value }}</span>
+    </Transition>
+  </span>
 </template>
 
 <style module>
 .counter {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
   min-width: 16px;
   height: 16px;
   padding: 0 var(--space-1);
@@ -23,6 +34,9 @@ defineProps<{ value: number; state?: UiState }>()
   font-size: var(--type-mono-sm-size);
   line-height: var(--type-mono-sm-line);
   font-variant-numeric: tabular-nums;
+}
+.digits {
+  grid-area: 1 / 1;
 }
 .counter--ok {
   background: var(--color-state-ok-container);

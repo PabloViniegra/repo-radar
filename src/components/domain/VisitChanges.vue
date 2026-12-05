@@ -7,6 +7,7 @@ import { useNow } from '@/composables/useNow'
 import type { VisitEvent } from '@/domain/changes'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { openExternal } from '@/platform/tauri'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = defineProps<{ events: VisitEvent[] }>()
 const emit = defineEmits<{ seen: [] }>()
@@ -54,7 +55,7 @@ function eventUrl(event: VisitEvent): string {
             {{ event.repo }} · {{ event.kind === 'review' ? `#${event.number} ${event.title}` : event.branch }}
           </span>
         </span>
-        <time :datetime="event.at" :title="absoluteTime(event.at)" class="t-body-sm subtle" :class="$style.time">
+        <time :datetime="event.at" v-tooltip="absoluteTime(event.at)" class="t-body-sm subtle" :class="$style.time">
           {{ relativeTime(event.at, now) }}
         </time>
       </a>

@@ -2,21 +2,23 @@
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import StatusBar from '@/components/ui/StatusBar.vue'
 import RepoName from './RepoName.vue'
 import RerunButton from './RerunButton.vue'
 import type { WorkflowRun } from '@/domain/types'
 import { isRunActive, isRunFailed, runMeta } from '@/domain/state'
-import { rerunMode, runEventLabel } from '@/domain/runs'
+import { historyEntries, historySummary, historyUntil, rerunMode, runEventLabel } from '@/domain/runs'
 import { absoluteTime, duration, relativeTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { openExternal } from '@/platform/tauri'
 import { useRetryRecovery } from '@/queries/github'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
+import { vTooltip } from '@/directives/tooltip'
 
 const now = useNow()
 
-const props = defineProps<{ run: WorkflowRun }>()
+const props = defineProps<{ run: WorkflowRun; history?: WorkflowRun[] }>()
 const agent = useAgentStore()
 const peek = usePeekStore()
 
@@ -24,6 +26,9 @@ const meta = computed(() => runMeta(props.run))
 const failed = computed(() => isRunFailed(props.run))
 const rerun = computed(() => rerunMode(props.run))
 const recovered = useRetryRecovery(computed(() => props.run))
+const past = computed(() => (props.history ? historyUntil(props.history, props.run) : []))
+const pastSummary = computed(() => historySummary(past.value))
+const pastEntries = computed(() => historyEntries(past.value))
 
 const timing = computed(() => {
   void now.value
@@ -48,22 +53,24 @@ const timing = computed(() => {
         </div>
         <div class="t-body-sm" :class="$style['sub-line']">
           <RepoName :full="run.repo" />
-          <span class="subtle truncate" :class="$style.message" :title="run.title">{{ run.title }}</span>
+          <span class="subtle truncate" :class="$style.message" v-tooltip="run.title">{{ run.title }}</span>
         </div>
         <span v-if="recovered" class="t-body-sm" :class="$style.recovered">Pasó al reintentar</span>
       </div>
 
-      <span class="t-mono truncate" :class="$style.branch" :title="run.branch">{{ run.branch }}</span>
-      <span class="t-mono subtle selectable" :class="$style.sha" :title="run.sha">{{ run.sha.slice(0, 7) }}</span>
+      <StatusBar v-if="past.length > 1" :class="$style.history" :label="pastSummary" :entries="pastEntries" :current-id="String(run.id)" />
+      <span v-else :class="$style.history" />
+      <span class="t-mono truncate" :class="$style.branch" v-tooltip="run.branch">{{ run.branch }}</span>
+      <span class="t-mono subtle selectable" :class="$style.sha" v-tooltip="run.sha">{{ run.sha.slice(0, 7) }}</span>
       <span class="t-body-sm subtle" :class="$style.event">{{ runEventLabel(run.event) }}</span>
       <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
-      <span class="t-body-sm subtle" :class="$style.time" :title="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
+      <span class="t-body-sm subtle" :class="$style.time" v-tooltip="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
     </a>
     <button
       data-peek
       :class="$style.ask"
       aria-label="Inspección rápida de esta ejecución"
-      title="Inspección rápida (Espacio)"
+      v-tooltip="'Inspección rápida (Espacio)'"
       @click.stop="peek.toggle({ kind: 'run', run })"
     >
       <AppIcon name="eye" :size="14" />
@@ -72,7 +79,7 @@ const timing = computed(() => {
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre esta ejecución"
-      title="Preguntar a Eve"
+      v-tooltip="'Preguntar a Eve'"
       @click.stop="agent.askAbout({ kind: 'run', run })"
     >
       <AppIcon name="sparkle-fill" :size="14" />
@@ -144,13 +151,18 @@ const timing = computed(() => {
   width: 64px;
   font-size: var(--type-caption-size);
 }
+.history {
+  width: 58px;
+  flex-shrink: 0;
+}
 .event {
   width: 96px;
   white-space: nowrap;
 }
 @container content (max-width: 760px) {
   .sha,
-  .event {
+  .event,
+  .history {
     display: none;
   }
 }

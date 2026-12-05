@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = withDefaults(defineProps<{ src: string; login: string; size?: number }>(), { size: 20 })
 
@@ -15,14 +16,14 @@ watch(() => props.src, () => (failed.value = false))
     :style="{ width: `${size}px`, height: `${size}px` }"
     role="img"
     :aria-label="login"
-    :title="login"
+    v-tooltip="login"
   >{{ login.charAt(0) }}</span>
   <img
     v-else
     :class="$style.avatar"
     :src="`${src}${src.includes('?') ? '&' : '?'}s=${size * 2}`"
     :alt="login"
-    :title="login"
+    v-tooltip="login"
     :width="size"
     :height="size"
     loading="lazy"

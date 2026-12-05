@@ -5,6 +5,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import RadarPing from '@/components/ui/RadarPing.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSyncStatus } from '@/composables/useSyncStatus'
+import { vTooltip } from '@/directives/tooltip'
 
 const dashboard = useDashboard()
 const { failed, tooltip } = useSyncStatus()
@@ -16,7 +17,7 @@ useSpin(icon, () => dashboard.syncing)
 <template>
   <button
     :class="$style.key"
-    :title="tooltip"
+    v-tooltip:right="tooltip"
     :aria-label="`Actualizar. ${tooltip}`"
     :aria-disabled="dashboard.syncing || undefined"
     @click="dashboard.syncing || dashboard.sync()"

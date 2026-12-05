@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
+import { runHistories, runHistoryKey } from '@/domain/runs'
 import TabBar from '@/components/ui/TabBar.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -39,6 +40,8 @@ const tabs = computed(() => [
   { id: 'recent' as const, label: 'Recientes', count: provisional.value ? undefined : dashboard.recentRuns.length },
 ])
 
+const histories = computed(() => runHistories(dashboard.runs))
+
 const list = computed(
   () => ({ failing: dashboard.failingRuns, active: dashboard.activeRuns, recent: dashboard.recentRuns })[tab.value],
 )
@@ -75,7 +78,7 @@ const emptyTitle = computed(() => {
         :title="emptyTitle"
       />
       <div v-else class="panel list" :data-defer-rows="list.length > 50 || undefined">
-        <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" />
+        <WorkflowRunRow v-for="run in list" :key="run.id" :run="run" :history="histories.get(runHistoryKey(run))" />
       </div>
     </div>
   </div>

@@ -2,6 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { pulse as pulseLoop, useAnimation } from '@/animations'
 import type { UiState } from '@/domain/state'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = defineProps<{ state: UiState; pulse?: boolean; label?: string }>()
 
@@ -19,7 +20,7 @@ useAnimation(dot, (el, reduced) => {
     :role="label ? 'img' : undefined"
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"
-    :title="label"
+    v-tooltip="label"
   />
 </template>
 

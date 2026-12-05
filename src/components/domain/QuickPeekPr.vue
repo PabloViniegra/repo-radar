@@ -17,6 +17,8 @@ import { usePullRequestDetailQuery } from '@/queries/github'
 import { toSyncError } from '@/services/github/client'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
+import { vTooltip } from '@/directives/tooltip'
+import CopyButton from './CopyButton.vue'
 
 const props = defineProps<{ pr: PullRequest }>()
 const agent = useAgentStore()
@@ -75,7 +77,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="detail" :class="$style.stats">
-      <span class="t-mono truncate" :class="$style.branch">{{ detail.headRefName }} → {{ detail.baseRefName }}</span>
+      <CopyButton class="t-mono" :class="$style.branch" :text="detail.headRefName" label="Copiar nombre de la rama"><span class="truncate">{{ detail.headRefName }} → {{ detail.baseRefName }}</span></CopyButton>
       <span class="t-mono" :class="$style.add">+{{ detail.additions }}</span>
       <span class="t-mono" :class="$style.del">-{{ detail.deletions }}</span>
       <span class="t-body-sm subtle">{{ detail.changedFiles }} {{ detail.changedFiles === 1 ? 'archivo' : 'archivos' }}</span>
@@ -121,7 +123,7 @@ onBeforeUnmount(() => {
         <h3 class="t-label muted">Archivos ({{ detail.changedFiles }})</h3>
         <div :class="$style.list">
           <div v-for="file in files" :key="file.path" :class="$style.item">
-            <span class="t-mono truncate" :class="$style['file-path']" :title="file.path">{{ file.path }}</span>
+            <span class="t-mono truncate" :class="$style['file-path']" v-tooltip="file.path">{{ file.path }}</span>
             <span class="t-mono" :class="$style.add">+{{ file.additions }}</span>
             <span class="t-mono" :class="$style.del">-{{ file.deletions }}</span>
           </div>

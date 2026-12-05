@@ -10,11 +10,13 @@ import ShortcutHelp from '@/components/domain/ShortcutHelp.vue'
 import EveOnboardingDialog from '@/components/domain/EveOnboardingDialog.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import TooltipLayer from '@/components/ui/TooltipLayer.vue'
 import AuthView from '@/views/AuthView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { provideDashboard } from '@/queries/useDashboard'
 import { useTrayStatus } from '@/composables/useTrayStatus'
 import { clockTime } from '@/domain/time'
+import { activeTooltip, TOOLTIP_ID } from '@/directives/tooltip'
 
 const auth = useAuthStore()
 const dashboard = provideDashboard()
@@ -55,6 +57,7 @@ const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
       <ShortcutHelp />
       <EveOnboardingDialog />
     </SessionScope>
+    <TooltipLayer :id="TOOLTIP_ID" :tip="activeTooltip" />
   </div>
 </template>
 

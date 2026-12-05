@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from './AppIcon.vue'
 import type { StateMeta } from '@/domain/state'
+import { vTooltip } from '@/directives/tooltip'
 
 withDefaults(defineProps<{ meta: StateMeta; compact?: boolean; text?: string }>(), { compact: false })
 </script>
@@ -12,7 +13,7 @@ withDefaults(defineProps<{ meta: StateMeta; compact?: boolean; text?: string }>(
     :name="meta.icon"
     :size="16"
     :label="text ?? meta.label"
-    :title="text ?? meta.label"
+    v-tooltip="text ?? meta.label"
   />
   <span v-else :class="[$style.badge, $style[`s-${meta.state}`]]">
     <AppIcon :name="meta.icon" :size="14" />

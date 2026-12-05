@@ -5,6 +5,7 @@ import type { PullRequest } from '@/domain/types'
 import { AUTO_MERGE_REQUIREMENTS } from '@/domain/prs'
 import { useEnableAutoMerge } from '@/queries/github'
 import { useRowFocusHandoff } from '@/composables/useRowFocusHandoff'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = defineProps<{ pr: PullRequest }>()
 
@@ -30,7 +31,7 @@ function enable(): void {
   <button
     ref="button"
     :aria-label="label"
-    :title="label"
+    v-tooltip="label"
     :aria-busy="isPending"
     :data-state="state"
     :aria-disabled="isPending"

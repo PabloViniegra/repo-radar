@@ -1,4 +1,5 @@
-import { isRunActive, isRunFailed } from './state'
+import { isRunActive, isRunFailed, runMeta, type UiState } from './state'
+import { absoluteTime } from './time'
 import type { WorkflowRun } from './types'
 
 const RECENT_RUNS_LIMIT = 60
@@ -78,4 +79,51 @@ export function activeRuns(runs: WorkflowRun[]): WorkflowRun[] {
 
 export function recentRuns(runs: WorkflowRun[]): WorkflowRun[] {
   return [...runs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT_RUNS_LIMIT)
+}
+
+export const RUN_HISTORY_LIMIT = 10
+
+export interface StatusBarEntry {
+  id: string
+  state: UiState
+  tooltip: string
+}
+
+export function runHistoryKey(run: Pick<WorkflowRun, 'repo' | 'name' | 'branch'>): string {
+  return `${run.repo}|${run.name}|${run.branch}`
+}
+
+export function runHistories(runs: WorkflowRun[]): Map<string, WorkflowRun[]> {
+  const groups = new Map<string, WorkflowRun[]>()
+
+  for (const run of [...runs].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const key = runHistoryKey(run)
+    const group = groups.get(key)
+
+    if (group) group.push(run)
+    else groups.set(key, [run])
+  }
+
+  return groups
+}
+
+export function historyUntil(history: WorkflowRun[], run: WorkflowRun): WorkflowRun[] {
+  const end = history.findIndex((entry) => entry.id === run.id)
+
+  return end < 0 ? [] : history.slice(Math.max(0, end + 1 - RUN_HISTORY_LIMIT), end + 1)
+}
+
+export function historyEntries(history: WorkflowRun[]): StatusBarEntry[] {
+  return history.map((run) => ({ id: String(run.id), state: runMeta(run).state, tooltip: `#${run.runNumber} · ${runMeta(run).label} · ${absoluteTime(run.createdAt)}` }))
+}
+
+export function historySummary(history: WorkflowRun[]): string {
+  const ok = history.filter((run) => runMeta(run).state === 'ok').length
+  const failed = history.filter(isRunFailed).length
+  const other = history.length - ok - failed
+  const parts = [`${ok} ${ok === 1 ? 'correcta' : 'correctas'}`, `${failed} ${failed === 1 ? 'fallida' : 'fallidas'}`]
+
+  if (other) parts.push(`${other} ${other === 1 ? 'otra' : 'otras'}`)
+
+  return `${history.length} ejecuciones recientes cargadas en ${history[0]?.branch ?? ''}: ${parts.join(', ')}`
 }

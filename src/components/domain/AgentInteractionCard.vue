@@ -99,7 +99,7 @@ function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'pr
           size="sm"
           :variant="buttonVariant(opt.style)"
           :disabled="disabled || Boolean(interaction.answer)"
-          :title="opt.description"
+          :hint="opt.description"
           :class="{ [$style.dimmed]: phase === 'sending' && pickedId !== opt.id }"
           @click="emit('answer', { interactionId: interaction.interactionId, optionId: opt.id })"
         >

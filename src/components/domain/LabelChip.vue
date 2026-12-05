@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { labelSwatch } from '@/domain/color'
+import { vTooltip } from '@/directives/tooltip'
 
 const props = defineProps<{ name: string; color: string }>()
 
@@ -8,7 +9,7 @@ const swatch = computed(() => labelSwatch(props.color))
 </script>
 
 <template>
-  <span :class="$style.label" :title="name">
+  <span :class="$style.label" v-tooltip="name">
     <span :class="$style.swatch" :style="swatch ? { background: swatch } : undefined" aria-hidden="true" />
     <span class="truncate">{{ name }}</span>
   </span>

@@ -80,7 +80,7 @@ const ISSUE_FIELDS = /* GraphQL */ `
     repository { nameWithOwner }
     author { login avatarUrl }
     labels(first: 6) { nodes { name color } }
-    assignees(first: 3) { nodes { login avatarUrl } }
+    assignees(first: 10) { nodes { login avatarUrl } }
     comments { totalCount }
   }
 `

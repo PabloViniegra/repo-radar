@@ -14,6 +14,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { vFlash } from '@/animations'
 import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
+import { vTooltip } from '@/directives/tooltip'
 
 const now = useNow()
 
@@ -70,7 +71,7 @@ const pushed = computed(() => {
 
     <span
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openPrs }]"
-      :title="`${repo.openPrs} ${repo.openPrs === 1 ? 'pull request abierto' : 'pull requests abiertos'}`"
+      v-tooltip="`${repo.openPrs} ${repo.openPrs === 1 ? 'pull request abierto' : 'pull requests abiertos'}`"
       aria-hidden="true"
     >
       <AppIcon name="git-pull-request" :size="14" />{{ repo.openPrs }}
@@ -78,18 +79,18 @@ const pushed = computed(() => {
 
     <span :class="$style.ci">
       <StatusBadge v-if="ci" :meta="ci" compact />
-      <span v-else class="subtle" title="Sin comprobaciones en la rama principal">—</span>
+      <span v-else class="subtle" v-tooltip="'Sin comprobaciones en la rama principal'">—</span>
     </span>
 
     <span
       :class="[$style.metric, { [$style['metric--zero']]: !repo.openIssues }]"
-      :title="`${repo.openIssues} ${repo.openIssues === 1 ? 'issue abierto' : 'issues abiertos'}`"
+      v-tooltip="`${repo.openIssues} ${repo.openIssues === 1 ? 'issue abierto' : 'issues abiertos'}`"
       aria-hidden="true"
     >
       <AppIcon name="issue-opened" :size="14" />{{ repo.openIssues }}
     </span>
 
-    <span class="t-body-sm subtle truncate" :class="$style.meta" :title="absoluteTime(repo.pushedAt)">
+    <span class="t-body-sm subtle truncate" :class="$style.meta" v-tooltip="absoluteTime(repo.pushedAt)">
       <span v-if="repo.defaultBranch" class="t-mono" :class="$style.branch">{{ repo.defaultBranch }}</span>
       · {{ pushed }}
     </span>
@@ -97,7 +98,7 @@ const pushed = computed(() => {
     <button
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este repositorio"
-      title="Preguntar a Eve"
+      v-tooltip="'Preguntar a Eve'"
       @click.stop="agent.askAbout({ kind: 'repo', repo })"
     >
       <AppIcon name="sparkle-fill" :size="14" />
@@ -107,7 +108,7 @@ const pushed = computed(() => {
       :class="[$style.pin, { [$style['pin--on']]: pinned }]"
       :aria-label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
       :aria-pressed="pinned"
-      :title="pinned ? 'Desfijar' : 'Fijar (filtro Fijados)'"
+      v-tooltip="pinned ? 'Desfijar' : 'Fijar (filtro Fijados)'"
       @click.stop="settings.togglePin(repo.nameWithOwner)"
     >
       <AppIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />

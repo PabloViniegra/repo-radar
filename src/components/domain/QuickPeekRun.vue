@@ -18,6 +18,7 @@ import { useRetryRecovery, useWorkflowRerunStatus, useWorkflowRunDetailQuery } f
 import { toSyncError } from '@/services/github/client'
 import { useAgentStore } from '@/stores/agent'
 import { usePeekStore } from '@/stores/peek'
+import CopyButton from './CopyButton.vue'
 
 const props = defineProps<{ run: WorkflowRun; focusFailure?: boolean }>()
 const agent = useAgentStore()
@@ -67,7 +68,7 @@ watchEffect(() => {
       <StatusBadge :meta="meta" />
       <span v-if="recovered" class="t-body-sm" :class="$style['c-caution']">Pasó al reintentar</span>
       <span class="t-mono" :class="$style.chip">{{ runRef.branch }}</span>
-      <span class="t-mono subtle" :class="$style.sha">{{ runRef.sha.slice(0, 7) }}</span>
+      <CopyButton class="t-mono subtle" :class="$style.sha" :text="runRef.sha" label="Copiar SHA completo">{{ runRef.sha.slice(0, 7) }}</CopyButton>
       <span class="t-body-sm subtle">{{ relativeTime(runRef.updatedAt) }}</span>
     </div>
 

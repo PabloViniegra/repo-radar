@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { vPress } from '@/animations'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useAppUpdate } from '@/queries/useAppUpdate'
+import { vTooltip } from '@/directives/tooltip'
 
 const { version, installing, failed, percent, install } = useAppUpdate()
 
@@ -22,7 +23,7 @@ const label = computed(() => {
     class="t-body-sm"
     :class="[$style.update, { [$style['update--error']]: failed }]"
     :disabled="installing"
-    :title="failed ? 'No se pudo instalar la actualización' : `Instalar Repo Radar ${version} y reiniciar`"
+    v-tooltip="failed ? 'No se pudo instalar la actualización' : `Instalar Repo Radar ${version} y reiniciar`"
     @click="install()"
   >
     <AppIcon :name="failed ? 'alert' : 'download'" :size="14" />
