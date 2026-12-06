@@ -64,6 +64,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 ## TypeScript rules
 
+- **Mandatory skill:** Using the `/typescript` skill is mandatory whenever writing or editing TypeScript.
 - Strict mode; no `any`. Use `unknown` plus narrowing for external data, generics for flexible helpers.
 - Use `import type` or inline `type` specifiers for type-only imports.
 - Prefer string-literal unions; use `as const` maps when runtime values are also needed and derive the type from them.

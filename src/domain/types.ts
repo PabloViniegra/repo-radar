@@ -16,6 +16,11 @@ export interface Viewer extends Actor {
   name: string | null
 }
 
+export interface RepoLanguage {
+  name: string
+  color: string | null
+}
+
 export interface Repo {
   id: string
   name: string
@@ -28,7 +33,7 @@ export interface Repo {
   isFork: boolean
   pushedAt: string | null
   stargazerCount: number
-  language: { name: string; color: string | null } | null
+  language: RepoLanguage | null
   defaultBranch: string | null
   defaultBranchSha: string | null
   ci: CiState
@@ -112,11 +117,9 @@ export interface RateLimit {
 
 export type SyncErrorKind = 'auth' | 'rate-limit' | 'offline' | 'other'
 
-export interface SyncError {
-  kind: SyncErrorKind
-  message: string
-  resetAt?: string
-}
+export type SyncError =
+  | { kind: 'rate-limit'; message: string; resetAt?: string }
+  | { kind: Exclude<SyncErrorKind, 'rate-limit'>; message: string; resetAt?: never }
 
 export type DashboardScope = 'repos' | 'reviewRequested' | 'myPrs' | 'assignedPrs' | 'assignedIssues' | 'myIssues' | 'repoIssues'
 
@@ -196,6 +199,16 @@ export interface WorkflowJob {
   startedAt: string | null
   completedAt: string | null
   steps: WorkflowStep[]
+}
+
+export interface SelectOption<T> {
+  value: T
+  label: string
+}
+
+export interface SegmentedOption<T> {
+  id: T
+  label: string
 }
 
 export interface WorkflowRunDetail {

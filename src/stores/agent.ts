@@ -13,12 +13,33 @@ interface StoredEveSession {
   session: ClientSessionState
 }
 
+export function isStoredEveSession(value: unknown): value is StoredEveSession {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+
+  if (!('baseUrl' in value) || typeof value.baseUrl !== 'string') return false
+
+  if (!('session' in value) || typeof value.session !== 'object' || value.session === null || Array.isArray(value.session)) return false
+
+  const session = value.session
+
+  if (!('sessionId' in session) || typeof session.sessionId !== 'string') return false
+
+  if (!('streamIndex' in session) || typeof session.streamIndex !== 'number' || !Number.isFinite(session.streamIndex)) return false
+
+  if ('inbox' in session && session.inbox !== undefined && typeof session.inbox !== 'string') return false
+
+  return true
+}
+
 function loadSession(): StoredEveSession | undefined {
   try {
     const raw = localStorage.getItem(SESSION_KEY)
 
-    // SAFETY: only this store writes SESSION_KEY, serialising StoredEveSession; malformed JSON falls back to undefined in the catch.
-    return raw ? (JSON.parse(raw) as StoredEveSession) : undefined
+    if (!raw) return undefined
+
+    const parsed: unknown = JSON.parse(raw)
+
+    return isStoredEveSession(parsed) ? parsed : undefined
   } catch {
     return undefined
   }

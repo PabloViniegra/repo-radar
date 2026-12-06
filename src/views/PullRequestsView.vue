@@ -14,7 +14,9 @@ import { useSettingsStore } from '@/stores/settings'
 import { describeCoverage } from '@/domain/coverage'
 import type { DashboardScope } from '@/domain/types'
 
-type Tab = 'review' | 'yours'
+const TABS = ['review', 'yours'] as const
+
+type Tab = (typeof TABS)[number]
 
 const scopes: Record<Tab, DashboardScope[]> = {
   review: ['reviewRequested'],
@@ -24,7 +26,7 @@ const scopes: Record<Tab, DashboardScope[]> = {
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const botsExpanded = ref(false)
-const tab = useRouteTab<Tab>(['review', 'yours'], () => (dashboard.visibleReviewRequested.length || dashboard.coverage.reviewRequested ? 'review' : 'yours'), () => dashboard.loaded)
+const tab = useRouteTab<Tab>(TABS, () => (dashboard.visibleReviewRequested.length || dashboard.coverage.reviewRequested ? 'review' : 'yours'), () => dashboard.loaded)
 const coverage = computed(() => describeCoverage(dashboard.coverage, scopes[tab.value]))
 
 const tabs = computed(() => [

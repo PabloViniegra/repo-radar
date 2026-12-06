@@ -7,12 +7,27 @@ function storageKey(login: string): string {
   return `repo-radar:visit-changes:v1:${login.toLowerCase()}`
 }
 
+export function isVisitChanges(value: unknown): value is VisitChanges {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+
+  if (!('ci' in value) || !Array.isArray(value.ci)) return false
+
+  if (!('events' in value) || !Array.isArray(value.events)) return false
+
+  if (!('reviewIds' in value) || (value.reviewIds !== null && !Array.isArray(value.reviewIds))) return false
+
+  return true
+}
+
 function load(login: string): VisitChanges | null {
   try {
     const raw = localStorage.getItem(storageKey(login))
 
-    // SAFETY: this versioned key is written only by persist using the VisitChanges shape.
-    return raw ? JSON.parse(raw) as VisitChanges : null
+    if (!raw) return null
+
+    const parsed: unknown = JSON.parse(raw)
+
+    return isVisitChanges(parsed) ? parsed : null
   } catch {
     return null
   }

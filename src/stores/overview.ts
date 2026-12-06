@@ -11,12 +11,24 @@ interface AttentionSkeleton {
 
 const DEFAULT_ATTENTION_SKELETON: AttentionSkeleton = { rows: 3, height: 0 }
 
+export function isAttentionSkeletonPatch(value: unknown): value is Partial<AttentionSkeleton> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+
+  const rowsValid = !('rows' in value) || (typeof value.rows === 'number' && Number.isFinite(value.rows))
+  const heightValid = !('height' in value) || (typeof value.height === 'number' && Number.isFinite(value.height))
+
+  return rowsValid && heightValid
+}
+
 function loadAttentionSkeleton(): AttentionSkeleton {
   try {
     const raw = localStorage.getItem(ATTENTION_SKELETON_KEY)
 
-    // SAFETY: only this store writes the key, serialising an AttentionSkeleton; malformed JSON falls back to the default in the catch.
-    return raw ? { ...DEFAULT_ATTENTION_SKELETON, ...(JSON.parse(raw) as Partial<AttentionSkeleton>) } : DEFAULT_ATTENTION_SKELETON
+    if (!raw) return DEFAULT_ATTENTION_SKELETON
+
+    const parsed: unknown = JSON.parse(raw)
+
+    return isAttentionSkeletonPatch(parsed) ? { ...DEFAULT_ATTENTION_SKELETON, ...parsed } : DEFAULT_ATTENTION_SKELETON
   } catch {
     return DEFAULT_ATTENTION_SKELETON
   }

@@ -197,18 +197,35 @@ export interface ChecksSummary {
   passed: number
 }
 
-export interface EveRunSummary {
-  failedJobs: { name: string; failedSteps: string[] }[]
-  annotations: { job: string; path: string; line: number; message: string }[]
+export type EveFailedJob = {
+  name: string
+  failedSteps: string[]
 }
 
-export interface EvePrSummary {
+export type EveRunAnnotation = {
+  job: string
+  path: string
+  line: number
+  message: string
+}
+
+export type EvePrComment = {
+  author: string
+  snippet: string
+}
+
+export type EveRunSummary = {
+  failedJobs: EveFailedJob[]
+  annotations: EveRunAnnotation[]
+}
+
+export type EvePrSummary = {
   mergeable: MergeableState
   branch: string
   diffStats: string
   failedChecks: string[]
   changedFiles: string[]
-  recentComments: { author: string; snippet: string }[]
+  recentComments: EvePrComment[]
 }
 
 export function summarizeChecks(checks: readonly PrCheck[]): ChecksSummary {

@@ -25,6 +25,7 @@ import { describeCoverage, overviewScopes } from '@/domain/coverage'
 import { visibleVisitEvents } from '@/domain/changes'
 import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
+import type { SegmentedOption, SelectOption } from '@/domain/types'
 
 const REPO_LIMIT = 12
 
@@ -38,14 +39,14 @@ const attentionHeading = useTemplateRef<HTMLElement>('attentionHeading')
 
 const showAll = ref(false)
 
-const scopes: { id: RepoScope; label: string }[] = [
+const scopes: SegmentedOption<RepoScope>[] = [
   { id: 'all', label: 'Todos' },
   { id: 'pinned', label: 'Fijados' },
   { id: 'mine', label: 'Mi cuenta' },
   { id: 'failing', label: 'Con fallos' },
 ]
 
-const sorts: { value: RepoSort; label: string }[] = [
+const sorts: SelectOption<RepoSort>[] = [
   { value: 'health', label: 'Orden: Estado' },
   { value: 'activity', label: 'Orden: Actividad' },
   { value: 'name', label: 'Orden: Nombre' },

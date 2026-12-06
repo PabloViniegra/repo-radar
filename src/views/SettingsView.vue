@@ -10,6 +10,7 @@ import EveSettingsSection from '@/components/domain/EveSettingsSection.vue'
 import PinnedReposSection from '@/components/domain/PinnedReposSection.vue'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { actionsLimitOptions, estimateActionsRequestsPerHour, pollMinuteOptions } from '@/domain/settings'
+import type { SegmentedOption } from '@/domain/types'
 import { appVersion, checkNotificationPermission, isMac, type NotificationPermissionState } from '@/platform/tauri'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore, type ThemePref } from '@/stores/settings'
@@ -18,7 +19,7 @@ const dashboard = useDashboard()
 const settings = useSettingsStore()
 const shortcutHelp = useShortcutHelp()
 
-const themes: { id: ThemePref; label: string }[] = [
+const themes: SegmentedOption<ThemePref>[] = [
   { id: 'system', label: 'Sistema' },
   { id: 'dark', label: 'Oscuro' },
   { id: 'light', label: 'Claro' },

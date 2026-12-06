@@ -2,9 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { fadeOut, popoverIn, transitionHooks } from '@/animations'
 import { computePopoverPosition, findTypeaheadIndex, resolveListboxKey } from '@/domain/listbox'
+import type { SelectOption } from '@/domain/types'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ options: { value: T; label: string }[]; label?: string; disabled?: boolean }>()
+const props = defineProps<{ options: SelectOption<T>[]; label?: string; disabled?: boolean }>()
 const model = defineModel<T>({ required: true })
 
 const uid = useId()

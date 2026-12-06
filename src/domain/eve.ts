@@ -1,7 +1,7 @@
 import type { IconName } from './icons'
 import type { AttentionItem } from './attention'
-import { summarizePrForEve, summarizeRunForEve } from './peek'
-import type { MergeableState, PullRequest, PullRequestDetail, Repo, WorkflowRun, WorkflowRunDetail } from './types'
+import { summarizePrForEve, summarizeRunForEve, type EvePrSummary, type EveRunSummary } from './peek'
+import type { PullRequest, PullRequestDetail, Repo, WorkflowRun, WorkflowRunDetail } from './types'
 
 export const DEFAULT_EVE_URL = 'https://github-manager-eve.vercel.app'
 
@@ -61,18 +61,23 @@ export interface ActivitySummary {
   active: boolean
 }
 
+export interface ActivityInteractionInput {
+  readonly status: 'open' | 'settled'
+  readonly request?: { readonly kind: string }
+}
+
 export type ActivityPartInput =
   | { readonly type: 'text'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'reasoning'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'file' }
-  | { readonly type: 'interaction'; readonly status: 'open' | 'settled'; readonly request?: { readonly kind: string } }
+  | ({ readonly type: 'interaction' } & ActivityInteractionInput)
   | {
       readonly type: 'tool'
       readonly name: string
       readonly label: string
       readonly state: string
       readonly hidden?: true
-      readonly interaction?: { readonly status: 'open' | 'settled'; readonly request?: { readonly kind: string } }
+      readonly interaction?: ActivityInteractionInput
     }
 
 /** Normalise an Eve deployment URL, rejecting unsupported schemes. */
@@ -121,14 +126,37 @@ export function defaultPromptForContext(ctx: AgentContext): string {
   }
 }
 
+type EveClientContextBase = {
+  source: 'repo-radar'
+  viewer: string | null
+}
+
+type EvePrClientContextBase = EveClientContextBase & {
+  kind: 'pull_request'
+  repo: string
+  number: number
+  title: string
+  url: string
+  isDraft: boolean
+  ci: string
+  reviewDecision: string
+}
+
+type EveRunClientContextBase = EveClientContextBase & {
+  kind: 'workflow_run'
+  repo: string
+  workflow: string
+  runNumber: number
+  branch: string
+  sha: string
+  status: string
+  conclusion: string
+  url: string
+}
+
 export type EveClientContext =
-  | {
-      source: 'repo-radar'
-      viewer: string | null
-    }
-  | {
-      source: 'repo-radar'
-      viewer: string | null
+  | EveClientContextBase
+  | (EveClientContextBase & {
       kind: 'repository'
       repo: string
       url: string
@@ -136,50 +164,19 @@ export type EveClientContext =
       openPrs: number
       openIssues: number
       ci: string
-    }
-  | {
-      source: 'repo-radar'
-      viewer: string | null
-      kind: 'pull_request'
-      repo: string
-      number: number
-      title: string
-      url: string
-      isDraft: boolean
-      ci: string
-      reviewDecision: string
-      mergeable?: MergeableState
-      branch?: string
-      diffStats?: string
-      failedChecks?: string[]
-      changedFiles?: string[]
-      recentComments?: { author: string; snippet: string }[]
-    }
-  | {
-      source: 'repo-radar'
-      viewer: string | null
-      kind: 'workflow_run'
-      repo: string
-      workflow: string
-      runNumber: number
-      branch: string
-      sha: string
-      status: string
-      conclusion: string
-      url: string
-      failedJobs?: { name: string; failedSteps: string[] }[]
-      annotations?: { job: string; path: string; line: number; message: string }[]
-    }
-  | {
-      source: 'repo-radar'
-      viewer: string | null
+    })
+  | EvePrClientContextBase
+  | (EvePrClientContextBase & EvePrSummary)
+  | EveRunClientContextBase
+  | (EveRunClientContextBase & EveRunSummary)
+  | (EveClientContextBase & {
       kind: 'attention_item'
       state: string
       repo: string
       title: string
       detail: string
       url: string
-    }
+    })
 
 export function buildClientContext(ctx: AgentContext | null, viewerLogin?: string): EveClientContext | undefined {
   if (!ctx && !viewerLogin) return undefined
@@ -202,7 +199,7 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         ci: ctx.repo.ci ?? 'none',
       }
     case 'pr': {
-      const base: EveClientContext = {
+      const base: EvePrClientContextBase = {
         source: 'repo-radar',
         viewer,
         kind: 'pull_request',
@@ -221,7 +218,7 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
     }
 
     case 'run': {
-      const base: EveClientContext = {
+      const base: EveRunClientContextBase = {
         source: 'repo-radar',
         viewer,
         kind: 'workflow_run',

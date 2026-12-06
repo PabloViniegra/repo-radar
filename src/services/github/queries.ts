@@ -1,4 +1,4 @@
-import type { MergeStateStatus, RunStatus } from '@/domain/types'
+import type { MergeStateStatus, RepoLanguage, RunStatus } from '@/domain/types'
 
 /**
  * Repos and searches are fetched in separate, smaller queries: one query with 100 repos
@@ -185,7 +185,7 @@ export interface RawRepo {
   pushedAt: string | null
   stargazerCount: number
   owner: { login: string }
-  primaryLanguage: { name: string; color: string | null } | null
+  primaryLanguage: RepoLanguage | null
   defaultBranchRef: { name: string; target?: { oid?: string; statusCheckRollup?: Rollup } | null } | null
   pullRequests: { totalCount: number }
   issues: { totalCount: number }

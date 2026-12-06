@@ -2,7 +2,7 @@ import type { RateLimit, SyncError } from '@/domain/types'
 
 const API = 'https://api.github.com'
 
-export class GitHubError extends Error implements SyncError {
+export class GitHubError extends Error {
   constructor(
     public kind: SyncError['kind'],
     message: string,
@@ -14,7 +14,11 @@ export class GitHubError extends Error implements SyncError {
 }
 
 export function toSyncError(cause: Error): SyncError {
-  return cause instanceof GitHubError ? cause : { kind: 'other', message: cause.message }
+  if (!(cause instanceof GitHubError)) return { kind: 'other', message: cause.message }
+
+  if (cause.kind === 'rate-limit') return { kind: 'rate-limit', message: cause.message, resetAt: cause.resetAt }
+
+  return { kind: cause.kind, message: cause.message }
 }
 
 function headers(token: string, extra: Record<string, string> = {}): HeadersInit {
@@ -30,6 +34,10 @@ function resetFrom(res: Response): string | undefined {
   const reset = res.headers.get('x-ratelimit-reset')
 
   return reset ? new Date(Number(reset) * 1000).toISOString() : undefined
+}
+
+export function isErrorBody(value: unknown): value is { message: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && 'message' in value && typeof value.message === 'string' && value.message.length > 0
 }
 
 async function request(
@@ -60,10 +68,9 @@ async function request(
     let message = `GitHub respondió con ${res.status}`
 
     try {
-      // SAFETY: GitHub REST error bodies are `{ message, documentation_url }`; a non-JSON body throws into the catch.
-      const body = (await res.json()) as { message?: string }
+      const body: unknown = await res.json()
 
-      if (body.message) message = body.message
+      if (isErrorBody(body)) message = body.message
     } catch {
       /* non-JSON body */
     }

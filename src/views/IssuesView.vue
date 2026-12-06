@@ -9,12 +9,14 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { describeCoverage } from '@/domain/coverage'
 
-type Tab = 'assigned' | 'mine' | 'repos'
+const TABS = ['assigned', 'mine', 'repos'] as const
+
+type Tab = (typeof TABS)[number]
 
 const scopes = { assigned: 'assignedIssues', mine: 'myIssues', repos: 'repoIssues' } as const
 
 const dashboard = useDashboard()
-const tab = useRouteTab<Tab>(['assigned', 'mine', 'repos'], () => 'assigned')
+const tab = useRouteTab<Tab>(TABS, () => 'assigned')
 const coverage = computed(() => describeCoverage(dashboard.coverage, [scopes[tab.value]]))
 
 const tabLoaded = computed(() => (tab.value === 'assigned' ? dashboard.loaded : dashboard.secondaryIssuesLoaded))

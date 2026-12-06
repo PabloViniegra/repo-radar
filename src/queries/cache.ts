@@ -1,11 +1,11 @@
-export type CacheSlot = 'dashboard' | 'secondary-issues' | 'workflow-runs'
+const SLOTS = ['dashboard', 'secondary-issues', 'workflow-runs'] as const
+
+export type CacheSlot = (typeof SLOTS)[number]
 
 export interface CachedEntry<T> {
   data: T
   updatedAt: number
 }
-
-const SLOTS: readonly CacheSlot[] = ['dashboard', 'secondary-issues', 'workflow-runs']
 
 function storageKey(slot: CacheSlot): string {
   return `repo-radar:cache:v1:${slot}`
@@ -19,6 +19,16 @@ function getStorage(): Storage | null {
   }
 }
 
+function isCachedEntry<T>(value: unknown): value is CachedEntry<T> {
+  if (typeof value !== 'object' || value === null) return false
+
+  if (!('data' in value) || value.data == null) return false
+
+  if (!('updatedAt' in value) || typeof value.updatedAt !== 'number' || !Number.isFinite(value.updatedAt)) return false
+
+  return true
+}
+
 export function readCache<T>(slot: CacheSlot): CachedEntry<T> | undefined {
   const storage = getStorage()
 
@@ -29,12 +39,9 @@ export function readCache<T>(slot: CacheSlot): CachedEntry<T> | undefined {
 
     if (!raw) return undefined
 
-    // SAFETY: versioned slot keys are written only by writeCache using the CachedEntry<T> shape; malformed JSON falls back in the catch.
-    const parsed = JSON.parse(raw) as Partial<CachedEntry<T>> | null
+    const parsed: unknown = JSON.parse(raw)
 
-    if (!parsed || !('data' in parsed) || parsed.data == null || parsed.updatedAt === undefined || !Number.isFinite(parsed.updatedAt)) return undefined
-
-    return { data: parsed.data, updatedAt: parsed.updatedAt }
+    return isCachedEntry<T>(parsed) ? { data: parsed.data, updatedAt: parsed.updatedAt } : undefined
   } catch {
     return undefined
   }

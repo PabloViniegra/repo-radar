@@ -1,15 +1,23 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { liveSnoozes, snoozeKey, type AttentionItem } from '@/domain/attention'
+import { isString } from '@/domain/guards'
 
 const KEY = 'repo-radar:snoozed:v1'
+
+export function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString)
+}
 
 function load(): string[] {
   try {
     const raw = localStorage.getItem(KEY)
 
-    // SAFETY: only this store writes KEY, serialising a string[]; malformed JSON falls back to [] in the catch.
-    return raw ? JSON.parse(raw) as string[] : []
+    if (!raw) return []
+
+    const parsed: unknown = JSON.parse(raw)
+
+    return isStringArray(parsed) ? parsed : []
   } catch {
     return []
   }

@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends string">
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { killAnimations, slideThumb } from '@/animations'
+import type { SegmentedOption } from '@/domain/types'
 
-const props = defineProps<{ options: { id: T; label: string }[]; label: string; keyshortcuts?: string }>()
+const props = defineProps<{ options: SegmentedOption<T>[]; label: string; keyshortcuts?: string }>()
 
 const model = defineModel<T>({ required: true })
 

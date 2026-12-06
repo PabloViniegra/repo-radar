@@ -4,20 +4,29 @@ import { vPress } from '@/animations'
 import { vTooltip } from '@/directives/tooltip'
 import AppIcon from './AppIcon.vue'
 
-withDefaults(
-  defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'signal'
-    size?: 'sm' | 'md' | 'lg'
-    icon?: IconName
-    /** Accessible label; required for icon-only buttons. */
-    label?: string
-    iconOnly?: boolean
-    hint?: string
-    disabled?: boolean
-    type?: 'button' | 'submit'
-  }>(),
-  { variant: 'secondary', size: 'md', type: 'button' },
-)
+type AppButtonBase = {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'signal'
+  size?: 'sm' | 'md' | 'lg'
+  hint?: string
+  disabled?: boolean
+  type?: 'button' | 'submit'
+}
+
+type IconOnlyButtonProps = AppButtonBase & {
+  iconOnly: true
+  icon: IconName
+  label: string
+}
+
+type StandardButtonProps = AppButtonBase & {
+  iconOnly?: false
+  icon?: IconName
+  label?: string
+}
+
+type AppButtonProps = IconOnlyButtonProps | StandardButtonProps
+
+const { variant = 'secondary', size = 'md', type = 'button', iconOnly = false, icon, label, hint, disabled } = defineProps<AppButtonProps>()
 </script>
 
 <template>

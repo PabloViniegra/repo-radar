@@ -12,11 +12,13 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { useRouteTab } from '@/composables/useRouteTab'
 
-type Tab = 'failing' | 'active' | 'recent'
+const TABS = ['failing', 'active', 'recent'] as const
+
+type Tab = (typeof TABS)[number]
 
 const dashboard = useDashboard()
 const settings = useSettingsStore()
-const tab = useRouteTab<Tab>(['failing', 'active', 'recent'], () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded && !dashboard.runsPrevious)
+const tab = useRouteTab<Tab>(TABS, () => (dashboard.failingRuns.length ? 'failing' : 'recent'), () => dashboard.runsLoaded && !dashboard.runsPrevious)
 const coverage = computed(() => dashboard.runsCoverage)
 
 const coverageError = computed<SyncError | null>(() => {

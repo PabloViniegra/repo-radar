@@ -1,10 +1,7 @@
+import type { SelectOption } from './types'
+
 export const POLL_MINUTE_PRESETS = [1, 5, 10, 30] as const
 export const ACTIONS_LIMIT_PRESETS = [5, 15, 25, 40] as const
-
-export interface SelectOption<T> {
-  value: T
-  label: string
-}
 
 export function pollMinuteOptions(current: number): SelectOption<number>[] {
   const values: number[] = [...POLL_MINUTE_PRESETS]
