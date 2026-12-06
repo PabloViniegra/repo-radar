@@ -1,3 +1,4 @@
+import activity from '@phosphor-icons/core/assets/regular/pulse.svg?raw'
 import alert from '@phosphor-icons/core/assets/regular/warning.svg?raw'
 import archive from '@phosphor-icons/core/assets/regular/archive.svg?raw'
 import bellSlash from '@phosphor-icons/core/assets/regular/bell-simple-slash.svg?raw'
@@ -18,6 +19,7 @@ import eye from '@phosphor-icons/core/assets/regular/eye.svg?raw'
 import fileDiff from '@phosphor-icons/core/assets/regular/git-diff.svg?raw'
 import filter from '@phosphor-icons/core/assets/regular/funnel-simple.svg?raw'
 import gear from '@phosphor-icons/core/assets/regular/gear-six.svg?raw'
+import heartbeat from '@phosphor-icons/core/assets/regular/heartbeat.svg?raw'
 import gitMerge from '@phosphor-icons/core/assets/regular/git-merge.svg?raw'
 import gitPullRequest from '@phosphor-icons/core/assets/regular/git-pull-request.svg?raw'
 import gitPullRequestClosed from '@phosphor-icons/core/assets/regular/prohibit.svg?raw'
@@ -112,6 +114,7 @@ function brand(svg: string): string {
 }
 
 export const icons: Record<IconName, string> = {
+  'activity': activity,
   'alert': alert,
   'archive': archive,
   'bell-slash': bellSlash,
@@ -132,6 +135,7 @@ export const icons: Record<IconName, string> = {
   'file-diff': fileDiff,
   'filter': filter,
   'gear': gear,
+  'heartbeat': heartbeat,
   'git-merge': gitMerge,
   'git-pull-request': gitPullRequest,
   'git-pull-request-closed': gitPullRequestClosed,

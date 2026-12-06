@@ -36,7 +36,7 @@ const checks = computed(() => sortChecks(detail.value?.checks ?? []))
 const checkCounts = computed(() => summarizeChecks(checks.value))
 const files = computed(() => detail.value?.files.slice(0, 8) ?? [])
 const comments = computed(() => detail.value?.comments ?? [])
-const prompts = computed(() => eveQuickPrompts({ kind: 'pr', pr: props.pr }))
+const prompts = computed(() => (agent.configured ? eveQuickPrompts({ kind: 'pr', pr: props.pr }) : []))
 
 const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
 

@@ -46,6 +46,16 @@ const items = computed<RailItem[]>(() => [
     state: 'alert',
   },
   { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'g i', count: dashboard.coverage.assignedIssues ? undefined : dashboard.assignedIssues.length, unit: plural('issue asignado', 'issues asignados') },
+  {
+    to: '/health',
+    label: 'Salud',
+    icon: 'heartbeat',
+    shortcut: 'g h',
+    count: dashboard.insightsLoaded ? dashboard.securityFindings.length : undefined,
+    unit: plural('repo con alertas de seguridad', 'repos con alertas de seguridad'),
+    state: 'alert',
+  },
+  { to: '/activity', label: 'Actividad', icon: 'activity', shortcut: 'g d' },
 ])
 
 const settingsItem: RailItem = { to: '/settings', label: 'Ajustes', icon: 'gear', shortcut: 'g s' }

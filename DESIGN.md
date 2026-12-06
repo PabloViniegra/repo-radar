@@ -18,6 +18,7 @@ colors:
     surface-sunken: "#151514"
     border: "#30302D"
     border-strong: "#42423E"
+    border-control: "#7A776F"
     text: "#ECE9E2"
     text-muted: "#A09D95"
     text-subtle: "#94918A"
@@ -45,6 +46,7 @@ colors:
     surface-sunken: "#E2E0DA"
     border: "#DAD7D0"
     border-strong: "#C6C2BA"
+    border-control: "#85827A"
     text: "#1E1E1C"
     text-muted: "#625F58"
     text-subtle: "#64615B"
@@ -454,6 +456,7 @@ Two tactile treatments are allowed on in-flow elements:
 
 - **Raised** (rail buttons, secondary buttons, checked switch position, lead total): a 1px top highlight `inset 0 1px 0 rgb(255 255 255 / .05)` plus `0 1px 2px rgb(0 0 0 / .4)`. In light theme the highlight is pure white and the drop is `rgb(0 0 0 / .08)`.
 - **Sunken** (inputs, switch tracks, unlit lamps): `inset 0 1px 3px rgb(0 0 0 / .5)`; light theme uses `rgb(0 0 0 / .10)`.
+- **Control** (text inputs, selects): the sunken shadow plus a 1px inset `border-control` ring (`--shadow-control`).
 
 Floating layers only:
 
@@ -506,7 +509,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 
 - **Button** — `button-primary` (inverted pill, one per view), `button-secondary` (raised pill on `surface-raised`), `button-ghost` (hover `button-ghost-hover`), `button-signal` (the round orange Sync key; exactly one per window, in the rail). Sizes are 28/32/40px; icon-only buttons are circles.
 - **RailButton** — 44px circle; active uses `rail-button-active`; hover lifts to `surface-raised`. Counter on the top-right edge, tooltip with name and shortcut.
-- **Input / Search** — `input`, a sunken well with no border. Focus adds the focus ring. Leading `search` icon, trailing `kbd` hint.
+- **Input / Search** — `input`, a sunken well with a 1px inset `border-control` ring so its edge keeps 3:1 against the housing (WCAG 1.4.11). Focus adds the focus ring. Leading `search` icon, trailing `kbd` hint.
 - **Select** (`AppSelect`) — custom `combobox` trigger styled like `input` with a trailing `chevron-down` icon, paired with a floating `listbox` popover on `surface-raised` with the popover shadow, `xl` radius, 32px pill options (`surface` active, `check` icon selected), and `base` / `exit` motion.
 - **Segmented control** (`SegmentedControl`) — the sliding switch: a `radiogroup` on a sunken `segmented` track; the checked option is a raised `segmented-checked` thumb that slides with `base` motion. Roving tabindex: Tab reaches the checked option, arrow keys and Home/End move and select. Used for scope and theme switches.
 - **Counter** — a `full` pill in `mono-sm`, tabular numerals. The semantic variant uses the state container and foreground colors.

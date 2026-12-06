@@ -217,6 +217,7 @@ onBeforeUnmount(() => agentStore.setBusy(false))
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   gap: var(--space-3);
   padding: var(--space-3);
 }

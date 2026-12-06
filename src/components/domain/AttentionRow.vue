@@ -51,6 +51,7 @@ function label(): string {
       <AppIcon name="bell-slash" :size="14" />
     </button>
     <button
+      v-if="agent.configured"
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este elemento"
       v-tooltip="'Preguntar a Eve'"

@@ -1,4 +1,4 @@
-const SLOTS = ['dashboard', 'secondary-issues', 'workflow-runs'] as const
+const SLOTS = ['dashboard', 'secondary-issues', 'workflow-runs', 'repo-insights'] as const
 
 export type CacheSlot = (typeof SLOTS)[number]
 

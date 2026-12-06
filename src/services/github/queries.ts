@@ -242,8 +242,8 @@ export interface RepoIndexResponse {
   }
 }
 
-export interface ReposResponse {
-  nodes: (RawRepo | Record<string, never> | null)[]
+export interface NodesResponse<T> {
+  nodes: (T | Record<string, never> | null)[]
 }
 
 export interface ReviewSearchResponse {
@@ -438,4 +438,71 @@ export interface RawCheckAnnotation {
   start_line: number
   annotation_level: string
   message: string
+}
+
+export const REPO_INSIGHTS_QUERY = /* GraphQL */ `
+  query RepoInsights($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Repository {
+        id
+        nameWithOwner
+        isPrivate
+        viewerCanAdminister
+        licenseInfo { spdxId }
+        repositoryTopics(first: 1) { totalCount }
+        root: object(expression: "HEAD:") { ... on Tree { entries { name } } }
+        workflows: object(expression: "HEAD:.github/workflows") { ... on Tree { entries { name } } }
+        defaultBranchRef { name branchProtectionRule { id } }
+        rulesets(first: 25, includeParents: true) { nodes { enforcement target conditions { refName { include exclude } } } }
+        vulnerabilityAlerts(states: OPEN, first: 100) { totalCount nodes { securityVulnerability { severity } } }
+      }
+    }
+  }
+`
+
+type RawTree = { entries?: { name: string }[] | null } | null
+
+export interface RawRuleset {
+  enforcement: string
+  target: string | null
+  conditions: { refName: { include: string[]; exclude: string[] } | null } | null
+}
+
+export interface RawRepoInsight {
+  id: string
+  nameWithOwner: string
+  isPrivate: boolean
+  viewerCanAdminister: boolean
+  licenseInfo: { spdxId: string | null } | null
+  repositoryTopics: { totalCount: number } | null
+  root: RawTree
+  workflows: RawTree
+  defaultBranchRef: { name: string; branchProtectionRule: { id: string } | null } | null
+  rulesets: { nodes: (RawRuleset | null)[] | null } | null
+  vulnerabilityAlerts: {
+    totalCount: number
+    nodes: ({ securityVulnerability: { severity: string } | null } | null)[] | null
+  } | null
+}
+
+export interface RawSecretAlert {
+  number: number
+}
+
+export const ACTIVITY_SEARCH_QUERY = /* GraphQL */ `
+  query ActivitySearch($merged: String!, $opened: String!, $closedIssues: String!) {
+    merged: search(query: $merged, type: ISSUE, first: 50) { issueCount nodes { ...PrFields } }
+    opened: search(query: $opened, type: ISSUE, first: 50) { issueCount nodes { ...PrFields } }
+    closedIssues: search(query: $closedIssues, type: ISSUE, first: 50) { issueCount nodes { ...IssueFields } }
+  }
+  ${PR_FIELDS}
+  ${ISSUE_FIELDS}
+`
+
+type CountedSearch<T> = { issueCount: number; nodes: (T | Record<string, never> | null)[] | null } | null
+
+export interface ActivitySearchResponse {
+  merged: CountedSearch<RawPr>
+  opened: CountedSearch<RawPr>
+  closedIssues: CountedSearch<RawIssue>
 }

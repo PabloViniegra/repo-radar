@@ -1,5 +1,6 @@
 import { GitHubError, graphql, mapLimit, post, rest } from './client'
 import {
+  ACTIVITY_SEARCH_QUERY,
   ARCHIVED_REPOS_QUERY,
   ASSIGNED_ISSUES_SEARCH_QUERY,
   ENABLE_AUTO_MERGE_MUTATION,
@@ -7,9 +8,11 @@ import {
   PERSONAL_PRS_SEARCH_QUERY,
   PR_DETAIL_QUERY,
   REPO_INDEX_QUERY,
+  REPO_INSIGHTS_QUERY,
   REPOS_QUERY,
   REVIEW_SEARCH_QUERY,
   SECONDARY_ISSUES_SEARCH_QUERY,
+  type ActivitySearchResponse,
   type AssignedIssuesSearchResponse,
   type PersonalPrsSearchResponse,
   type RawCheckAnnotation,
@@ -19,25 +22,33 @@ import {
   type RawPr,
   type RawPrDetailResponse,
   type RawRepo,
+  type RawRepoInsight,
+  type RawSecretAlert,
   type RawWorkflowJobsResponse,
   type RawWorkflowRun,
   type RawWorkflowRuns,
   type RepoIndexResponse,
-  type ReposResponse,
+  type NodesResponse,
   type ReviewSearchResponse,
   type SecondaryIssuesSearchResponse,
 } from './queries'
 import { isJobFailing, safeExternalUrl, splitRepo } from '@/domain/peek'
+import { activitySearches } from '@/domain/activity'
+import { isAlertSeverity, rulesetProtects, SECRET_ALERTS_PAGE } from '@/domain/health'
 import type { RerunMode, RunAttempt } from '@/domain/runs'
 import type {
+  ActivityReport,
   DashboardSnapshot,
   DashboardCoverage,
+  DependabotAlerts,
   Issue,
   PrCheck,
   PullRequest,
   PullRequestDetail,
   RateLimit,
   Repo,
+  RepoInsight,
+  SeverityCounts,
   Viewer,
   WorkflowAnnotation,
   WorkflowJob,
@@ -120,6 +131,8 @@ export async function fetchViewer(token: string): Promise<Viewer> {
 const REPO_BATCH = 10
 const REPO_BATCH_CONCURRENCY = 10
 const WORKFLOW_RUNS_CONCURRENCY = 8
+export const WORKFLOW_RUNS_PER_REPO = 30
+const SECRET_SCAN_CONCURRENCY = 4
 
 export interface FetchDashboardOptions {
   repoCount?: number
@@ -132,15 +145,15 @@ export interface SecondaryIssuesResult {
   coverage: Pick<DashboardCoverage, 'myIssues' | 'repoIssues'>
 }
 
-async function fetchRepoBatches(token: string, ids: string[], query: string, onPartialErrors: () => void): Promise<RawRepo[]> {
+async function fetchRepoBatches<T extends { id: string }>(token: string, ids: string[], query: string, onPartialErrors: () => void): Promise<T[]> {
   if (!ids.length) return []
   const batches: string[][] = []
 
   for (let i = 0; i < ids.length; i += REPO_BATCH) batches.push(ids.slice(i, i + REPO_BATCH))
 
-  const results = await mapLimit(batches, REPO_BATCH_CONCURRENCY, (batch) => graphql<ReposResponse>(token, query, { ids: batch }, { onPartialErrors }))
+  const results = await mapLimit(batches, REPO_BATCH_CONCURRENCY, (batch) => graphql<NodesResponse<T>>(token, query, { ids: batch }, { onPartialErrors }))
 
-  return results.flatMap((r) => r.nodes.filter(isNode<RawRepo>))
+  return results.flatMap((r) => r.nodes.filter(isNode<T>))
 }
 
 function recordSearchCoverage(
@@ -177,8 +190,8 @@ export async function fetchDashboard(token: string, options: FetchDashboardOptio
       }
 
       const [active, archived] = await Promise.all([
-        fetchRepoBatches(token, activeIds, REPOS_QUERY, markRepoError),
-        fetchRepoBatches(token, archivedIds, ARCHIVED_REPOS_QUERY, markRepoError),
+        fetchRepoBatches<RawRepo>(token, activeIds, REPOS_QUERY, markRepoError),
+        fetchRepoBatches<RawRepo>(token, archivedIds, ARCHIVED_REPOS_QUERY, markRepoError),
       ])
 
       const byId = new Map([...active, ...archived].map((node) => [node.id, node]))
@@ -256,7 +269,7 @@ export async function fetchWorkflowRuns(token: string, repos: Pick<Repo, 'nameWi
     try {
       const res = await rest<RawWorkflowRuns>(
         token,
-        `/repos/${repo.nameWithOwner}/actions/runs?per_page=15&exclude_pull_requests=false`,
+        `/repos/${repo.nameWithOwner}/actions/runs?per_page=${WORKFLOW_RUNS_PER_REPO}&exclude_pull_requests=false`,
       )
 
       if (res.rateLimit) rateLimit = res.rateLimit
@@ -422,4 +435,83 @@ export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): P
   ).flat()
 
   return { jobs, annotations }
+}
+
+function hasEntry(tree: RawRepoInsight['root'], pattern: RegExp): boolean {
+  return !!tree?.entries?.some((entry) => pattern.test(entry.name))
+}
+
+function dependabotAlerts(alerts: RawRepoInsight['vulnerabilityAlerts']): DependabotAlerts | null {
+  if (!alerts) return null
+  const counts: SeverityCounts = { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0 }
+
+  for (const node of alerts.nodes ?? []) {
+    const severity = node?.securityVulnerability?.severity
+
+    if (severity && isAlertSeverity(severity)) counts[severity]++
+  }
+
+  return { total: alerts.totalCount, bySeverity: counts }
+}
+
+function branchProtected(r: RawRepoInsight): boolean {
+  const branch = r.defaultBranchRef
+
+  if (!branch) return false
+
+  if (branch.branchProtectionRule) return true
+
+  return (r.rulesets?.nodes ?? []).some((node) =>
+    !!node && rulesetProtects({ enforcement: node.enforcement, target: node.target, include: node.conditions?.refName?.include ?? [], exclude: node.conditions?.refName?.exclude ?? [] }, branch.name),
+  )
+}
+
+function mapRepoInsight(r: RawRepoInsight, secretAlerts: number | null): RepoInsight {
+  return {
+    nameWithOwner: r.nameWithOwner,
+    hasReadme: hasEntry(r.root, /^readme(\.|$)/i),
+    hasLicense: !!r.licenseInfo || hasEntry(r.root, /^(licen[cs]e|copying)(\.|$)/i),
+    hasTopics: (r.repositoryTopics?.totalCount ?? 0) > 0,
+    hasWorkflows: hasEntry(r.workflows, /\.ya?ml$/i),
+    branchProtection: r.viewerCanAdminister ? branchProtected(r) : null,
+    dependabot: dependabotAlerts(r.vulnerabilityAlerts),
+    secretAlerts,
+  }
+}
+
+// Secret scanning only runs on public repos without paid add-ons, and only admins may read it.
+async function fetchSecretAlertCount(token: string, repo: RawRepoInsight): Promise<number | null> {
+  if (repo.isPrivate || !repo.viewerCanAdminister) return null
+
+  try {
+    const { data } = await rest<RawSecretAlert[]>(token, `/repos/${repo.nameWithOwner}/secret-scanning/alerts?state=open&per_page=${SECRET_ALERTS_PAGE}`)
+
+    return data.length
+  } catch (err) {
+    if (err instanceof GitHubError && err.kind !== 'other') throw err
+
+    return null
+  }
+}
+
+export async function fetchRepoInsights(token: string, repoIds: string[]): Promise<RepoInsight[]> {
+  const nodes = await fetchRepoBatches<RawRepoInsight>(token, repoIds, REPO_INSIGHTS_QUERY, () => {})
+  const secrets = await mapLimit(nodes, SECRET_SCAN_CONCURRENCY, (node) => fetchSecretAlertCount(token, node))
+
+  return nodes.map((node, i) => mapRepoInsight(node, secrets[i]))
+}
+
+export async function fetchActivity(token: string, since: string): Promise<ActivityReport> {
+  const data = await graphql<ActivitySearchResponse>(token, ACTIVITY_SEARCH_QUERY, { ...activitySearches(since) })
+
+  return {
+    merged: (data.merged?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
+    opened: (data.opened?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
+    closedIssues: (data.closedIssues?.nodes ?? []).filter(isNode<RawIssue>).map(mapIssue),
+    totals: {
+      merged: data.merged?.issueCount ?? 0,
+      opened: data.opened?.issueCount ?? 0,
+      closedIssues: data.closedIssues?.issueCount ?? 0,
+    },
+  }
 }

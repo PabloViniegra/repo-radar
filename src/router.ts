@@ -8,6 +8,8 @@ export const router = createRouter({
     { path: '/pulls', name: 'pulls', component: () => import('./views/PullRequestsView.vue') },
     { path: '/actions', name: 'actions', component: () => import('./views/ActionsView.vue') },
     { path: '/issues', name: 'issues', component: () => import('./views/IssuesView.vue') },
+    { path: '/health', name: 'health', component: () => import('./views/HealthView.vue') },
+    { path: '/activity', name: 'activity', component: () => import('./views/ActivityView.vue') },
     { path: '/settings', name: 'settings', component: () => import('./views/SettingsView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

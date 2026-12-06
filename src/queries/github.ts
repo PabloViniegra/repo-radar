@@ -2,6 +2,8 @@ import { computed, type Ref } from 'vue'
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
   enableAutoMerge,
+  fetchActivity,
+  fetchRepoInsights,
   fetchDashboard,
   fetchPullRequestDetail,
   fetchSecondaryIssues,
@@ -14,13 +16,14 @@ import {
 import { actionsCandidates } from '@/domain/repos'
 import { passedOnRetry, previousAttempt, type RerunMode } from '@/domain/runs'
 import { withAutoMerge } from '@/domain/prs'
-import type { DashboardSnapshot, PullRequest, Repo, WorkflowRun } from '@/domain/types'
+import type { DashboardSnapshot, PullRequest, Repo, RepoInsight, WorkflowRun } from '@/domain/types'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { readCache, writeCache } from './cache'
 import { githubKeys } from './keys'
 
 const MINUTE_MS = 60_000
+const INSIGHTS_INTERVAL_MS = 30 * MINUTE_MS
 
 function requireToken(token: string | null): string {
   if (!token) throw new Error('Not signed in to GitHub')
@@ -218,4 +221,54 @@ export function useRetryRecovery(run: Readonly<Ref<WorkflowRun>>): Readonly<Ref<
   })
 
   return computed(() => !!query.data.value && passedOnRetry(run.value, query.data.value))
+}
+
+interface CachedRepoInsights {
+  idsKey: string
+  insights: RepoInsight[]
+}
+
+// Repo hygiene and security alerts change slowly; a 30-minute cadence keeps secret-scanning REST calls rare.
+export function useRepoInsightsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
+  const auth = useAuthStore()
+  // Sorted because the repo list is ordered by last push, which would otherwise change the key on every push.
+  const ids = computed(() => (repos.value ?? []).filter((r) => !r.isArchived).map((r) => r.id).sort())
+  const idsKey = computed(() => ids.value.join('\n'))
+
+  const cached = () => {
+    const entry = readCache<CachedRepoInsights>('repo-insights')
+
+    return entry?.data.idsKey === idsKey.value ? entry : undefined
+  }
+
+  return useQuery({
+    queryKey: () => githubKeys.repoInsights(ids.value),
+    queryFn: async () => {
+      const token = requireToken(auth.token)
+      const key = idsKey.value
+      const insights = await fetchRepoInsights(token, ids.value)
+
+      if (auth.token === token) writeCache<CachedRepoInsights>('repo-insights', { idsKey: key, insights })
+
+      return insights
+    },
+    enabled: () => !!auth.token && repos.value !== undefined,
+    initialData: () => cached()?.data.insights,
+    initialDataUpdatedAt: () => cached()?.updatedAt,
+    placeholderData: keepPreviousData,
+    staleTime: INSIGHTS_INTERVAL_MS,
+    refetchInterval: INSIGHTS_INTERVAL_MS,
+  })
+}
+
+export function useActivityQuery(since: Readonly<Ref<string>>) {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: () => githubKeys.activity(since.value),
+    queryFn: () => fetchActivity(requireToken(auth.token), since.value),
+    enabled: () => !!auth.token,
+    placeholderData: keepPreviousData,
+    refetchInterval: usePollInterval(),
+  })
 }

@@ -84,11 +84,12 @@ onBeforeUnmount(hide)
               <h3 id="eve-onboarding-connect" class="t-body-medium">Conectar</h3>
               <label :class="$style.field">
                 <span class="t-caption muted">Dirección del servidor</span>
-                <input v-model="urlInput" type="url" :class="$style.input" :aria-invalid="!urlValid" placeholder="https://repo-radar-agent.vercel.app" spellcheck="false" />
+                <input v-model="urlInput" type="url" name="eve-url" autocomplete="off" :class="$style.input" :aria-invalid="!urlValid" :aria-describedby="urlValid ? undefined : 'eve-onboarding-url-error'" placeholder="https://repo-radar-agent.vercel.app" spellcheck="false" />
+                <span v-if="!urlValid" id="eve-onboarding-url-error" class="t-caption" :class="$style.err" role="alert">Usa una dirección https:// o http://localhost válida.</span>
               </label>
               <label :class="$style.field">
                 <span class="t-caption muted">Clave de acceso · el valor de <span class="t-mono">{{ EVE_KEY_ENV }}</span></span>
-                <input v-model="keyInput" type="password" :class="$style.input" placeholder="Se guarda cifrada en el llavero del sistema" autocomplete="off" />
+                <input v-model="keyInput" type="password" name="eve-api-token" :class="$style.input" placeholder="Se guarda cifrada en el llavero del sistema" autocomplete="off" />
               </label>
               <p v-if="failure" class="t-body-sm" :class="$style.error" role="alert"><AppIcon name="alert" :size="14" /> {{ failure }}</p>
             </form>
@@ -156,6 +157,7 @@ onBeforeUnmount(hide)
   gap: var(--space-6);
   padding: var(--space-5) var(--space-6) var(--space-6);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .lead {
   max-width: 62ch;
@@ -176,7 +178,7 @@ onBeforeUnmount(hide)
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
-  box-shadow: var(--shadow-sunken);
+  box-shadow: var(--shadow-control);
   color: var(--color-text);
   font-size: var(--type-body-size);
   user-select: text;
@@ -193,6 +195,9 @@ onBeforeUnmount(hide)
 .error > :first-child {
   flex-shrink: 0;
   margin-top: 3px;
+}
+.err {
+  color: var(--color-state-alert);
 }
 .footer {
   display: flex;

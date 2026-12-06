@@ -39,7 +39,7 @@ const requested = useWorkflowRerunStatus(() => current.value)
 const jobs = computed(() => sortJobs(query.data.value?.jobs ?? []))
 const failure = computed(() => props.focusFailure ? failureLocation(jobs.value) : null)
 const annotations = computed(() => query.data.value?.annotations ?? [])
-const prompts = computed(() => eveQuickPrompts({ kind: 'run', run: runRef.value }))
+const prompts = computed(() => (agent.configured ? eveQuickPrompts({ kind: 'run', run: runRef.value }) : []))
 
 const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
 

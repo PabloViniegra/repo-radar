@@ -215,3 +215,40 @@ export interface WorkflowRunDetail {
   jobs: WorkflowJob[]
   annotations: WorkflowAnnotation[]
 }
+
+export const ALERT_SEVERITIES = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW'] as const
+
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number]
+
+export type SeverityCounts = Record<AlertSeverity, number>
+
+/** `bySeverity` covers only the alerts GitHub returned in one page; `total` counts all open alerts. */
+export interface DependabotAlerts {
+  total: number
+  bySeverity: SeverityCounts
+}
+
+/** `null` means GitHub did not let the viewer read that signal, not that it is absent. */
+export interface RepoInsight {
+  nameWithOwner: string
+  hasReadme: boolean
+  hasLicense: boolean
+  hasTopics: boolean
+  hasWorkflows: boolean
+  branchProtection: boolean | null
+  dependabot: DependabotAlerts | null
+  secretAlerts: number | null
+}
+
+export interface ActivityTotals {
+  merged: number
+  opened: number
+  closedIssues: number
+}
+
+export interface ActivityReport {
+  merged: PullRequest[]
+  opened: PullRequest[]
+  closedIssues: Issue[]
+  totals: ActivityTotals
+}

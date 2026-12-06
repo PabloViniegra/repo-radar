@@ -82,6 +82,7 @@ watch(help.open, async (open) => {
   max-width: calc(100vw - 48px);
   max-height: 70vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-radius: var(--radius-xl);
   background: var(--color-surface);

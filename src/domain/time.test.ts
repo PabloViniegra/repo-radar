@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysSince, duration, relativeTime } from './time'
+import { daysSince, duration, formatSeconds, relativeTime } from './time'
 
 const REF = Date.parse('2026-06-01T12:00:00Z')
 const before = (seconds: number) => new Date(REF - seconds * 1000).toISOString()
@@ -57,4 +57,12 @@ describe('duration', () => {
 it('counts fractional days since a date', () => {
   expect(daysSince(before(DAY), REF)).toBe(1)
   expect(daysSince(before(DAY / 2), REF)).toBe(0.5)
+})
+
+describe('formatSeconds', () => {
+  it('formats a duration in seconds like run durations', () => {
+    expect(formatSeconds(42)).toBe('42s')
+    expect(formatSeconds(125.4)).toBe('2m 5s')
+    expect(formatSeconds(3720)).toBe('1h 2m')
+  })
 })

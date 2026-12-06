@@ -1,13 +1,15 @@
 import { computed, inject, provide, reactive, watch, type InjectionKey } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { toSyncError } from '@/services/github/client'
-import type { DashboardCoverage, Issue, PullRequest, Repo, SyncError, WorkflowRun } from '@/domain/types'
+import type { DashboardCoverage, Issue, PullRequest, Repo, RepoInsight, SyncError, WorkflowRun } from '@/domain/types'
 import { overviewScopes } from '@/domain/coverage'
 import { isFailing, repoHealth } from '@/domain/state'
 import { describeSyncError } from '@/domain/errors'
 import { applySnoozes, buildAttention } from '@/domain/attention'
 import { filterBotPrs } from '@/domain/prs'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
+import { workflowInsights as buildWorkflowInsights } from '@/domain/ciInsights'
+import { securityFindings as buildSecurityFindings } from '@/domain/health'
 import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
 import { useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
@@ -15,13 +17,14 @@ import { useChangesStore } from '@/stores/changes'
 import { useSettingsStore } from '@/stores/settings'
 import { useSnoozesStore } from '@/stores/snoozes'
 import { clearCache } from './cache'
-import { useDashboardQuery, useSecondaryIssuesQuery, useWorkflowRunsQuery } from './github'
-import { githubKeys } from './keys'
+import { useDashboardQuery, useRepoInsightsQuery, useSecondaryIssuesQuery, useWorkflowRunsQuery } from './github'
+import { githubKeys, isRepoInsightsKey } from './keys'
 
 const NO_REPOS: Repo[] = []
 const NO_PRS: PullRequest[] = []
 const NO_ISSUES: Issue[] = []
 const NO_RUNS: WorkflowRun[] = []
+const NO_INSIGHTS: RepoInsight[] = []
 
 function createDashboard() {
   const auth = useAuthStore()
@@ -43,6 +46,7 @@ function createDashboard() {
 
   const repos = computed(() => snapshot.value?.repos ?? NO_REPOS)
   const runsQuery = useWorkflowRunsQuery(computed(() => snapshot.value?.repos))
+  const insightsQuery = useRepoInsightsQuery(computed(() => snapshot.value?.repos))
 
   const viewer = computed(() => snapshot.value?.viewer ?? null)
   const reviewRequested = computed(() => snapshot.value?.reviewRequested ?? NO_PRS)
@@ -52,6 +56,8 @@ function createDashboard() {
   const myIssues = computed(() => secondaryIssuesQuery.data.value?.myIssues ?? NO_ISSUES)
   const repoIssues = computed(() => secondaryIssuesQuery.data.value?.repoIssues ?? NO_ISSUES)
   const runs = computed(() => runsQuery.data.value?.runs ?? NO_RUNS)
+  const repoInsights = computed(() => insightsQuery.data.value ?? NO_INSIGHTS)
+  const insightsLoaded = computed(() => insightsQuery.data.value !== undefined)
   const rateLimit = computed(() => snapshot.value?.rateLimit ?? runsQuery.data.value?.rateLimit ?? null)
 
   const loaded = computed(() => snapshot.value !== undefined)
@@ -78,6 +84,7 @@ function createDashboard() {
   const error = computed<SyncError | null>(() => describe(dashboardQuery.error.value ?? runsQuery.error.value ?? secondaryIssuesQuery.error.value))
   const snapshotError = computed<SyncError | null>(() => describe(dashboardQuery.error.value))
   const secondaryIssuesError = computed<SyncError | null>(() => describe(secondaryIssuesQuery.error.value))
+  const insightsError = computed<SyncError | null>(() => describe(insightsQuery.error.value))
   const runsError = computed<SyncError | null>(() => describe(runsQuery.error.value) ?? (!loaded.value ? snapshotError.value : null))
 
   const visibleReviewRequested = computed(() => filterBotPrs(reviewRequested.value, settings.showBotPrs))
@@ -98,6 +105,8 @@ function createDashboard() {
   const failingRuns = computed(() => selectFailingRuns(runs.value))
   const activeRuns = computed(() => selectActiveRuns(runs.value))
   const recentRuns = computed(() => selectRecentRuns(runs.value))
+  const workflowInsights = computed(() => buildWorkflowInsights(runs.value))
+  const securityFindings = computed(() => buildSecurityFindings(repoInsights.value))
 
   const personalPrs = computed(() => [...new Map([...assignedPrs.value, ...myPrs.value].map((pr) => [pr.id, pr])).values()])
   const personalPrCount = computed(() => filterBotPrs(personalPrs.value, settings.showBotPrs).length)
@@ -127,7 +136,11 @@ function createDashboard() {
   }
 
   function sync(): Promise<void> {
-    return queryClient.refetchQueries({ queryKey: githubKeys.all, type: 'active' }, { cancelRefetch: false })
+    // Insights run one REST call per administered public repo, so a manual sync only refreshes them once stale.
+    return queryClient.refetchQueries(
+      { queryKey: githubKeys.all, type: 'active', predicate: (query) => query.isStale() || !isRepoInsightsKey(query.queryKey) },
+      { cancelRefetch: false },
+    )
   }
 
   return reactive({
@@ -165,6 +178,11 @@ function createDashboard() {
     failingRuns,
     activeRuns,
     recentRuns,
+    workflowInsights,
+    repoInsights,
+    insightsLoaded,
+    insightsError,
+    securityFindings,
     personalPrs,
     personalPrCount,
     attention,

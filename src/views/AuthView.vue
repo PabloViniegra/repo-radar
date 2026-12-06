@@ -14,6 +14,8 @@ const settings = useSettingsStore()
 const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
 const pat = ref('')
 const busy = ref(false)
+const patMissing = ref(false)
+const patField = useTemplateRef<HTMLInputElement>('patField')
 const pulseDot = useTemplateRef<HTMLElement>('pulseDot')
 
 useAnimation(pulseDot, (el, reduced) => {
@@ -24,6 +26,14 @@ const PAT_URL =
   'https://github.com/settings/tokens/new?description=Repo%20Radar&scopes=repo,read:org'
 
 async function submitToken() {
+  patMissing.value = !pat.value.trim()
+
+  if (patMissing.value) {
+    patField.value?.focus()
+
+    return
+  }
+
   busy.value = true
   await auth.signInWithToken(pat.value)
   busy.value = false
@@ -68,7 +78,7 @@ async function submitToken() {
         <template v-else>
           <label :class="$style.field">
             <span class="t-caption muted">Client ID de la OAuth App</span>
-            <input v-model.trim="settings.clientId" class="t-mono" :class="$style.input" placeholder="Ov23li…" spellcheck="false" />
+            <input v-model.trim="settings.clientId" name="oauth-client-id" autocomplete="off" class="t-mono" :class="$style.input" placeholder="Ov23li…" spellcheck="false" />
           </label>
           <AppButton variant="primary" size="lg" icon="mark-github" :disabled="!settings.clientId" @click="auth.startDeviceFlow(settings.clientId)">
             Continuar con GitHub
@@ -81,9 +91,10 @@ async function submitToken() {
         <form :class="$style.token" @submit.prevent="submitToken">
           <label :class="$style.field">
             <span class="t-caption muted">Token de acceso personal</span>
-            <input v-model="pat" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… o github_pat_…" autocomplete="off" spellcheck="false" />
+            <input ref="patField" v-model="pat" name="github-token" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… o github_pat_…" autocomplete="off" spellcheck="false" :aria-invalid="patMissing" :aria-describedby="patMissing ? 'pat-error' : undefined" @input="patMissing = false" />
+            <span v-if="patMissing" id="pat-error" class="t-caption" :class="$style['field-error']" role="alert">Pega un token para continuar.</span>
           </label>
-          <AppButton type="submit" variant="primary" size="lg" :disabled="!pat.trim() || busy">
+          <AppButton type="submit" variant="primary" size="lg" :disabled="busy" :aria-busy="busy">
             {{ busy ? 'Verificando…' : 'Conectar' }}
           </AppButton>
         </form>
@@ -158,13 +169,16 @@ async function submitToken() {
   flex-direction: column;
   gap: var(--space-1);
 }
+.field-error {
+  color: var(--color-state-alert);
+}
 .input {
   height: 36px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-full);
   background: var(--color-surface-sunken);
-  box-shadow: var(--shadow-sunken);
+  box-shadow: var(--shadow-control);
   user-select: text;
 }
 .token {

@@ -39,7 +39,7 @@ function onEscape(e: KeyboardEvent) {
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
-  box-shadow: var(--shadow-sunken);
+  box-shadow: var(--shadow-control);
 }
 .filter:has(input:focus-visible) {
   outline: 2px solid var(--color-focus);

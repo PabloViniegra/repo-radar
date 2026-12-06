@@ -1,4 +1,5 @@
 export type IconName =
+  | 'activity'
   | 'alert'
   | 'archive'
   | 'bell-slash'
@@ -19,6 +20,7 @@ export type IconName =
   | 'file-diff'
   | 'filter'
   | 'gear'
+  | 'heartbeat'
   | 'git-merge'
   | 'git-pull-request'
   | 'git-pull-request-closed'

@@ -96,6 +96,7 @@ const pushed = computed(() => {
     </span>
 
     <button
+      v-if="agent.configured"
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este repositorio"
       v-tooltip="'Preguntar a Eve'"
@@ -103,6 +104,7 @@ const pushed = computed(() => {
     >
       <AppIcon name="sparkle-fill" :size="14" />
     </button>
+    <span v-else aria-hidden="true" />
 
     <button
       :class="[$style.pin, { [$style['pin--on']]: pinned }]"

@@ -79,6 +79,7 @@ const updated = computed(() => {
       <AppIcon name="eye" :size="14" />
     </button>
     <button
+      v-if="agent.configured"
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre este pull request"
       v-tooltip="'Preguntar a Eve'"

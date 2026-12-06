@@ -36,6 +36,8 @@ export function shortcutGroups(mod: string): ShortcutGroup[] {
         { keys: ['g', 'p'], label: 'Pull requests' },
         { keys: ['g', 'a'], label: 'Actions' },
         { keys: ['g', 'i'], label: 'Issues' },
+        { keys: ['g', 'h'], label: 'Salud' },
+        { keys: ['g', 'd'], label: 'Actividad' },
         { keys: ['g', 's'], label: 'Ajustes' },
       ],
     },

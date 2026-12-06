@@ -77,6 +77,7 @@ const timing = computed(() => {
     </button>
     <RerunButton v-if="rerun" :class="$style.ask" :run="run" :mode="rerun" />
     <button
+      v-if="agent.configured"
       :class="$style.ask"
       aria-label="Preguntar a Eve sobre esta ejecución"
       v-tooltip="'Preguntar a Eve'"

@@ -236,7 +236,7 @@ onMounted(() => {
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
-  box-shadow: var(--shadow-sunken);
+  box-shadow: var(--shadow-control);
   color: var(--color-text);
   font-size: var(--type-body-size);
 }

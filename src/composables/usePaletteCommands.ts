@@ -39,6 +39,8 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
     { id: 'nav:p', group: 'Navigation', label: 'Ir a Pull requests', hint: 'g p', path: '/pulls', icon: 'git-pull-request', run: () => router.push('/pulls') },
     { id: 'nav:a', group: 'Navigation', label: 'Ir a Actions', hint: 'g a', path: '/actions', icon: 'play', run: () => router.push('/actions') },
     { id: 'nav:i', group: 'Navigation', label: 'Ir a Issues', hint: 'g i', path: '/issues', icon: 'issue-opened', run: () => router.push('/issues') },
+    { id: 'nav:h', group: 'Navigation', label: 'Ir a Salud', hint: 'g h', path: '/health', icon: 'heartbeat', run: () => router.push('/health') },
+    { id: 'nav:d', group: 'Navigation', label: 'Ir a Actividad', hint: 'g d', path: '/activity', icon: 'activity', run: () => router.push('/activity') },
     { id: 'nav:s', group: 'Navigation', label: 'Ir a Ajustes', hint: 'g s', path: '/settings', icon: 'gear', run: () => router.push('/settings') },
     { id: 'act:agent', group: 'Actions', label: 'Abrir o cerrar agente Eve', hint: isMac ? '⌘ J' : 'Ctrl J', icon: 'sparkle-fill', run: () => agent.toggle() },
     { id: 'act:sync', group: 'Actions', label: 'Actualizar ahora', hint: 'R', icon: 'sync', run: () => dashboard.sync() },

@@ -35,7 +35,12 @@ export function clockTime(iso: string | null | undefined): string {
 export function duration(fromIso: string | null, toIso: string | null, reference = Date.now()): string {
   if (!fromIso) return '—'
   const end = toIso ? new Date(toIso).getTime() : reference
-  const total = Math.max(0, Math.round((end - new Date(fromIso).getTime()) / 1000))
+
+  return formatSeconds((end - new Date(fromIso).getTime()) / 1000)
+}
+
+export function formatSeconds(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds))
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = total % 60

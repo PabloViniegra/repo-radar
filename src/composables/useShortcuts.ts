@@ -13,6 +13,8 @@ const GO_TARGETS = new Map([
   ['p', '/pulls'],
   ['a', '/actions'],
   ['i', '/issues'],
+  ['h', '/health'],
+  ['d', '/activity'],
   ['s', '/settings'],
 ])
 

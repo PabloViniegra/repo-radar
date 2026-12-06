@@ -1,10 +1,11 @@
 import type { ClientSessionState } from 'eve/client'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { describeFailure } from '@/domain/errors'
 import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
 import { eveCommands } from '@/platform/tauri'
 import { checkEveHealth, type EveHealthOptions, type EveHealthStatus } from '@/services/eve/client'
+import { useSettingsStore } from './settings'
 
 const SESSION_KEY = 'repo-radar:eve-session'
 
@@ -55,6 +56,7 @@ function saveSession(entry: StoredEveSession | undefined): void {
 }
 
 export const useAgentStore = defineStore('agent', () => {
+  const settings = useSettingsStore()
   const open = ref(false)
   const busy = ref(false)
   const context = ref<AgentContext | null>(null)
@@ -63,6 +65,8 @@ export const useAgentStore = defineStore('agent', () => {
   const tokenLoaded = ref(false)
   const tokenError = ref<string | null>(null)
   const savedSession = ref<StoredEveSession | undefined>(loadSession())
+
+  const configured = computed(() => Boolean(normalizeEveUrl(settings.eveUrl)))
 
   function show(): void {
     open.value = true
@@ -177,6 +181,7 @@ export const useAgentStore = defineStore('agent', () => {
     context,
     pendingDraft,
     hasToken,
+    configured,
     tokenLoaded,
     tokenError,
     savedSession,
