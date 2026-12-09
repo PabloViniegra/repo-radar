@@ -157,7 +157,8 @@ watchEffect(() => {
   flex-direction: column;
   gap: var(--space-4);
 }
-.meta {
+.meta,
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -174,17 +175,7 @@ watchEffect(() => {
 .ann-path {
   font-size: var(--type-caption-size);
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+.section,
 .list {
   display: flex;
   flex-direction: column;

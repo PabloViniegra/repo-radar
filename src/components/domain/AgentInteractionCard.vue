@@ -50,11 +50,7 @@ const answerLabel = computed(() => {
 })
 
 function buttonVariant(style: 'primary' | 'danger' | 'default' | undefined): 'primary' | 'danger' | 'secondary' {
-  if (style === 'primary') return 'primary'
-
-  if (style === 'danger') return 'danger'
-
-  return 'secondary'
+  return style === 'primary' || style === 'danger' ? style : 'secondary'
 }
 </script>
 

@@ -114,6 +114,12 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
   const names = computed(() => candidates.value.map((r) => r.nameWithOwner))
   const reposKey = computed(() => names.value.join('\n'))
 
+  const cached = () => {
+    const entry = readCache<CachedWorkflowRuns>('workflow-runs')
+
+    return entry?.data.reposKey === reposKey.value ? entry : undefined
+  }
+
   return useQuery({
     queryKey: () => githubKeys.workflowRuns(names.value),
     queryFn: async () => {
@@ -127,16 +133,8 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
       return result
     },
     enabled: () => !!auth.token && repos.value !== undefined,
-    initialData: () => {
-      const cached = readCache<CachedWorkflowRuns>('workflow-runs')
-
-      return cached?.data.reposKey === reposKey.value ? cached.data.result : undefined
-    },
-    initialDataUpdatedAt: () => {
-      const cached = readCache<CachedWorkflowRuns>('workflow-runs')
-
-      return cached?.data.reposKey === reposKey.value ? cached.updatedAt : undefined
-    },
+    initialData: () => cached()?.data.result,
+    initialDataUpdatedAt: () => cached()?.updatedAt,
     placeholderData: keepPreviousData,
     refetchInterval: usePollInterval(),
     refetchIntervalInBackground: true,

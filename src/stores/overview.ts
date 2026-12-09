@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { nextScope, type RepoScope, type RepoSort } from '@/domain/repos'
+import { readStoredJson } from '@/platform/storage'
 
 const ATTENTION_SKELETON_KEY = 'repo-radar:attention-skeleton:v1'
 
@@ -21,17 +22,9 @@ export function isAttentionSkeletonPatch(value: unknown): value is Partial<Atten
 }
 
 function loadAttentionSkeleton(): AttentionSkeleton {
-  try {
-    const raw = localStorage.getItem(ATTENTION_SKELETON_KEY)
+  const stored = readStoredJson(ATTENTION_SKELETON_KEY, isAttentionSkeletonPatch)
 
-    if (!raw) return DEFAULT_ATTENTION_SKELETON
-
-    const parsed: unknown = JSON.parse(raw)
-
-    return isAttentionSkeletonPatch(parsed) ? { ...DEFAULT_ATTENTION_SKELETON, ...parsed } : DEFAULT_ATTENTION_SKELETON
-  } catch {
-    return DEFAULT_ATTENTION_SKELETON
-  }
+  return stored ? { ...DEFAULT_ATTENTION_SKELETON, ...stored } : DEFAULT_ATTENTION_SKELETON
 }
 
 export const useOverviewStore = defineStore('overview', () => {

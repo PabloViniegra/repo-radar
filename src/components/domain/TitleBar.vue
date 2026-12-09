@@ -164,7 +164,8 @@ function cycleTheme() {
   gap: var(--space-2);
   height: 100%;
 }
-.icon-btn {
+.icon-btn,
+.wc {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -173,13 +174,16 @@ function cycleTheme() {
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
+}
+.icon-btn {
   color: var(--color-text-subtle);
 }
-.icon-btn:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+.wc {
+  color: var(--color-text-muted);
 }
-.icon-btn--active {
+.icon-btn:hover,
+.icon-btn--active,
+.wc:hover {
   background: var(--color-surface-raised);
   color: var(--color-text);
 }
@@ -195,21 +199,6 @@ function cycleTheme() {
   display: flex;
   gap: var(--space-1);
   margin: 0 var(--space-3) 0 var(--space-2);
-}
-.wc {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-muted);
-}
-.wc:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }
 .wc--close:hover {
   background: var(--color-state-alert-container);

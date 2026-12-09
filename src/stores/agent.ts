@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { describeFailure } from '@/domain/errors'
 import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
+import { readStoredJson } from '@/platform/storage'
 import { eveCommands } from '@/platform/tauri'
 import { checkEveHealth, type EveHealthOptions, type EveHealthStatus } from '@/services/eve/client'
 import { useSettingsStore } from './settings'
@@ -32,20 +33,6 @@ export function isStoredEveSession(value: unknown): value is StoredEveSession {
   return true
 }
 
-function loadSession(): StoredEveSession | undefined {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-
-    if (!raw) return undefined
-
-    const parsed: unknown = JSON.parse(raw)
-
-    return isStoredEveSession(parsed) ? parsed : undefined
-  } catch {
-    return undefined
-  }
-}
-
 function saveSession(entry: StoredEveSession | undefined): void {
   try {
     if (!entry) localStorage.removeItem(SESSION_KEY)
@@ -64,7 +51,7 @@ export const useAgentStore = defineStore('agent', () => {
   const hasToken = ref(false)
   const tokenLoaded = ref(false)
   const tokenError = ref<string | null>(null)
-  const savedSession = ref<StoredEveSession | undefined>(loadSession())
+  const savedSession = ref(readStoredJson(SESSION_KEY, isStoredEveSession))
 
   const configured = computed(() => Boolean(normalizeEveUrl(settings.eveUrl)))
 

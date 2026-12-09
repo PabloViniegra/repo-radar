@@ -44,14 +44,14 @@ export function resolveListboxKey(
 ): ListboxKeyAction {
   if (count <= 0 || (typing && key === ' ')) return { type: 'none' }
 
+  if (key === 'Home') return { type: open ? 'move' : 'open', index: 0 }
+
+  if (key === 'End') return { type: open ? 'move' : 'open', index: count - 1 }
+
   if (!open) {
     if (key === 'ArrowDown' || key === 'ArrowUp' || key === ' ' || key === 'Enter') {
       return { type: 'open', index: selectedIndex >= 0 ? selectedIndex : key === 'ArrowUp' ? count - 1 : 0 }
     }
-
-    if (key === 'Home') return { type: 'open', index: 0 }
-
-    if (key === 'End') return { type: 'open', index: count - 1 }
 
     return { type: 'none' }
   }
@@ -59,10 +59,6 @@ export function resolveListboxKey(
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     return { type: 'move', index: stepListboxIndex(activeIndex, key === 'ArrowDown' ? 1 : -1, count) }
   }
-
-  if (key === 'Home') return { type: 'move', index: 0 }
-
-  if (key === 'End') return { type: 'move', index: count - 1 }
 
   if (key === 'Enter' || key === ' ') return { type: 'select', index: activeIndex }
 

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { liveSnoozes, snoozeKey, type AttentionItem } from '@/domain/attention'
 import { isString } from '@/domain/guards'
+import { readStoredJson } from '@/platform/storage'
 
 const KEY = 'repo-radar:snoozed:v1'
 
@@ -9,22 +10,8 @@ export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isString)
 }
 
-function load(): string[] {
-  try {
-    const raw = localStorage.getItem(KEY)
-
-    if (!raw) return []
-
-    const parsed: unknown = JSON.parse(raw)
-
-    return isStringArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 export const useSnoozesStore = defineStore('snoozes', () => {
-  const keys = ref<string[]>(load())
+  const keys = ref(readStoredJson(KEY, isStringArray) ?? [])
 
   function snooze(item: AttentionItem): void {
     keys.value = [...keys.value, snoozeKey(item)]

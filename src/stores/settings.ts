@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { DEFAULT_EVE_URL } from '@/domain/eve'
 import { isString } from '@/domain/guards'
+import { readStoredJson } from '@/platform/storage'
 
 const THEME_PREFS = ['system', 'dark', 'light'] as const
 
@@ -69,22 +70,8 @@ export function isSettingsPatch(value: unknown): value is Partial<PersistedSetti
   return true
 }
 
-function load(): PersistedSettings {
-  try {
-    const raw = localStorage.getItem(KEY)
-
-    if (!raw) return { ...defaults }
-
-    const parsed: unknown = JSON.parse(raw)
-
-    return isSettingsPatch(parsed) ? { ...defaults, ...parsed } : { ...defaults }
-  } catch {
-    return { ...defaults }
-  }
-}
-
 export const useSettingsStore = defineStore('settings', () => {
-  const initial = load()
+  const initial = { ...defaults, ...readStoredJson(KEY, isSettingsPatch) }
 
   const theme = ref<ThemePref>(initial.theme)
   const pollMinutes = ref(initial.pollMinutes)
