@@ -58,7 +58,7 @@ export function buildDials(input: DialInput): Dial[] {
       title: 'Revisiones',
       caption: input.reviewsIncomplete ? 'Consulta incompleta' : review ? more(`${review.repo.split('/')[1] ?? review.repo} #${review.number}`, reviews) : 'Nadie te espera',
       label: input.reviewsIncomplete
-        ? 'Revisiones: consulta incompleta'
+        ? 'Revisiones pendientes: consulta incompleta'
         : `${reviews} ${plural(reviews, 'revisión pendiente', 'revisiones pendientes')}${review ? `: ${more(`${review.repo} #${review.number}`, reviews)}` : ''}`,
       state: 'caution',
       to: '/pulls?tab=review',

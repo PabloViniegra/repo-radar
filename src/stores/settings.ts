@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, readonly, ref, watch, watchEffect } from 'vue'
 import { DEFAULT_EVE_URL } from '@/domain/eve'
 import { isString } from '@/domain/guards'
 import { readStoredJson } from '@/platform/storage'
@@ -20,6 +20,7 @@ interface PersistedSettings {
   pinned: string[]
   clientId: string
   eveUrl: string
+  eveConnected: boolean
 }
 
 const KEY = 'repo-radar:settings'
@@ -36,6 +37,7 @@ const defaults: PersistedSettings = {
   pinned: [],
   clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
   eveUrl: DEFAULT_EVE_URL,
+  eveConnected: false,
 }
 
 function isThemePref(value: unknown): value is ThemePref {
@@ -67,6 +69,8 @@ export function isSettingsPatch(value: unknown): value is Partial<PersistedSetti
 
   if ('eveUrl' in value && typeof value.eveUrl !== 'string') return false
 
+  if ('eveConnected' in value && typeof value.eveConnected !== 'boolean') return false
+
   return true
 }
 
@@ -84,6 +88,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const pinned = ref<string[]>(initial.pinned)
   const clientId = ref(initial.clientId)
   const eveUrl = ref(initial.eveUrl)
+  const eveConnected = ref(initial.eveConnected)
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   const systemDark = ref(media.matches)
   media.addEventListener('change', (e) => (systemDark.value = e.matches))
@@ -97,7 +102,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl, eveConnected],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -111,6 +116,7 @@ export const useSettingsStore = defineStore('settings', () => {
         pinned: pinned.value,
         clientId: clientId.value,
         eveUrl: eveUrl.value,
+        eveConnected: eveConnected.value,
       }
 
       try {
@@ -135,6 +141,7 @@ export const useSettingsStore = defineStore('settings', () => {
   return {
     theme,
     resolvedTheme,
+    systemDark: readonly(systemDark),
     pollMinutes,
     actionsRepoLimit,
     showArchived,
@@ -145,6 +152,7 @@ export const useSettingsStore = defineStore('settings', () => {
     pinned,
     clientId,
     eveUrl,
+    eveConnected,
     isPinned,
     togglePin,
   }

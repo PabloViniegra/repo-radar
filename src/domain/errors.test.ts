@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeFailure, describeSyncError, shouldRetry } from './errors'
+import { describeFailure, describeSyncError, shouldRetry, showsErrorBanner } from './errors'
 
 describe('describeFailure', () => {
   it('leads with what failed and ends with the recovery', () => {
@@ -44,5 +44,16 @@ describe('describeSyncError', () => {
     expect(describeSyncError({ kind: 'other', message: 'boom' }, 'detail').message).toBe(
       'No se pudo cargar el detalle desde GitHub (boom). Reintenta ahora.',
     )
+  })
+})
+
+describe('showsErrorBanner', () => {
+  it('leaves offline to the offline banner once the view has data', () => {
+    const offline = { kind: 'offline' as const, message: 'x' }
+
+    expect(showsErrorBanner(offline, true)).toBe(false)
+    expect(showsErrorBanner(offline, false)).toBe(true)
+    expect(showsErrorBanner({ kind: 'other', message: 'x' }, true)).toBe(true)
+    expect(showsErrorBanner(null, false)).toBe(false)
   })
 })

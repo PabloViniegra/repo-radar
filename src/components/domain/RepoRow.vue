@@ -27,6 +27,8 @@ const health = computed(() => dashboard.healthById.get(props.repo.id))
 const ci = computed(() => ciMeta(props.repo.ci))
 const pinned = computed(() => settings.isPinned(props.repo.nameWithOwner))
 
+const caption = computed(() => (health.value?.captioned ? health.value.label : null))
+
 const label = computed(() =>
   [
     props.repo.nameWithOwner,
@@ -60,6 +62,7 @@ const pushed = computed(() => {
       <RepoName :full="repo.nameWithOwner" strong />
       <AppIcon v-if="repo.isPrivate" name="lock" :size="12" class="subtle" label="Privado" />
       <AppIcon v-if="repo.isArchived" name="archive" :size="12" class="subtle" label="Archivado" />
+      <span v-if="caption" class="t-caption" :class="[$style.caption, health?.state === 'caution' ? $style['caption--caution'] : 'subtle']" aria-hidden="true">{{ caption }}</span>
     </a>
 
     <span class="t-body-sm muted" :class="$style.lang">
@@ -141,6 +144,13 @@ const pushed = computed(() => {
 .name:focus-visible {
   outline-offset: -2px;
   border-radius: var(--radius-lg);
+}
+.caption {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.caption--caution {
+  color: var(--color-state-caution);
 }
 .lang {
   display: flex;

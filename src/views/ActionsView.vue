@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
+import { showsErrorBanner } from '@/domain/errors'
 import { runHistories, runHistoryKey } from '@/domain/runs'
 import { isNotableInsight } from '@/domain/ciInsights'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -74,7 +75,7 @@ const emptyTitle = computed(() => {
         </p>
       </div>
     </header>
-    <ErrorBanner v-if="dashboard.runsError" :error="dashboard.runsError" @retry="dashboard.sync()" />
+    <ErrorBanner v-if="showsErrorBanner(dashboard.runsError, dashboard.runsLoaded)" :error="dashboard.runsError" @retry="dashboard.sync()" />
     <ErrorBanner v-else-if="coverageError" :error="coverageError" @retry="dashboard.sync()" />
     <TabBar v-if="dashboard.runsLoaded || !dashboard.runsError" v-model="tab" :tabs="tabs" panel-id="actions-panel" />
     <div v-if="dashboard.runsLoaded || !dashboard.runsError" id="actions-panel" role="tabpanel" :aria-labelledby="`actions-panel-tab-${tab}`">

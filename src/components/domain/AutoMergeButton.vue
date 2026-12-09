@@ -17,7 +17,7 @@ useRowFocusHandoff(button)
 const label = computed(() => {
   if (error.value) return `No se pudo activar el auto-merge: ${error.value.message}. ${AUTO_MERGE_REQUIREMENTS}`
 
-  return `Activar auto-merge en #${props.pr.number}. GitHub mergeará cuando pasen los checks obligatorios. ${AUTO_MERGE_REQUIREMENTS}`
+  return `Activar auto-merge en #${props.pr.number}. GitHub fusionará cuando pasen los checks obligatorios. ${AUTO_MERGE_REQUIREMENTS}`
 })
 
 const state = computed(() => (isPending.value ? 'pending' : error.value ? 'error' : undefined))

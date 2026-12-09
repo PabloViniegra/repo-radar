@@ -91,8 +91,8 @@ describe('security labels', () => {
   const finding = (overrides: Partial<SecurityFinding>): SecurityFinding => ({ nameWithOwner: 'a/b', dependabotTotal: 0, topSeverity: null, secretAlerts: 0, ...overrides })
 
   it('summarises alerts with the worst severity', () => {
-    expect(securityText(finding({ dependabotTotal: 3, topSeverity: 'HIGH', secretAlerts: 1 }))).toBe('1 secreto expuesto · 3 alertas de Dependabot (máx. alta)')
-    expect(securityText(finding({ dependabotTotal: 1, topSeverity: 'LOW' }))).toBe('1 alerta de Dependabot (máx. baja)')
+    expect(securityText(finding({ dependabotTotal: 3, topSeverity: 'HIGH', secretAlerts: 1 }))).toBe('1 secreto expuesto · 3 alertas de Dependabot, la más grave alta')
+    expect(securityText(finding({ dependabotTotal: 1, topSeverity: 'LOW' }))).toBe('1 alerta baja de Dependabot')
   })
 
   it('marks a full page of secret alerts as a lower bound', () => {

@@ -10,20 +10,20 @@ export function useSyncStatus() {
   const settings = useSettingsStore()
 
   const failed = computed(() => !!dashboard.error)
+  const offline = computed(() => dashboard.error?.kind === 'offline')
 
   const text = computed(() => {
     void now.value // re-render as time passes
 
     const when = dashboard.lastSyncedAt ? relativeTime(dashboard.lastSyncedAt) : 'Sin sincronizar'
 
-    if (dashboard.syncing) return dashboard.lastSyncedAt ? `${when} · sincronizando` : 'Sincronizando…'
     const err = dashboard.error
 
-    if (!err) return when
+    if (!err) return dashboard.syncing ? (dashboard.lastSyncedAt ? `${when} · sincronizando` : 'Sincronizando…') : when
 
     if (err.kind === 'rate-limit') return err.resetAt ? `Límite alcanzado · hasta ${clockTime(err.resetAt)}` : 'Límite alcanzado'
 
-    return `${err.kind === 'offline' ? 'Sin conexión' : 'Error al sincronizar'} · ${when}`
+    return `${err.kind === 'offline' ? 'Sin conexión' : 'Error al sincronizar'} · ${dashboard.syncing ? 'reintentando' : when}`
   })
 
   // Excludes the relative time so screen readers are not re-notified every minute.
@@ -59,5 +59,5 @@ export function useSyncStatus() {
     return parts.join('\n')
   })
 
-  return { failed, text, tooltip, announcement }
+  return { failed, offline, text, tooltip, announcement }
 }

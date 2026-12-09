@@ -92,6 +92,25 @@ export function visibleVisitEvents(events: VisitEvent[], showBots: boolean): Vis
   return (showBots ? events : events.filter((event) => !isBotReview(event))).slice(0, VISIT_EVENT_LIMIT)
 }
 
+export interface ListedAttention {
+  failingRepos: Pick<Repo, 'nameWithOwner' | 'defaultBranch'>[]
+  reviewRequested: Pick<PullRequest, 'repo' | 'number'>[]
+}
+
+// The Overview already lists default-branch failures and pending reviews, so the visit recap only keeps what it adds.
+export function unlistedVisitEvents(events: VisitEvent[], listed: ListedAttention): VisitEvent[] {
+  const failing = new Set(listed.failingRepos.map((r) => `${r.nameWithOwner}@${r.defaultBranch}`))
+  const reviews = new Set(listed.reviewRequested.map((pr) => `${pr.repo}#${pr.number}`))
+
+  return events.filter((event) => {
+    if (event.kind === 'ci-failed') return !failing.has(`${event.repo}@${event.branch}`)
+
+    if (event.kind === 'review') return !reviews.has(`${event.repo}#${event.number}`)
+
+    return true
+  })
+}
+
 type VisitSnapshot = Pick<DashboardSnapshot, 'repos'> & ReviewSnapshot
 
 export function collectVisitChanges(previous: VisitChanges | null, snapshot: VisitSnapshot, at: string): VisitChanges {

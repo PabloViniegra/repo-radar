@@ -76,6 +76,7 @@ function label(): string {
   gap: var(--space-3);
   min-width: 0;
   align-self: stretch;
+  padding-inline-end: var(--space-2);
   color: inherit;
   text-decoration: none;
 }

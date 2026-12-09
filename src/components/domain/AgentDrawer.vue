@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import { useEveOnboarding } from '@/composables/useEveOnboarding'
 import { useFocusReturn } from '@/composables/useFocusReturn'
 import { usePalette } from '@/composables/usePalette'
 import { normalizeEveUrl } from '@/domain/eve'
@@ -12,15 +12,15 @@ import { useSettingsStore } from '@/stores/settings'
 // Keeps the Eve SDK out of the startup bundle until the drawer is first opened.
 const AgentDrawerSession = defineAsyncComponent(() => import('./AgentDrawerSession.vue'))
 
-const router = useRouter()
 const agentStore = useAgentStore()
 const settings = useSettingsStore()
 const palette = usePalette()
+const eveOnboarding = useEveOnboarding()
 const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 
 useFocusReturn(() => agentStore.open, drawerEl)
 
-const targetUrl = computed(() => normalizeEveUrl(settings.eveUrl))
+const targetUrl = computed(() => (agentStore.configured ? normalizeEveUrl(settings.eveUrl) : null))
 const resolved = ref<{ target: string; proxy: string } | null>(null)
 
 watch(
@@ -50,9 +50,9 @@ function onKeydown(e: KeyboardEvent): void {
   }
 }
 
-function goToSettings(): void {
+function connect(): void {
   agentStore.hide()
-  router.push('/settings')
+  eveOnboarding.show()
 }
 
 onMounted(() => {
@@ -71,10 +71,10 @@ onBeforeUnmount(() => {
     <div v-else-if="!targetUrl" :class="$style.unconfigured">
       <EmptyState
         icon="plug"
-        title="Agente Eve sin configurar"
-        hint="Configura la URL de tu despliegue de Eve en Ajustes para empezar."
+        title="Eve sin configurar"
+        hint="Conecta tu despliegue de Eve para preguntarle por PRs, ejecuciones y repos."
       >
-        <AppButton variant="primary" icon="gear" @click="goToSettings">Ir a Ajustes</AppButton>
+        <AppButton variant="primary" icon="plug" @click="connect">Conectar Eve</AppButton>
       </EmptyState>
     </div>
   </aside>

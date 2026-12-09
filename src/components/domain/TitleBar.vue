@@ -14,19 +14,23 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { useSyncStatus } from '@/composables/useSyncStatus'
 import { vTooltip } from '@/directives/tooltip'
+import { nextTheme, themeLabel } from '@/domain/settings'
 
 const auth = useAuthStore()
 const agent = useAgentStore()
 const dashboard = useDashboard()
 const settings = useSettingsStore()
 const palette = usePalette()
-const { failed: syncFailed, text: syncText, tooltip: syncTooltip, announcement: syncAnnouncement } = useSyncStatus()
+const { failed: syncFailed, offline: syncOffline, text: syncText, tooltip: syncTooltip, announcement: syncAnnouncement } = useSyncStatus()
 
 const signedIn = computed(() => auth.status === 'signed-in')
 const themeIcon = computed(() => (settings.resolvedTheme === 'dark' ? 'moon' : 'sun'))
 
+const upcomingTheme = computed(() => nextTheme(settings.resolvedTheme, settings.systemDark))
+const themeHint = computed(() => `${themeLabel(settings.theme, settings.resolvedTheme)}. Pulsa para cambiar a ${themeLabel(upcomingTheme.value, settings.resolvedTheme === 'dark' ? 'light' : 'dark').toLowerCase()}`)
+
 function cycleTheme() {
-  settings.theme = settings.resolvedTheme === 'dark' ? 'light' : 'dark'
+  settings.theme = upcomingTheme.value
 }
 </script>
 
@@ -35,7 +39,7 @@ function cycleTheme() {
     <div :class="$style.brand" data-tauri-drag-region>
       <img :src="appIcon" alt="" aria-hidden="true" :class="$style['brand-icon']" />
       <span class="t-title" data-tauri-drag-region>Repo Radar</span>
-      <span v-if="dashboard.viewer" class="t-title muted truncate" :class="$style.account" data-tauri-drag-region>{{ dashboard.viewer.login }}</span>
+      <span v-if="signedIn && dashboard.viewer" class="t-title muted truncate" :class="$style.account" data-tauri-drag-region>{{ dashboard.viewer.login }}</span>
     </div>
 
     <button v-if="signedIn" :class="$style.search" @click="palette.show()">
@@ -48,7 +52,7 @@ function cycleTheme() {
     <div :class="$style.actions">
       <UpdateButton />
       <span v-if="signedIn" :class="$style['sr-only']" role="status">{{ syncAnnouncement }}</span>
-      <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed }]" v-tooltip="syncTooltip">{{ syncText }}</span>
+      <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed && !syncOffline, [$style['synced--caution']]: syncOffline }]" v-tooltip="syncTooltip">{{ syncText }}</span>
       <button
         v-if="signedIn"
         :class="[$style['icon-btn'], $style['agent-btn'], { [$style['icon-btn--active']]: agent.open }]"
@@ -60,10 +64,10 @@ function cycleTheme() {
         <AppIcon name="sparkle-fill" />
         <StatusDot v-if="agent.busy" state="caution" pulse :class="$style['agent-dot']" />
       </button>
-      <button :class="$style['icon-btn']" :aria-label="`Cambiar a tema ${settings.resolvedTheme === 'dark' ? 'claro' : 'oscuro'}`" v-tooltip="'Cambiar tema'" @click="cycleTheme">
+      <button :class="$style['icon-btn']" :aria-label="themeHint" v-tooltip="themeHint" @click="cycleTheme">
         <AppIcon :name="themeIcon" />
       </button>
-      <UserAvatar v-if="dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
+      <UserAvatar v-if="signedIn && dashboard.viewer" :src="dashboard.viewer.avatarUrl" :login="dashboard.viewer.login" :size="22" />
       <span v-else-if="signedIn" :class="$style['avatar-slot']" aria-hidden="true" />
 
       <div v-if="!isMac" :class="$style['window-controls']">
@@ -135,6 +139,9 @@ function cycleTheme() {
 }
 .synced--error {
   color: var(--color-state-alert);
+}
+.synced--caution {
+  color: var(--color-state-caution);
 }
 .search {
   display: flex;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applySnoozes, attentionCounterState, buildAttention, liveSnoozes, snoozeKey, type AttentionItem } from './attention'
 import type { UiState } from './state'
-import type { PullRequest, Repo } from './types'
+import type { PullRequest, Repo, WorkflowRun } from './types'
 
 const item = (id: string, state: UiState): AttentionItem => ({
   id, state, icon: 'dot', repo: 'o/r', title: '', detail: '', url: '', at: '2026-01-01T00:00:00Z', severity: 1,
@@ -55,7 +55,7 @@ describe('buildAttention', () => {
     const items = buildAttention({ failingRepos: [], reviewRequested: [], myPrs: [idlePr, readyPr], securityFindings: [] }, Date.parse('2026-01-10T00:00:00Z'))
 
     expect(items.map((i) => i.id)).toEqual(['ready:p2', 'stale:p1'])
-    expect(items[0]).toMatchObject({ state: 'ok', icon: 'git-merge', title: 'Lista para mergear' })
+    expect(items[0]).toMatchObject({ state: 'ok', icon: 'git-merge', title: 'Lista para fusionar' })
   })
 
   it('ranks urgent security findings right after failing CI and leaves minor ones to Health', () => {
@@ -73,6 +73,32 @@ describe('buildAttention', () => {
     expect(items.map((i) => i.id)).toEqual(['ci:r1', 'sec:o/leak', 'sec:o/deps', 'stale:p1'])
     expect(items[1]).toMatchObject({ title: 'Secreto expuesto', at: null, url: 'https://github.com/o/leak/security/secret-scanning' })
     expect(items[2].title).toBe('Alerta crítica de Dependabot')
+  })
+
+  it('keeps the security subject to what the title leaves out', () => {
+    const [leak, deps] = buildAttention({
+      failingRepos: [],
+      reviewRequested: [],
+      myPrs: [],
+      securityFindings: [
+        { nameWithOwner: 'o/leak', dependabotTotal: 4, topSeverity: 'MODERATE', secretAlerts: 1 },
+        { nameWithOwner: 'o/deps', dependabotTotal: 4, topSeverity: 'CRITICAL', secretAlerts: 0 },
+      ],
+    })
+
+    expect(leak).toMatchObject({ title: 'Secreto expuesto', detail: '4 alertas de Dependabot, la más grave media' })
+    expect(deps).toMatchObject({ title: 'Alerta crítica de Dependabot', detail: '4 alertas abiertas en total' })
+  })
+
+  it('names the failing default-branch run as the CI subject', () => {
+    const repo: Repo = { ...failing, defaultBranchSha: 'abc' }
+    // SAFETY: the subject and defaultBranchFailure read only these fields.
+    const run = { id: 1, name: 'CI', title: 'Update deps', runNumber: 101, repo: 'o/r', url: 'https://github.com/o/r/actions/runs/1', isDefaultBranch: true, sha: 'abc' } as WorkflowRun
+    const [withRun] = buildAttention({ failingRepos: [repo], reviewRequested: [], myPrs: [], securityFindings: [], failingRuns: [run] })
+    const [withoutRun] = buildAttention({ failingRepos: [repo], reviewRequested: [], myPrs: [], securityFindings: [] })
+
+    expect(withRun).toMatchObject({ detail: 'CI #101 · Update deps', url: run.url })
+    expect(withoutRun).toMatchObject({ detail: 'o/r', url: 'https://github.com/o/r/actions' })
   })
 })
 

@@ -29,3 +29,8 @@ export function describeSyncError(error: SyncError, context: FailureContext = 's
 
   return { kind: 'other', message: describeFailure(what, error.message, recovery) }
 }
+
+// The offline banner already explains stale data, so a view with cached data does not repeat it as an error.
+export function showsErrorBanner(error: SyncError | null | undefined, hasData: boolean): error is SyncError {
+  return !!error && (!hasData || error.kind !== 'offline')
+}

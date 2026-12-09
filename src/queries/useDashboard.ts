@@ -119,7 +119,7 @@ function createDashboard() {
 
   const allAttention = computed(() =>
     buildAttention(
-      { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value, securityFindings: visibleSecurityFindings.value },
+      { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value, securityFindings: visibleSecurityFindings.value, failingRuns: failingRuns.value },
       now.value,
     ),
   )

@@ -88,6 +88,7 @@ const offline = computed(() => dashboard.snapshotError?.kind === 'offline')
   flex: 1;
 }
 .shell {
+  position: relative;
   display: flex;
 }
 .content {

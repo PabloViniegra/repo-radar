@@ -22,7 +22,7 @@ import { useVisitChangesStore } from '@/stores/visitChanges'
 import { useShortcutHelp } from '@/composables/useShortcutHelp'
 import { attentionCounterState } from '@/domain/attention'
 import { describeCoverage, overviewScopes } from '@/domain/coverage'
-import { visibleVisitEvents } from '@/domain/changes'
+import { unlistedVisitEvents, visibleVisitEvents } from '@/domain/changes'
 import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
 import type { SegmentedOption, SelectOption } from '@/domain/types'
@@ -64,7 +64,7 @@ const staleSince = computed(() => (dashboard.snapshotError ? dashboard.lastSynce
 const scopeAnnouncement = ref('')
 
 const attentionState = computed(() => attentionCounterState(dashboard.attention))
-const visitEvents = computed(() => visibleVisitEvents(visit.events, settings.showBotPrs))
+const visitEvents = computed(() => unlistedVisitEvents(visibleVisitEvents(visit.events, settings.showBotPrs), { failingRepos: dashboard.failingRepos, reviewRequested: dashboard.visibleReviewRequested }))
 const coverage = computed(() => describeCoverage(dashboard.coverage, overviewScopes))
 
 const dials = computed(() =>

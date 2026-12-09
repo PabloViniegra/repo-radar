@@ -44,3 +44,18 @@ export function estimateActionsRequestsPerHour(
     high: hourlyQuota > 0 && perHour >= hourlyQuota * 0.4,
   }
 }
+
+type ResolvedTheme = 'dark' | 'light'
+
+// Toggling back to the system's own theme returns to following the system instead of pinning it.
+export function nextTheme(resolved: ResolvedTheme, systemDark: boolean): ResolvedTheme | 'system' {
+  const next = resolved === 'dark' ? 'light' : 'dark'
+
+  return next === (systemDark ? 'dark' : 'light') ? 'system' : next
+}
+
+export function themeLabel(theme: ResolvedTheme | 'system', resolved: ResolvedTheme): string {
+  const name = resolved === 'dark' ? 'oscuro' : 'claro'
+
+  return theme === 'system' ? `Tema del sistema (${name})` : `Tema ${name}`
+}

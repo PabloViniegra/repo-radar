@@ -1,4 +1,4 @@
-import type { AttentionItem } from './attention'
+import { defaultBranchFailure, type AttentionItem } from './attention'
 import type { IconName } from './icons'
 import type { UiState } from './state'
 import type {
@@ -44,9 +44,7 @@ export function resolveAttentionPeekTarget(
   const rawId = colon === -1 ? '' : item.id.slice(colon + 1)
 
   if (prefix === 'ci') {
-    if (!item.headSha) return null
-
-    const run = data.failingRuns.find((r) => r.repo === item.repo && r.isDefaultBranch && r.sha === item.headSha)
+    const run = defaultBranchFailure(data.failingRuns, item.repo, item.headSha)
 
     return run ? { kind: 'run', run, focusFailure: true } : null
   }

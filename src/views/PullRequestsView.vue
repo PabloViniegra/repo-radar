@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorBanner from '@/components/ui/ErrorBanner.vue'
 import PullRequestRow from '@/components/domain/PullRequestRow.vue'
 import { partitionBotPrs } from '@/domain/prs'
+import { showsErrorBanner } from '@/domain/errors'
 import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useSettingsStore } from '@/stores/settings'
@@ -58,7 +59,7 @@ watch(tab, () => {
 <template>
   <div class="page">
     <header class="page-header"><h1 class="t-headline-lg">Pull requests</h1></header>
-    <ErrorBanner v-if="dashboard.snapshotError && (!dashboard.loaded || dashboard.snapshotError.kind !== 'offline')" :error="dashboard.snapshotError" @retry="dashboard.sync()" />
+    <ErrorBanner v-if="showsErrorBanner(dashboard.snapshotError, dashboard.loaded)" :error="dashboard.snapshotError" @retry="dashboard.sync()" />
     <TabBar v-if="dashboard.loaded || !dashboard.snapshotError" v-model="tab" :tabs="tabs" panel-id="pulls-panel" />
     <div v-if="dashboard.loaded || !dashboard.snapshotError" id="pulls-panel" role="tabpanel" :aria-labelledby="`pulls-panel-tab-${tab}`">
       <ErrorBanner v-if="coverage.error" :error="coverage.error" @retry="dashboard.sync()" />

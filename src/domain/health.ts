@@ -160,23 +160,28 @@ export function repoChecklists(repos: Repo[], insights: RepoInsight[]): RepoChec
     .sort((a, b) => ratio(a.score) - ratio(b.score) || a.repo.nameWithOwner.localeCompare(b.repo.nameWithOwner))
 }
 
-const SEVERITY_LABELS: Record<AlertSeverity, string> = { CRITICAL: 'crítica', HIGH: 'alta', MODERATE: 'media', LOW: 'baja' }
+export const SEVERITY_LABELS: Record<AlertSeverity, string> = { CRITICAL: 'crítica', HIGH: 'alta', MODERATE: 'media', LOW: 'baja' }
+
+export function secretText(finding: SecurityFinding): string {
+  const count = finding.secretAlerts >= SECRET_ALERTS_PAGE ? `${SECRET_ALERTS_PAGE}+` : String(finding.secretAlerts)
+
+  return `${count} ${finding.secretAlerts === 1 ? 'secreto expuesto' : 'secretos expuestos'}`
+}
+
+export function dependabotText(finding: SecurityFinding): string {
+  const label = finding.topSeverity ? SEVERITY_LABELS[finding.topSeverity] : null
+
+  if (finding.dependabotTotal === 1) return label ? `1 alerta ${label} de Dependabot` : '1 alerta de Dependabot'
+
+  return `${finding.dependabotTotal} alertas de Dependabot${label ? `, la más grave ${label}` : ''}`
+}
 
 export function securityText(finding: SecurityFinding): string {
   const parts: string[] = []
 
-  if (finding.secretAlerts) {
-    const count = finding.secretAlerts >= SECRET_ALERTS_PAGE ? `${SECRET_ALERTS_PAGE}+` : String(finding.secretAlerts)
+  if (finding.secretAlerts) parts.push(secretText(finding))
 
-    parts.push(`${count} ${finding.secretAlerts === 1 ? 'secreto expuesto' : 'secretos expuestos'}`)
-  }
-
-  if (finding.dependabotTotal) {
-    const noun = finding.dependabotTotal === 1 ? 'alerta' : 'alertas'
-    const worst = finding.topSeverity ? ` (máx. ${SEVERITY_LABELS[finding.topSeverity]})` : ''
-
-    parts.push(`${finding.dependabotTotal} ${noun} de Dependabot${worst}`)
-  }
+  if (finding.dependabotTotal) parts.push(dependabotText(finding))
 
   return parts.join(' · ')
 }

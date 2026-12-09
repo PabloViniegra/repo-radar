@@ -19,7 +19,7 @@ const visible = computed(() => expanded.value ? props.events : props.events.slic
 const labels = {
   'ci-failed': { title: 'CI empezó a fallar', icon: 'x-circle-fill' },
   'ci-recovered': { title: 'CI volvió a pasar', icon: 'check-circle' },
-  review: { title: 'Nueva solicitud de revisión', icon: 'eye' },
+  review: { title: 'Nueva revisión pendiente', icon: 'eye' },
 } as const
 
 function eventUrl(event: VisitEvent): string {

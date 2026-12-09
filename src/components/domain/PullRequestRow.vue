@@ -25,7 +25,7 @@ const dashboard = useDashboard()
 const agent = useAgentStore()
 const peek = usePeekStore()
 
-const READY_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Lista para mergear' }
+const READY_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Lista para fusionar' }
 const AUTO_MERGE_META: StateMeta = { state: 'ok', icon: 'git-merge', label: 'Auto-merge' }
 
 const state = computed(() => prMeta(props.pr))

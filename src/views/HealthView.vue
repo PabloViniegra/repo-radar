@@ -10,7 +10,8 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useNow } from '@/composables/useNow'
 import { describeCoverage } from '@/domain/coverage'
-import { ABANDONED_DAYS, abandonedRepos, abandonedText, checklistMeta, isUrgentFinding, repoChecklists, securityMeta, securityText, securityUrl } from '@/domain/health'
+import { showsErrorBanner } from '@/domain/errors'
+import { ABANDONED_DAYS, abandonedRepos, abandonedText, checklistMeta, repoChecklists, securityMeta, securityText, securityUrl } from '@/domain/health'
 import type { StateMeta } from '@/domain/state'
 import { openExternal } from '@/platform/tauri'
 
@@ -31,7 +32,7 @@ const coverage = computed(() => describeCoverage(dashboard.coverage, ['repos']))
 const unreadable = computed(() => dashboard.repoInsights.filter((insight) => insight.dependabot === null).length)
 
 const tabs = computed(() => [
-  { id: 'security' as const, label: 'Seguridad', count: dashboard.insightsLoaded ? dashboard.securityFindings.length : undefined, state: dashboard.securityFindings.some(isUrgentFinding) ? 'alert' as const : 'caution' as const },
+  { id: 'security' as const, label: 'Seguridad', count: dashboard.insightsLoaded ? dashboard.securityFindings.length : undefined },
   { id: 'checklist' as const, label: 'Requisitos', count: dashboard.insightsLoaded ? incomplete.value.length : undefined },
   { id: 'abandoned' as const, label: 'Para archivar', count: dashboard.loaded && !dashboard.coverage.repos ? abandoned.value.length : undefined },
 ])
@@ -61,7 +62,7 @@ const emptyPositive = computed(() => (tab.value === 'security' ? !unreadable.val
     <header class="page-header">
       <h1 class="t-headline-lg">Salud</h1>
     </header>
-    <ErrorBanner v-if="tab !== 'abandoned' && dashboard.insightsError" :error="dashboard.insightsError" @retry="dashboard.sync()" />
+    <ErrorBanner v-if="tab !== 'abandoned' && showsErrorBanner(dashboard.insightsError, dashboard.insightsLoaded)" :error="dashboard.insightsError" @retry="dashboard.sync()" />
     <ErrorBanner v-else-if="coverage.error" :error="coverage.error" @retry="dashboard.sync()" />
     <TabBar v-model="tab" :tabs="tabs" panel-id="health-panel" />
     <div id="health-panel" role="tabpanel" :aria-labelledby="`health-panel-tab-${tab}`">

@@ -8,6 +8,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { vTooltip } from '@/directives/tooltip'
 import { isUrgentFinding } from '@/domain/health'
+import { clockTime } from '@/domain/time'
 import type { IconName } from '@/domain/icons'
 import type { UiState } from '@/domain/state'
 
@@ -42,8 +43,8 @@ const items = computed<RailItem[]>(() => [
     label: 'Actions',
     icon: 'play',
     shortcut: 'g a',
-    count: dashboard.runsLoaded && !dashboard.runsError && !dashboard.runsPrevious && dashboard.runsCoverage?.checked === dashboard.runsCoverage?.total ? dashboard.failingRuns.length : undefined,
-    unit: plural('ejecución fallida', 'ejecuciones fallidas'),
+    count: dashboard.coverage.repos ? undefined : dashboard.failingRepos.length,
+    unit: plural('repo con CI fallando en la rama principal', 'repos con CI fallando en la rama principal'),
     state: 'alert',
   },
   { to: '/issues', label: 'Issues', icon: 'issue-opened', shortcut: 'g i', count: dashboard.coverage.assignedIssues ? undefined : dashboard.assignedIssues.length, unit: plural('issue asignado', 'issues asignados') },
@@ -61,8 +62,15 @@ const items = computed<RailItem[]>(() => [
 
 const settingsItem: RailItem = { to: '/settings', label: 'Ajustes', icon: 'gear', shortcut: 'g s' }
 
+// After a failed sync the counts are last known values: they stay, muted, rather than vanish and read as fixed.
+const stale = computed(() => !!dashboard.snapshotError && !!dashboard.lastSyncedAt)
+
 function name(item: RailItem) {
-  return item.count && item.unit && dashboard.loaded ? `${item.label}, ${item.unit(item.count)}` : item.label
+  if (!item.count || !item.unit || !dashboard.loaded) return item.label
+
+  const when = stale.value && dashboard.lastSyncedAt ? ` (datos de las ${clockTime(dashboard.lastSyncedAt)})` : ''
+
+  return `${item.label}, ${item.unit(item.count)}${when}`
 }
 
 function hint(item: RailItem) {
@@ -83,7 +91,7 @@ function hint(item: RailItem) {
       v-tooltip:right="hint(item)"
     >
       <AppIcon :name="item.icon" :size="20" />
-      <CounterPill v-if="item.count && dashboard.loaded" :class="$style.count" :value="item.count" :state="item.state" />
+      <CounterPill v-if="item.count && dashboard.loaded" :class="$style.count" :value="item.count" :state="stale ? 'idle' : item.state" />
     </RouterLink>
     <SyncIndicator :class="$style.sync" />
   </nav>
@@ -131,6 +139,7 @@ function hint(item: RailItem) {
   position: absolute;
   top: -2px;
   right: -4px;
+  box-shadow: 0 0 0 2px var(--color-background);
 }
 .sync {
   margin-top: var(--space-2);

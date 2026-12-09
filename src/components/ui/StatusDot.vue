@@ -32,7 +32,7 @@ useAnimation(dot, (el, reduced) => {
   height: 10px;
   border-radius: var(--radius-full);
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-sunken);
+  box-shadow: var(--shadow-control);
 }
 .dot--ok {
   background: var(--color-state-ok);

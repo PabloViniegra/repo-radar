@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeNotifications, collectVisitChanges, diffSync, observeReviews, visibleVisitEvents } from './changes'
+import { changeNotifications, collectVisitChanges, diffSync, observeReviews, unlistedVisitEvents, visibleVisitEvents, type VisitEvent } from './changes'
 import type { PullRequest, Repo } from './types'
 
 const repo = (id: string, ci: Repo['ci'], extra: Partial<Repo> = {}): Repo => ({
@@ -161,5 +161,20 @@ describe('collectVisitChanges', () => {
 
     expect(visibleVisitEvents(latest.events, false).map((event) => event.kind)).toEqual(['ci-failed'])
     expect(visibleVisitEvents(latest.events, true)).toHaveLength(30)
+  })
+})
+
+describe('unlistedVisitEvents', () => {
+  const events: VisitEvent[] = [
+    { id: 'a', repo: 'o/web', at: '2026-01-01T00:00:00Z', kind: 'ci-failed', branch: 'main' },
+    { id: 'b', repo: 'o/web', at: '2026-01-01T00:00:00Z', kind: 'ci-failed', branch: 'feat/cart' },
+    { id: 'c', repo: 'o/web', at: '2026-01-01T00:00:00Z', kind: 'review', number: 4, title: 'Fix', bot: false },
+    { id: 'd', repo: 'o/api', at: '2026-01-01T00:00:00Z', kind: 'ci-recovered', branch: 'main' },
+  ]
+
+  it('drops events the attention list already shows', () => {
+    const kept = unlistedVisitEvents(events, { failingRepos: [{ nameWithOwner: 'o/web', defaultBranch: 'main' }], reviewRequested: [{ repo: 'o/web', number: 4 }] })
+
+    expect(kept.map((e) => e.id)).toEqual(['b', 'd'])
   })
 })

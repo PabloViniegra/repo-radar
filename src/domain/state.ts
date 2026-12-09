@@ -98,24 +98,30 @@ export function runMeta(run: WorkflowRun): StateMeta {
 const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000
 
 /** Aggregate repo health, in DESIGN.md priority order. */
-export function repoHealth(repo: Repo, reviewRequestedRepos: Set<string>): StateMeta & { pulse: boolean } {
-  if (isFailing(repo.ci)) return { state: 'alert', icon: 'x-circle-fill', label: 'CI fallando', pulse: false }
+// captioned: the state is not shown anywhere else in a repo row (CI has its column, archived its icon).
+export interface RepoHealth extends StateMeta {
+  pulse: boolean
+  captioned: boolean
+}
+
+export function repoHealth(repo: Repo, reviewRequestedRepos: Set<string>): RepoHealth {
+  if (isFailing(repo.ci)) return { state: 'alert', icon: 'x-circle-fill', label: 'CI fallando', pulse: false, captioned: false }
 
   if (reviewRequestedRepos.has(repo.nameWithOwner)) {
-    return { state: 'caution', icon: 'eye', label: 'Revisión pendiente', pulse: false }
+    return { state: 'caution', icon: 'eye', label: 'Revisión pendiente', pulse: false, captioned: true }
   }
 
   if (repo.ci === 'PENDING' || repo.ci === 'EXPECTED') {
-    return { state: 'caution', icon: 'dot-fill', label: 'CI en curso', pulse: true }
+    return { state: 'caution', icon: 'dot-fill', label: 'CI en curso', pulse: true, captioned: false }
   }
 
   const stale = !repo.pushedAt || Date.now() - new Date(repo.pushedAt).getTime() > NINETY_DAYS
 
   if (repo.isArchived || stale) {
-    return { state: 'idle', icon: 'archive', label: repo.isArchived ? 'Archivado' : 'Inactivo', pulse: false }
+    return { state: 'idle', icon: 'archive', label: repo.isArchived ? 'Archivado' : 'Inactivo', pulse: false, captioned: !repo.isArchived }
   }
 
-  return { state: 'ok', icon: 'check-circle-fill', label: 'Correcto', pulse: false }
+  return { state: 'ok', icon: 'check-circle-fill', label: 'Correcto', pulse: false, captioned: false }
 }
 
 /** Sort weight for "health" ordering (lower = more urgent). */

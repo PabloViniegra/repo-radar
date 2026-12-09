@@ -8,6 +8,7 @@ import IssueRow from '@/components/domain/IssueRow.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { describeCoverage } from '@/domain/coverage'
+import { showsErrorBanner } from '@/domain/errors'
 
 const TABS = ['assigned', 'mine', 'repos'] as const
 
@@ -38,7 +39,7 @@ const list = computed(() => {
 <template>
   <div class="page">
     <header class="page-header"><h1 class="t-headline-lg">Issues</h1></header>
-    <ErrorBanner v-if="tabError && (!tabLoaded || tabError.kind !== 'offline')" :error="tabError" @retry="dashboard.sync()" />
+    <ErrorBanner v-if="showsErrorBanner(tabError, tabLoaded)" :error="tabError" @retry="dashboard.sync()" />
     <TabBar v-if="dashboard.loaded || !dashboard.snapshotError" v-model="tab" :tabs="tabs" panel-id="issues-panel" />
     <div v-if="dashboard.loaded || !dashboard.snapshotError" id="issues-panel" role="tabpanel" :aria-labelledby="`issues-panel-tab-${tab}`">
       <ErrorBanner v-if="coverage.error" :error="coverage.error" @retry="dashboard.sync()" />

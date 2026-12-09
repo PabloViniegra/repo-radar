@@ -76,6 +76,7 @@ const timing = computed(() => {
       <AppIcon name="eye" :size="14" />
     </button>
     <RerunButton v-if="rerun" :class="$style.ask" :run="run" :mode="rerun" />
+    <span v-else :class="$style.slot" aria-hidden="true" />
     <button
       v-if="agent.configured"
       :class="$style.ask"
@@ -188,6 +189,10 @@ const timing = computed(() => {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-subtle);
+}
+.slot {
+  flex-shrink: 0;
+  width: 28px;
 }
 .ask[aria-disabled='true'] {
   cursor: progress;

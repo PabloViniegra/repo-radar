@@ -161,7 +161,7 @@ onBeforeUnmount(() => agentStore.setBusy(false))
     <div ref="feedEl" :class="$style.feed" role="log" tabindex="0" aria-label="Conversación">
       <div v-if="!eve.messages.value.length" :class="$style.empty">
         <AppIcon name="sparkle-fill" :size="20" class="subtle" />
-        <p class="t-title">GitHub Manager</p>
+        <p class="t-title">Eve</p>
         <p class="t-body-sm muted">Pregunta sobre tus repositorios, PRs o fallos de CI, o lanza una consulta desde cualquier fila.</p>
         <div :class="$style.starters">
           <button v-for="prompt in EVE_STARTER_PROMPTS" :key="prompt" type="button" class="t-body-sm" :class="$style.starter" :disabled="isBusy" @click="submit(prompt)">

@@ -79,7 +79,7 @@ function count(n: number, one: string, many: string): string {
 
 export function activitySummary(totals: ActivityTotals, recovered: number, broken: number): string {
   const parts = [
-    count(totals.merged, 'PR mergeado', 'PRs mergeados'),
+    count(totals.merged, 'PR fusionado', 'PRs fusionados'),
     count(totals.opened, 'PR abierto', 'PRs abiertos'),
     count(totals.closedIssues, 'issue cerrado', 'issues cerrados'),
     count(recovered, 'workflow recuperado', 'workflows recuperados'),

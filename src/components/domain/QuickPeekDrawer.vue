@@ -109,6 +109,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: flex;
   flex-direction: column;
 }
+/* Below this width a docked drawer would squeeze the list to a few hundred pixels, so it floats over it instead. */
+@media (max-width: 1180px) {
+  .drawer {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    z-index: 1;
+    border-left: 0;
+    box-shadow: var(--shadow-popover);
+  }
+}
 .header {
   display: flex;
   align-items: flex-start;
@@ -126,6 +137,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 .title {
   overflow-wrap: anywhere;
+}
+/* Focus lands here programmatically so screen readers start at the title; it is not a control. */
+.title:focus,
+.title:focus-visible {
+  outline: none;
 }
 .repo-line {
   display: flex;

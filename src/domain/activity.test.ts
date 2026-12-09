@@ -58,7 +58,7 @@ describe('ciBreakages', () => {
 
 describe('activitySummary', () => {
   it('lists only the non-zero activity counts', () => {
-    expect(activitySummary({ merged: 3, opened: 1, closedIssues: 0 }, 1, 0)).toBe('3 PRs mergeados · 1 PR abierto · 1 workflow recuperado')
+    expect(activitySummary({ merged: 3, opened: 1, closedIssues: 0 }, 1, 0)).toBe('3 PRs fusionados · 1 PR abierto · 1 workflow recuperado')
     expect(activitySummary({ merged: 0, opened: 0, closedIssues: 0 }, 0, 0)).toBe('Sin actividad registrada')
   })
 })

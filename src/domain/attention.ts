@@ -1,9 +1,9 @@
 import type { IconName } from './icons'
-import { isUrgentFinding, securityText, securityUrl, type SecurityFinding } from './health'
+import { dependabotText, isUrgentFinding, secretText, securityUrl, SEVERITY_LABELS, type SecurityFinding } from './health'
 import { isReadyToShip } from './prs'
 import { isFailing, type UiState } from './state'
 import { daysSince } from './time'
-import type { PullRequest, Repo } from './types'
+import type { PullRequest, Repo, WorkflowRun } from './types'
 
 export interface AttentionItem {
   id: string
@@ -26,22 +26,34 @@ interface AttentionInput {
   reviewRequested: PullRequest[]
   myPrs: PullRequest[]
   securityFindings: SecurityFinding[]
+  failingRuns?: readonly WorkflowRun[]
+}
+
+export function defaultBranchFailure(runs: readonly WorkflowRun[], repo: string, sha: string | null | undefined): WorkflowRun | undefined {
+  return sha ? runs.find((r) => r.repo === repo && r.isDefaultBranch && r.sha === sha) : undefined
 }
 
 function prDetail(pr: PullRequest): string {
   return `${pr.title} #${pr.number}`
 }
 
+// The title already names the worst finding, so the subject only adds what it leaves out.
 function securityItem(finding: SecurityFinding): AttentionItem {
-  const severity = finding.topSeverity === 'CRITICAL' ? 'crítica' : 'alta'
+  const secrets = finding.secretAlerts > 0
+
+  const title = secrets
+    ? finding.secretAlerts === 1 ? 'Secreto expuesto' : secretText(finding)
+    : `Alerta ${SEVERITY_LABELS[finding.topSeverity ?? 'HIGH']} de Dependabot`
+
+  const rest = secrets ? (finding.dependabotTotal ? dependabotText(finding) : '') : finding.dependabotTotal > 1 ? `${finding.dependabotTotal} alertas abiertas en total` : ''
 
   return {
     id: `sec:${finding.nameWithOwner}`,
     state: 'alert',
     icon: 'shield-warning',
     repo: finding.nameWithOwner,
-    title: finding.secretAlerts ? 'Secreto expuesto' : `Alerta ${severity} de Dependabot`,
-    detail: securityText(finding),
+    title,
+    detail: rest || finding.nameWithOwner,
     url: securityUrl(finding),
     at: null,
     severity: 0.5,
@@ -61,7 +73,7 @@ function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
   }
 
   if (isReadyToShip(pr)) {
-    return { ...base, id: `ready:${pr.id}`, state: 'ok', icon: 'git-merge', title: 'Lista para mergear', url: pr.url, severity: 2.5 }
+    return { ...base, id: `ready:${pr.id}`, state: 'ok', icon: 'git-merge', title: 'Lista para fusionar', url: pr.url, severity: 2.5 }
   }
 
   const idle = daysSince(pr.updatedAt, reference)
@@ -78,14 +90,16 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
   const items: AttentionItem[] = []
 
   for (const repo of input.failingRepos) {
+    const run = defaultBranchFailure(input.failingRuns ?? [], repo.nameWithOwner, repo.defaultBranchSha)
+
     items.push({
       id: `ci:${repo.id}`,
       state: 'alert',
       icon: 'x-circle-fill',
       repo: repo.nameWithOwner,
       title: `CI fallando en ${repo.defaultBranch ?? 'la rama principal'}`,
-      detail: repo.nameWithOwner,
-      url: `${repo.url}/actions`,
+      detail: run ? `${run.name} #${run.runNumber} · ${run.title}` : repo.nameWithOwner,
+      url: run?.url ?? `${repo.url}/actions`,
       // The last push may predate or postdate the failing run, so no time is shown.
       at: null,
       severity: 0,

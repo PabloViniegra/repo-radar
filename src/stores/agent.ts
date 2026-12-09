@@ -2,7 +2,7 @@ import type { ClientSessionState } from 'eve/client'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { describeFailure } from '@/domain/errors'
-import { defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
+import { DEFAULT_EVE_URL, defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
 import { readStoredJson } from '@/platform/storage'
 import { eveCommands } from '@/platform/tauri'
 import { checkEveHealth, type EveHealthOptions, type EveHealthStatus } from '@/services/eve/client'
@@ -53,7 +53,11 @@ export const useAgentStore = defineStore('agent', () => {
   const tokenError = ref<string | null>(null)
   const savedSession = ref(readStoredJson(SESSION_KEY, isStoredEveSession))
 
-  const configured = computed(() => Boolean(normalizeEveUrl(settings.eveUrl)))
+  // Eve is opt-in: the bundled default URL alone does not count until a connection check succeeds.
+  // A saved session or a custom URL predates this flag and shows the user had already set Eve up.
+  if (savedSession.value || ![DEFAULT_EVE_URL, ''].includes(normalizeEveUrl(settings.eveUrl))) settings.eveConnected = true
+
+  const configured = computed(() => settings.eveConnected && Boolean(normalizeEveUrl(settings.eveUrl)))
 
   function show(): void {
     open.value = true
@@ -155,7 +159,11 @@ export const useAgentStore = defineStore('agent', () => {
   }
 
   async function checkConnection(rawUrl: string, options?: EveHealthOptions): Promise<EveHealthStatus> {
-    return checkEveHealth(await resolveBaseUrl(rawUrl), readToken, options)
+    const health = await checkEveHealth(await resolveBaseUrl(rawUrl), readToken, options)
+
+    if (health.ok) settings.eveConnected = true
+
+    return health
   }
 
   function setBusy(value: boolean): void {

@@ -12,7 +12,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useActivityQuery } from '@/queries/github'
 import { useNow } from '@/composables/useNow'
 import { toSyncError } from '@/services/github/client'
-import { describeSyncError } from '@/domain/errors'
+import { describeSyncError, showsErrorBanner } from '@/domain/errors'
 import { activitySince, activitySummary, ciBreakages, ciRecoveries, type ActivityPeriod } from '@/domain/activity'
 import type { StateMeta } from '@/domain/state'
 import { relativeTime } from '@/domain/time'
@@ -52,7 +52,7 @@ function shown(listed: number, total: number): string {
       <h1 class="t-headline-lg">Actividad</h1>
       <SegmentedControl v-model="period" :options="PERIODS" label="Periodo" />
     </header>
-    <ErrorBanner v-if="error" :error="error" @retry="query.refetch()" />
+    <ErrorBanner v-if="showsErrorBanner(error, !!report)" :error="error" @retry="query.refetch()" />
     <p class="t-body-sm muted" :class="$style.status">
       <template v-if="report">{{ summary }}.</template>
     </p>
@@ -72,7 +72,7 @@ function shown(listed: number, total: number): string {
         </div>
       </section>
       <section v-if="report.merged.length" class="section">
-        <h2 class="t-headline-md section-header">PRs mergeados · {{ shown(report.merged.length, report.totals.merged) }}</h2>
+        <h2 class="t-headline-md section-header">PRs fusionados · {{ shown(report.merged.length, report.totals.merged) }}</h2>
         <div class="panel list"><PullRequestRow v-for="pr in report.merged" :key="pr.id" :pr="pr" /></div>
       </section>
       <section v-if="report.opened.length" class="section">

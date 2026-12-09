@@ -35,7 +35,7 @@ describe('buildDials', () => {
   it('shows an unknown review count when the search is incomplete', () => {
     const dial = buildDials({ ...empty, reviewsIncomplete: true }).find((d) => d.id === 'reviews')
 
-    expect(dial).toMatchObject({ value: null, fill: null, label: 'Revisiones: consulta incompleta' })
+    expect(dial).toMatchObject({ value: null, fill: null, label: 'Revisiones pendientes: consulta incompleta' })
   })
 
   it('gives only CI an arc, since the other totals have no scope to fill against', () => {

@@ -81,6 +81,14 @@ describe('repoHealth', () => {
     expect(repoHealth(repo({ pushedAt: daysAgo(91) }), none)).toMatchObject({ state: 'idle', label: 'Inactivo' })
   })
 
+  it('captions only states a repo row shows nowhere else', () => {
+    expect(repoHealth(repo({ pushedAt: null }), none).captioned).toBe(true)
+    expect(repoHealth(repo({ ci: 'PENDING' }), reviewed).captioned).toBe(true)
+    expect(repoHealth(repo({ isArchived: true }), none).captioned).toBe(false)
+    expect(repoHealth(repo({ ci: 'FAILURE' }), none).captioned).toBe(false)
+    expect(repoHealth(repo(), none).captioned).toBe(false)
+  })
+
   it('treats a repo pushed exactly 90 days ago as still active', () => {
     expect(repoHealth(repo({ pushedAt: daysAgo(90) }), none).state).toBe('ok')
   })

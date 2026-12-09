@@ -17,7 +17,7 @@ const message = computed(() =>
 </script>
 
 <template>
-  <div :class="$style.banner" role="alert">
+  <div :class="$style.banner" role="status">
     <AppIcon name="alert" />
     <span>{{ message }}</span>
     <AppButton v-if="error.kind !== 'rate-limit'" size="sm" variant="secondary" @click="$emit('retry')">Reintentar</AppButton>
@@ -26,9 +26,10 @@ const message = computed(() =>
 
 <style module>
 .banner {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  justify-items: start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-4);
@@ -36,9 +37,5 @@ const message = computed(() =>
   background: var(--color-state-alert-container);
   color: var(--color-state-alert);
   font-size: var(--type-body-sm-size);
-}
-.banner > span {
-  flex: 1 1 32ch;
-  min-width: 0;
 }
 </style>

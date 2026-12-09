@@ -4,7 +4,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import { useEveOnboarding } from '@/composables/useEveOnboarding'
 import { DEFAULT_EVE_URL, normalizeEveUrl } from '@/domain/eve'
-import { checkEveHealth, type EveHealthStatus } from '@/services/eve/client'
+import type { EveHealthStatus } from '@/services/eve/client'
 import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -79,8 +79,7 @@ async function handleClearToken(): Promise<void> {
 async function handleTest(): Promise<void> {
   testing.value = true
   health.value = null
-  const baseUrl = await agent.resolveBaseUrl(settings.eveUrl)
-  health.value = await checkEveHealth(baseUrl, () => agent.readToken())
+  health.value = await agent.checkConnection(settings.eveUrl)
   testing.value = false
 }
 

@@ -11,7 +11,7 @@ const dashboard = useDashboard()
 const { failed, tooltip } = useSyncStatus()
 const icon = useTemplateRef<HTMLElement>('icon')
 
-useSpin(icon, () => dashboard.syncing)
+useSpin(icon, () => dashboard.syncing && !failed.value)
 </script>
 
 <template>
