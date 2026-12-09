@@ -93,6 +93,7 @@ export type IconName =
   | 'repo'
   | 'search'
   | 'shield'
+  | 'shield-warning'
   | 'sign-in'
   | 'sign-out'
   | 'skip'

@@ -7,6 +7,7 @@ import SyncIndicator from './SyncIndicator.vue'
 import { useDashboard } from '@/queries/useDashboard'
 import { useSettingsStore } from '@/stores/settings'
 import { vTooltip } from '@/directives/tooltip'
+import { isUrgentFinding } from '@/domain/health'
 import type { IconName } from '@/domain/icons'
 import type { UiState } from '@/domain/state'
 
@@ -51,8 +52,8 @@ const items = computed<RailItem[]>(() => [
     label: 'Salud',
     icon: 'heartbeat',
     shortcut: 'g h',
-    count: dashboard.insightsLoaded ? dashboard.securityFindings.length : undefined,
-    unit: plural('repo con alertas de seguridad', 'repos con alertas de seguridad'),
+    count: dashboard.insightsLoaded ? dashboard.securityFindings.filter(isUrgentFinding).length : undefined,
+    unit: plural('repo con alertas de seguridad urgentes', 'repos con alertas de seguridad urgentes'),
     state: 'alert',
   },
   { to: '/activity', label: 'Actividad', icon: 'activity', shortcut: 'g d' },

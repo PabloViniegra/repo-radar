@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
 import { runHistories, runHistoryKey } from '@/domain/runs'
+import { isNotableInsight } from '@/domain/ciInsights'
 import TabBar from '@/components/ui/TabBar.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -42,11 +43,13 @@ const tabs = computed(() => [
   { id: 'failing' as const, label: 'Fallidas', count: provisional.value ? undefined : dashboard.failingRuns.length, state: 'alert' as const },
   { id: 'active' as const, label: 'En curso', count: provisional.value ? undefined : dashboard.activeRuns.length, state: 'caution' as const },
   { id: 'recent' as const, label: 'Recientes', count: provisional.value ? undefined : dashboard.recentRuns.length },
-  { id: 'trends' as const, label: 'Tendencias', count: provisional.value ? undefined : redStreaks.value, state: 'alert' as const },
+  { id: 'trends' as const, label: 'Tendencias', count: provisional.value ? undefined : notable.value.length },
 ])
 
 const histories = computed(() => runHistories(dashboard.runs))
-const redStreaks = computed(() => dashboard.workflowInsights.filter((insight) => insight.streak).length)
+const notable = computed(() => dashboard.workflowInsights.filter(isNotableInsight))
+const stable = computed(() => dashboard.workflowInsights.filter((insight) => !isNotableInsight(insight)))
+const showStable = ref(false)
 
 const runList = computed(() => (tab.value === 'trends' ? [] : { failing: dashboard.failingRuns, active: dashboard.activeRuns, recent: dashboard.recentRuns }[tab.value]))
 const listLength = computed(() => (tab.value === 'trends' ? dashboard.workflowInsights.length : runList.value.length))
@@ -82,9 +85,18 @@ const emptyTitle = computed(() => {
         :positive="!provisional && tab === 'failing'"
         :title="emptyTitle"
       />
-      <div v-else-if="tab === 'trends'" class="panel list" :data-defer-rows="listLength > 50 || undefined">
-        <WorkflowInsightRow v-for="insight in dashboard.workflowInsights" :key="insight.key" :insight="insight" />
-      </div>
+      <template v-else-if="tab === 'trends'">
+        <div v-if="notable.length" class="panel list" :data-defer-rows="notable.length > 50 || undefined">
+          <WorkflowInsightRow v-for="insight in notable" :key="insight.key" :insight="insight" />
+        </div>
+        <p v-if="stable.length" class="t-body-sm muted" :class="$style.stable">
+          {{ notable.length ? '' : 'Ningún workflow en rojo, inestable ni con cambios de duración. ' }}{{ stable.length }} {{ stable.length === 1 ? 'workflow estable' : 'workflows estables' }}.
+          <button type="button" :class="$style.toggle" :aria-expanded="showStable" aria-controls="actions-stable" @click="showStable = !showStable">{{ showStable ? 'Ocultar' : 'Mostrar' }}</button>
+        </p>
+        <div v-if="showStable && stable.length" id="actions-stable" class="panel list" :data-defer-rows="stable.length > 50 || undefined">
+          <WorkflowInsightRow v-for="insight in stable" :key="insight.key" :insight="insight" />
+        </div>
+      </template>
       <div v-else class="panel list" :data-defer-rows="listLength > 50 || undefined">
         <WorkflowRunRow v-for="run in runList" :key="run.id" :run="run" :history="histories.get(runHistoryKey(run))" />
       </div>
@@ -93,6 +105,18 @@ const emptyTitle = computed(() => {
 </template>
 
 <style module>
+.stable {
+  margin-block: var(--space-3);
+}
+.toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-weight: var(--type-body-medium-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 /* Reserved before the first Actions query so its text does not push the tabs and list down. */
 .status {
   min-height: var(--type-body-sm-line);

@@ -6,6 +6,19 @@ describe('fuzzyScore', () => {
     expect(fuzzyScore('repo-radar', 'radar')).toBeGreaterThan(fuzzyScore('read a radio', 'radar'))
   })
 
+  it('ranks a substring at a word start above one inside a word', () => {
+    expect(fuzzyScore('owner/radar', 'rad')).toBeGreaterThan(fuzzyScore('abracadabra', 'rad'))
+  })
+
+  it('rewards initials and contiguous runs in a subsequence', () => {
+    expect(fuzzyScore('pull requests', 'pr')).toBeGreaterThan(fuzzyScore('impeller', 'pr'))
+    expect(fuzzyScore('go to issues', 'gti')).toBeGreaterThan(fuzzyScore('getting', 'gti'))
+  })
+
+  it('ranks a scattered subsequence below a late direct substring', () => {
+    expect(fuzzyScore('a b c d e f g h', 'abcdefgh')).toBeLessThan(fuzzyScore('zzzzzzzzzzabcdefgh', 'abcdefgh'))
+  })
+
   it('returns -1 when the query is not a subsequence', () => {
     expect(fuzzyScore('issues', 'pr')).toBe(-1)
   })
@@ -33,6 +46,12 @@ describe('rankByQuery', () => {
     )
 
     expect(ranked.map((i) => i.label)).toEqual(['Update the pull request template', 'r · Pull requests'])
+  })
+
+  it('keeps a mid-word label match above a word-start hint match', () => {
+    const ranked = rankByQuery([{ label: 'o/actions · deploy' }, { label: 'Interact' }, { label: 'x', hint: 'o/actions' }], 'act', 10)
+
+    expect(ranked.map((i) => i.label)).toEqual(['o/actions · deploy', 'Interact', 'x'])
   })
 
   it('respects the limit', () => {

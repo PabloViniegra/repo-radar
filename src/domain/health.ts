@@ -13,11 +13,22 @@ export interface BranchRuleset {
   exclude: string[]
 }
 
-function matchesBranch(patterns: string[], branch: string): boolean {
-  return patterns.some((p) => p === '~ALL' || p === '~DEFAULT_BRANCH' || p === `refs/heads/${branch}`)
+// GitHub ruleset patterns follow fnmatch: `*` and `?` stop at `/`, `**` crosses it. Bracket classes stay literal, so they can only under-report protection.
+function globToRegExp(pattern: string): RegExp {
+  const source = pattern
+    .split('**')
+    .map((part) => part.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]'))
+    .join('.*')
+
+  return new RegExp(`^${source}$`)
 }
 
-// Wildcard patterns are not expanded, so a ruleset is only credited when it names the default branch outright.
+function matchesBranch(patterns: string[], branch: string): boolean {
+  const ref = `refs/heads/${branch}`
+
+  return patterns.some((p) => p === '~ALL' || p === '~DEFAULT_BRANCH' || globToRegExp(p).test(ref))
+}
+
 export function rulesetProtects(ruleset: BranchRuleset, defaultBranch: string): boolean {
   return ruleset.enforcement === 'ACTIVE'
     && ruleset.target === 'BRANCH'
@@ -34,8 +45,8 @@ const CHECKLIST_LABELS: Record<ChecklistId, string> = {
   license: 'Licencia',
   description: 'Descripción',
   topics: 'Topics',
-  workflows: 'CI',
-  protection: 'Rama protegida',
+  workflows: 'Workflow de CI',
+  protection: 'Rama principal protegida',
 }
 
 export interface ChecklistItem {
@@ -60,6 +71,19 @@ export function healthChecklist(repo: Pick<Repo, 'description'>, insight: RepoIn
   }
 
   return CHECKLIST_IDS.map((id) => ({ id, label: CHECKLIST_LABELS[id], ok: values[id] }))
+}
+
+const ESSENTIAL_CHECKS: readonly ChecklistId[] = ['workflows', 'protection']
+
+// Hygiene gaps never ask anything of the user right now, so every row stays unlit; the icon alone marks essential gaps.
+export function checklistMeta(items: ChecklistItem[]): StateMeta {
+  const missing = items.filter((item) => item.ok === false)
+
+  if (!missing.length) return { state: 'idle', icon: 'check-circle', label: 'Requisitos completos' }
+
+  if (missing.some((item) => ESSENTIAL_CHECKS.includes(item.id))) return { state: 'idle', icon: 'alert', label: 'Falta CI o protección de rama' }
+
+  return { state: 'idle', icon: 'dot', label: 'Requisitos incompletos' }
 }
 
 export function checklistScore(items: ChecklistItem[]): ChecklistScore {
@@ -157,10 +181,22 @@ export function securityText(finding: SecurityFinding): string {
   return parts.join(' · ')
 }
 
-export function securityMeta(finding: SecurityFinding): StateMeta {
-  const urgent = finding.secretAlerts > 0 || finding.topSeverity === 'CRITICAL' || finding.topSeverity === 'HIGH'
+export function isUrgentFinding(finding: SecurityFinding): boolean {
+  return finding.secretAlerts > 0 || finding.topSeverity === 'CRITICAL' || finding.topSeverity === 'HIGH'
+}
 
-  return urgent ? { state: 'alert', icon: 'shield', label: 'Alerta de seguridad urgente' } : { state: 'caution', icon: 'shield', label: 'Alerta de seguridad' }
+export function securityUrl(finding: SecurityFinding): string {
+  return `https://github.com/${finding.nameWithOwner}/security/${finding.secretAlerts ? 'secret-scanning' : 'dependabot'}`
+}
+
+export function newlyUrgentFindings(prev: SecurityFinding[], next: SecurityFinding[]): SecurityFinding[] {
+  const before = new Set(prev.flatMap((f) => (isUrgentFinding(f) ? [f.nameWithOwner] : [])))
+
+  return next.filter((f) => isUrgentFinding(f) && !before.has(f.nameWithOwner))
+}
+
+export function securityMeta(finding: SecurityFinding): StateMeta {
+  return isUrgentFinding(finding) ? { state: 'alert', icon: 'shield-warning', label: 'Alerta de seguridad urgente' } : { state: 'caution', icon: 'shield', label: 'Alerta de seguridad' }
 }
 
 export function abandonedText(repo: Repo, now = Date.now()): string {

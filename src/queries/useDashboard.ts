@@ -111,9 +111,15 @@ function createDashboard() {
   const personalPrs = computed(() => [...new Map([...assignedPrs.value, ...myPrs.value].map((pr) => [pr.id, pr])).values()])
   const personalPrCount = computed(() => filterBotPrs(personalPrs.value, settings.showBotPrs).length)
 
+  const visibleSecurityFindings = computed(() => {
+    const names = new Set(visibleRepos.value.map((r) => r.nameWithOwner))
+
+    return securityFindings.value.filter((f) => names.has(f.nameWithOwner))
+  })
+
   const allAttention = computed(() =>
     buildAttention(
-      { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value },
+      { failingRepos: failingRepos.value, reviewRequested: visibleReviewRequested.value, myPrs: myPrs.value, securityFindings: visibleSecurityFindings.value },
       now.value,
     ),
   )
@@ -125,10 +131,16 @@ function createDashboard() {
   const changed = computed(() => changes.changed)
 
   // Prune against unfiltered data so hiding bots, forks or archived repos in settings doesn't drop their snoozes.
-  watch(snapshot, (snap) => {
-    if (!snap?.reviewRequested || snap.coverage?.reviewRequested || snap.coverage?.repos || snap.coverage?.myPrs) return
+  // Waiting for insights keeps security snoozes alive while that slower query is still loading.
+  watch([snapshot, insightsQuery.data], ([snap, insights]) => {
+    if (!insights || !snap?.reviewRequested || snap.coverage?.reviewRequested || snap.coverage?.repos || snap.coverage?.myPrs) return
 
-    snoozes.prune(buildAttention({ failingRepos: snap.repos.filter((r) => isFailing(r.ci)), reviewRequested: snap.reviewRequested, myPrs: snap.myPrs }))
+    snoozes.prune(buildAttention({
+      failingRepos: snap.repos.filter((r) => isFailing(r.ci)),
+      reviewRequested: snap.reviewRequested,
+      myPrs: snap.myPrs,
+      securityFindings: buildSecurityFindings(insights),
+    }))
   })
 
   function sortRepos(list: Repo[], by: RepoSort): Repo[] {
@@ -183,6 +195,7 @@ function createDashboard() {
     insightsLoaded,
     insightsError,
     securityFindings,
+    visibleSecurityFindings,
     personalPrs,
     personalPrCount,
     attention,

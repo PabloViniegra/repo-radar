@@ -23,7 +23,7 @@ export function shortcutGroups(mod: string): ShortcutGroup[] {
       title: 'Listas',
       shortcuts: [
         { keys: ['j', 'k'], label: 'Bajar / subir por la lista' },
-        { keys: ['Espacio'], label: 'Inspección rápida (Quick Peek)' },
+        { keys: ['Espacio'], label: 'Inspección rápida' },
         { keys: ['o'], label: 'Abrir en GitHub (también Enter)' },
         { keys: ['/'], label: 'Filtrar la página (Esc limpia)' },
         { keys: ['f'], label: 'Cambiar alcance de repositorios (Resumen)' },

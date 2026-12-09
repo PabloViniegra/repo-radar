@@ -13,10 +13,19 @@ export function shouldRetry(failureCount: number, kind: SyncErrorKind): boolean 
   return !NON_RETRYABLE.has(kind) && failureCount < MAX_RETRIES
 }
 
-export function describeSyncError(error: SyncError): SyncError {
+const FAILURE_COPY = {
+  sync: ['No se pudo sincronizar con GitHub', 'Reintenta ahora o espera a la próxima sincronización.'],
+  detail: ['No se pudo cargar el detalle desde GitHub', 'Reintenta ahora.'],
+} as const
+
+export type FailureContext = keyof typeof FAILURE_COPY
+
+export function describeSyncError(error: SyncError, context: FailureContext = 'sync'): SyncError {
   if (error.kind === 'rate-limit') return { kind: 'rate-limit', message: error.message, resetAt: error.resetAt }
 
   if (error.kind !== 'other') return { kind: error.kind, message: error.message }
 
-  return { kind: 'other', message: describeFailure('No se pudo sincronizar con GitHub', error.message, 'Reintenta ahora o espera a la próxima sincronización.') }
+  const [what, recovery] = FAILURE_COPY[context]
+
+  return { kind: 'other', message: describeFailure(what, error.message, recovery) }
 }

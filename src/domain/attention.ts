@@ -1,4 +1,5 @@
 import type { IconName } from './icons'
+import { isUrgentFinding, securityText, securityUrl, type SecurityFinding } from './health'
 import { isReadyToShip } from './prs'
 import { isFailing, type UiState } from './state'
 import { daysSince } from './time'
@@ -15,6 +16,7 @@ export interface AttentionItem {
   at: string | null
   severity: number
   headSha?: string | null
+  revision?: string
 }
 
 export const STALE_PR_DAYS = 7
@@ -23,10 +25,28 @@ interface AttentionInput {
   failingRepos: Repo[]
   reviewRequested: PullRequest[]
   myPrs: PullRequest[]
+  securityFindings: SecurityFinding[]
 }
 
 function prDetail(pr: PullRequest): string {
   return `${pr.title} #${pr.number}`
+}
+
+function securityItem(finding: SecurityFinding): AttentionItem {
+  const severity = finding.topSeverity === 'CRITICAL' ? 'crítica' : 'alta'
+
+  return {
+    id: `sec:${finding.nameWithOwner}`,
+    state: 'alert',
+    icon: 'shield-warning',
+    repo: finding.nameWithOwner,
+    title: finding.secretAlerts ? 'Secreto expuesto' : `Alerta ${severity} de Dependabot`,
+    detail: securityText(finding),
+    url: securityUrl(finding),
+    at: null,
+    severity: 0.5,
+    revision: `${finding.secretAlerts}:${finding.dependabotTotal}:${finding.topSeverity ?? ''}`,
+  }
 }
 
 function myPrItem(pr: PullRequest, reference: number): AttentionItem | null {
@@ -73,6 +93,10 @@ export function buildAttention(input: AttentionInput, reference = Date.now()): A
     })
   }
 
+  for (const finding of input.securityFindings) {
+    if (isUrgentFinding(finding)) items.push(securityItem(finding))
+  }
+
   for (const pr of input.reviewRequested) {
     items.push({
       id: `rr:${pr.id}`,
@@ -105,9 +129,9 @@ export interface SnoozedAttention {
   snoozed: number
 }
 
-// The CI item has no time, so the default-branch head stands in for "something changed".
+// CI and security items have no time, so the branch head or the alert counts stand in for "something changed".
 export function snoozeKey(item: AttentionItem): string {
-  return `${item.id}@${item.headSha ?? item.at ?? ''}`
+  return `${item.id}@${item.headSha ?? item.revision ?? item.at ?? ''}`
 }
 
 export function applySnoozes(items: AttentionItem[], keys: readonly string[]): SnoozedAttention {

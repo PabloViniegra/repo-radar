@@ -1,4 +1,4 @@
-import activity from '@phosphor-icons/core/assets/regular/pulse.svg?raw'
+import activity from '@phosphor-icons/core/assets/regular/clock-counter-clockwise.svg?raw'
 import alert from '@phosphor-icons/core/assets/regular/warning.svg?raw'
 import archive from '@phosphor-icons/core/assets/regular/archive.svg?raw'
 import bellSlash from '@phosphor-icons/core/assets/regular/bell-simple-slash.svg?raw'
@@ -92,6 +92,7 @@ import question from '@phosphor-icons/core/assets/regular/question.svg?raw'
 import repo from '@phosphor-icons/core/assets/regular/book-bookmark.svg?raw'
 import search from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw'
 import shield from '@phosphor-icons/core/assets/regular/shield.svg?raw'
+import shieldWarning from '@phosphor-icons/core/assets/regular/shield-warning.svg?raw'
 import signIn from '@phosphor-icons/core/assets/regular/sign-in.svg?raw'
 import signOut from '@phosphor-icons/core/assets/regular/sign-out.svg?raw'
 import skip from '@phosphor-icons/core/assets/regular/minus-circle.svg?raw'
@@ -208,6 +209,7 @@ export const icons: Record<IconName, string> = {
   'repo': repo,
   'search': search,
   'shield': shield,
+  'shield-warning': shieldWarning,
   'sign-in': signIn,
   'sign-out': signOut,
   'skip': skip,

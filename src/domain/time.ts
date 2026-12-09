@@ -15,9 +15,10 @@ export function relativeTime(iso: string | null | undefined, reference = Date.no
   if (d < 30) return `hace ${d}d`
   const mo = Math.floor(d / 30)
 
-  if (mo < 12) return `hace ${mo} mes.`
+  if (mo < 12) return `hace ${mo} ${mo === 1 ? 'mes' : 'meses'}`
+  const y = Math.floor(d / 365)
 
-  return `hace ${Math.floor(d / 365)}a`
+  return `hace ${y} ${y === 1 ? 'año' : 'años'}`
 }
 
 export function absoluteTime(iso: string | null | undefined): string {

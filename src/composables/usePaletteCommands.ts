@@ -1,6 +1,7 @@
 import type { IconName } from '@/domain/icons'
 import { computed, type ComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
+import { securityMeta, securityText, securityUrl, type SecurityFinding } from '@/domain/health'
 import { issueMeta, prMeta, type UiState } from '@/domain/state'
 import type { Issue, PullRequest } from '@/domain/types'
 import { isMac, openExternal } from '@/platform/tauri'
@@ -8,7 +9,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
 import { useSettingsStore } from '@/stores/settings'
 
-export type CommandGroup = 'Attention' | 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Actions'
+export type CommandGroup = 'Attention' | 'Navigation' | 'Repositories' | 'Pull requests' | 'Issues' | 'Security' | 'Actions'
 
 export interface Command {
   id: string
@@ -58,7 +59,15 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
     return { id: `issue:${i.id}`, group: 'Issues', label: i.title, hint: `${i.repo}#${i.number}`, icon: meta.icon, state: meta.state, run: () => openExternal(i.url) }
   }
 
+  const securityCommand = (f: SecurityFinding): Command => {
+    const meta = securityMeta(f)
+
+    return { id: `sec:${f.nameWithOwner}`, group: 'Security', label: `${f.nameWithOwner} · ${securityText(f)}`, hint: meta.label, icon: meta.icon, state: meta.state, run: () => openExternal(securityUrl(f)) }
+  }
+
   return computed(() => {
+    const security = dashboard.visibleSecurityFindings.map(securityCommand)
+
     const repos = dashboard.visibleRepos.flatMap<Command>((r) => {
       const health = dashboard.healthById.get(r.id)
 
@@ -83,6 +92,6 @@ export function usePaletteCommands(): ComputedRef<Command[]> {
       id: `attention:${a.id}`, group: 'Attention', label: a.detail === a.repo ? a.title : `${a.title}: ${a.detail}`, hint: a.repo, icon: a.icon, state: a.state, run: () => openExternal(a.url),
     }))
 
-    return [...attention, ...shortcuts.filter((cmd) => cmd.path !== here), ...repos, ...prs, ...issues]
+    return [...attention, ...shortcuts.filter((cmd) => cmd.path !== here), ...repos, ...prs, ...issues, ...security]
   })
 }

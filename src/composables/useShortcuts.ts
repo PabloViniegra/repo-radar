@@ -95,12 +95,21 @@ export function useShortcuts(): void {
       return
     }
 
-    if (e.key === ' ') {
-      const trigger = focusedRow()?.closest('.row')?.querySelector<HTMLButtonElement>('[data-peek]')
+    const row = e.key === ' ' ? focusedRow() : null
+
+    if (row) {
+      const trigger = row.closest('.row')?.querySelector<HTMLButtonElement>('[data-peek]')
 
       if (trigger) {
         e.preventDefault()
         trigger.click()
+
+        return
+      }
+
+      // A link row has no Space action; without this the list scrolls away from the focused row.
+      if (row instanceof HTMLAnchorElement) {
+        e.preventDefault()
 
         return
       }

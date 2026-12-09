@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { abandonedRepos, abandonedText, checklistScore, healthChecklist, repoChecklists, rulesetProtects, securityFindings, securityMeta, securityText, type SecurityFinding } from './health'
-import type { Repo, RepoInsight } from './types'
+import { abandonedRepos, abandonedText, checklistMeta, checklistScore, healthChecklist, newlyUrgentFindings, repoChecklists, rulesetProtects, securityFindings, securityMeta, securityText, type ChecklistId, type ChecklistItem, type SecurityFinding } from './health'
+import type { AlertSeverity, Repo, RepoInsight } from './types'
 
 const NOW = Date.parse('2026-12-01T00:00:00Z')
 
@@ -108,7 +108,7 @@ describe('security labels', () => {
 
 describe('abandonedText', () => {
   it('states the last push and any open work', () => {
-    expect(abandonedText(repo({ pushedAt: '2026-01-01T00:00:00Z', openIssues: 3, openPrs: 1 }), NOW)).toBe('Último push hace 11 mes. · 3 issues y 1 PR abiertos')
+    expect(abandonedText(repo({ pushedAt: '2026-01-01T00:00:00Z', openIssues: 3, openPrs: 1 }), NOW)).toBe('Último push hace 11 meses · 3 issues y 1 PR abiertos')
     expect(abandonedText(repo({ pushedAt: null }), NOW)).toBe('Sin pushes')
   })
 })
@@ -128,5 +128,34 @@ describe('rulesetProtects', () => {
     expect(rulesetProtects({ ...ruleset, target: 'TAG' }, 'main')).toBe(false)
     expect(rulesetProtects({ ...ruleset, include: ['refs/heads/release'] }, 'main')).toBe(false)
     expect(rulesetProtects({ ...ruleset, include: ['~ALL'], exclude: ['refs/heads/main'] }, 'main')).toBe(false)
+  })
+
+  it('expands fnmatch wildcards, where only ** crosses a slash', () => {
+    expect(rulesetProtects({ ...ruleset, include: ['refs/heads/ma*'] }, 'main')).toBe(true)
+    expect(rulesetProtects({ ...ruleset, include: ['refs/heads/*'] }, 'release/1.0')).toBe(false)
+    expect(rulesetProtects({ ...ruleset, include: ['refs/heads/**'] }, 'release/1.0')).toBe(true)
+    expect(rulesetProtects({ ...ruleset, include: ['refs/heads/*'], exclude: ['refs/heads/m?in'] }, 'main')).toBe(false)
+  })
+})
+
+describe('newlyUrgentFindings', () => {
+  const finding = (name: string, topSeverity: AlertSeverity | null, secretAlerts = 0): SecurityFinding => ({ nameWithOwner: name, dependabotTotal: topSeverity ? 1 : 0, topSeverity, secretAlerts })
+
+  it('returns findings that just turned urgent and skips ones already urgent or minor', () => {
+    const prev = [finding('o/a', 'HIGH'), finding('o/b', 'LOW')]
+    const next = [finding('o/a', 'CRITICAL'), finding('o/b', 'HIGH'), finding('o/c', null, 1), finding('o/d', 'MODERATE')]
+
+    expect(newlyUrgentFindings(prev, next).map((f) => f.nameWithOwner)).toEqual(['o/b', 'o/c'])
+  })
+})
+
+describe('checklistMeta', () => {
+  const items = (missing: ChecklistId[]): ChecklistItem[] =>
+    (['readme', 'topics', 'workflows', 'protection'] as const).map((id) => ({ id, label: id, ok: !missing.includes(id) }))
+
+  it('keeps every row unlit and marks only essential gaps with the alert icon', () => {
+    expect(checklistMeta(items([]))).toMatchObject({ state: 'idle', icon: 'check-circle' })
+    expect(checklistMeta(items(['topics']))).toMatchObject({ state: 'idle', icon: 'dot' })
+    expect(checklistMeta(items(['topics', 'protection']))).toMatchObject({ state: 'idle', icon: 'alert' })
   })
 })

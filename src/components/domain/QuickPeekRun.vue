@@ -41,7 +41,7 @@ const failure = computed(() => props.focusFailure ? failureLocation(jobs.value) 
 const annotations = computed(() => query.data.value?.annotations ?? [])
 const prompts = computed(() => (agent.configured ? eveQuickPrompts({ kind: 'run', run: runRef.value }) : []))
 
-const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
+const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value), 'detail') : null))
 
 function askEve(prompt: string): void {
   const detail = query.data.value

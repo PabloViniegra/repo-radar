@@ -22,14 +22,15 @@ const detail = computed(() => {
 </script>
 
 <template>
-  <InsightRow :href="insight.url" :meta="meta" :title="insight.name" :repo="insight.repo">
+  <InsightRow :href="insight.url" :meta="meta" :repo="insight.repo">
+    <span class="truncate" :class="$style.workflow">{{ insight.name }}</span>
     <span class="subtle truncate">{{ detail }}</span>
     <template #aside>
       <span
         v-if="trend"
-        class="t-mono"
-        :class="(insight.duration?.changePct ?? 0) > 0 ? $style.slower : $style.faster"
-        v-tooltip="`Duración mediana ${trend} frente a las ejecuciones correctas anteriores`"
+        class="t-mono muted"
+        :class="$style.trend"
+        v-tooltip="'Duración mediana de las ejecuciones correctas recientes frente a las anteriores'"
       >{{ trend }}</span>
       <span
         v-if="insight.duration"
@@ -47,14 +48,12 @@ const detail = computed(() => {
   text-align: right;
   font-size: var(--type-caption-size);
 }
-.slower,
-.faster {
+.workflow {
+  flex-shrink: 0;
+  max-width: 40%;
+}
+.trend {
   font-size: var(--type-caption-size);
-}
-.slower {
-  color: var(--color-state-caution);
-}
-.faster {
-  color: var(--color-state-ok);
+  white-space: nowrap;
 }
 </style>

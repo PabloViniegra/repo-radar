@@ -39,4 +39,10 @@ describe('describeSyncError', () => {
       'No se pudo sincronizar con GitHub (boom). Reintenta ahora o espera a la próxima sincronización.',
     )
   })
+
+  it('names a detail fetch without promising a later sync', () => {
+    expect(describeSyncError({ kind: 'other', message: 'boom' }, 'detail').message).toBe(
+      'No se pudo cargar el detalle desde GitHub (boom). Reintenta ahora.',
+    )
+  })
 })

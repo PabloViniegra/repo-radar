@@ -16,6 +16,7 @@ const GROUP_LABELS: Record<CommandGroup, string> = {
   Repositories: 'Repositorios',
   'Pull requests': 'Pull requests',
   Issues: 'Issues',
+  Security: 'Seguridad',
   Actions: 'Acciones',
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { durationTrend, flakyEvidence, insightMeta, redStreak, streakText, trendText, workflowInsights, type WorkflowInsight } from './ciInsights'
+import { durationTrend, flakyEvidence, insightMeta, isNotableInsight, redStreak, streakText, trendText, workflowInsights, type WorkflowInsight } from './ciInsights'
 import type { WorkflowRun } from './types'
 
 let nextId = 1
@@ -111,7 +111,16 @@ describe('insight labels', () => {
   it('prefers the red streak over flakiness for the row state', () => {
     expect(insightMeta({ ...base, flaky: true, streak: { runs: 2, since: '2026-01-01T00:00:00Z', atLeast: false } }).state).toBe('alert')
     expect(insightMeta({ ...base, flaky: true }).state).toBe('caution')
-    expect(insightMeta(base).state).toBe('ok')
+    expect(insightMeta(base)).toMatchObject({ state: 'idle', label: 'Estable' })
+  })
+
+  it('treats only red, flaky or clearly slower or faster workflows as notable', () => {
+    const slower = { ...base, duration: { medianSeconds: 90, changePct: 35 } }
+
+    expect(isNotableInsight(base)).toBe(false)
+    expect(isNotableInsight({ ...base, duration: { medianSeconds: 90, changePct: 10 } })).toBe(false)
+    expect(isNotableInsight(slower)).toBe(true)
+    expect(insightMeta(slower)).toMatchObject({ state: 'idle', label: 'Duración cambiada' })
   })
 
   it('describes a streak, flagging lower bounds', () => {
@@ -122,8 +131,8 @@ describe('insight labels', () => {
   })
 
   it('only reports a duration trend beyond the noise threshold', () => {
-    expect(trendText(35)).toBe('+35%')
-    expect(trendText(-25)).toBe('−25%')
+    expect(trendText(35)).toBe('+35% más lento')
+    expect(trendText(-25)).toBe('−25% más rápido')
     expect(trendText(10)).toBeNull()
     expect(trendText(null)).toBeNull()
   })

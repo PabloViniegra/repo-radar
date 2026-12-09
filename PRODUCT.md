@@ -29,7 +29,7 @@ A local dashboard for one person's repositories across their account and organiz
 
 ## Capabilities and Constraints
 
-- Views: Overview (Needs attention, summary tiles, repository list), Pull requests, Actions, Issues, Settings, sign-in.
+- Views: Overview (Needs attention, summary tiles, repository list), Pull requests, Actions (with CI trends), Issues, Health (security alerts, repository requirements, inactive repos), Activity (today or the last 7 days), Settings, sign-in.
 - Authentication: GitHub OAuth Device Flow (public client ID, no secret) or a personal access token. The token lives in the OS keychain through the Rust side, never in `localStorage`.
 - Data: GitHub GraphQL for repositories and searches, REST for workflow runs, with a configurable per-sync request budget.
 - No telemetry: no data leaves the machine except requests to GitHub and, when enabled, to the user-configured Eve agent.

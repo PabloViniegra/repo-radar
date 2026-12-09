@@ -27,6 +27,7 @@ const message = computed(() =>
 <style module>
 .banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -37,6 +38,7 @@ const message = computed(() =>
   font-size: var(--type-body-sm-size);
 }
 .banner > span {
-  flex: 1;
+  flex: 1 1 32ch;
+  min-width: 0;
 }
 </style>

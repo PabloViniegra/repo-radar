@@ -83,7 +83,7 @@ defineEmits<{ showFailing: [] }>()
   flex-direction: column;
   min-width: 0;
 }
-@container content (max-width: 720px) {
+@container content (max-width: 880px) {
   .strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

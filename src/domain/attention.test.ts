@@ -34,7 +34,7 @@ describe('buildAttention', () => {
   }
 
   it('ranks failing CI first and gives it no time, since the push time is not the failure time', () => {
-    const [ci, stale] = buildAttention({ failingRepos: [failing], reviewRequested: [], myPrs: [idlePr] }, Date.parse('2026-01-10T00:00:00Z'))
+    const [ci, stale] = buildAttention({ failingRepos: [failing], reviewRequested: [], myPrs: [idlePr], securityFindings: [] }, Date.parse('2026-01-10T00:00:00Z'))
 
     expect(ci).toMatchObject({ id: 'ci:r1', at: null })
     expect(stale.title).toBe('Sin actividad desde hace 9 días')
@@ -52,16 +52,41 @@ describe('buildAttention', () => {
       mergeState: 'CLEAN',
     }
 
-    const items = buildAttention({ failingRepos: [], reviewRequested: [], myPrs: [idlePr, readyPr] }, Date.parse('2026-01-10T00:00:00Z'))
+    const items = buildAttention({ failingRepos: [], reviewRequested: [], myPrs: [idlePr, readyPr], securityFindings: [] }, Date.parse('2026-01-10T00:00:00Z'))
 
     expect(items.map((i) => i.id)).toEqual(['ready:p2', 'stale:p1'])
     expect(items[0]).toMatchObject({ state: 'ok', icon: 'git-merge', title: 'Lista para mergear' })
+  })
+
+  it('ranks urgent security findings right after failing CI and leaves minor ones to Health', () => {
+    const items = buildAttention({
+      failingRepos: [failing],
+      reviewRequested: [],
+      myPrs: [idlePr],
+      securityFindings: [
+        { nameWithOwner: 'o/minor', dependabotTotal: 2, topSeverity: 'LOW', secretAlerts: 0 },
+        { nameWithOwner: 'o/leak', dependabotTotal: 0, topSeverity: null, secretAlerts: 1 },
+        { nameWithOwner: 'o/deps', dependabotTotal: 1, topSeverity: 'CRITICAL', secretAlerts: 0 },
+      ],
+    }, Date.parse('2026-01-10T00:00:00Z'))
+
+    expect(items.map((i) => i.id)).toEqual(['ci:r1', 'sec:o/leak', 'sec:o/deps', 'stale:p1'])
+    expect(items[1]).toMatchObject({ title: 'Secreto expuesto', at: null, url: 'https://github.com/o/leak/security/secret-scanning' })
+    expect(items[2].title).toBe('Alerta crítica de Dependabot')
   })
 })
 
 describe('snoozing', () => {
   const pr = (at: string): AttentionItem => ({ ...item('rr:p1', 'caution'), at })
   const ci = (headSha: string): AttentionItem => ({ ...item('ci:r1', 'alert'), at: null, headSha })
+  const sec = (revision: string): AttentionItem => ({ ...item('sec:o/r', 'alert'), at: null, revision })
+
+  it('resurfaces a snoozed security item when its alert counts change', () => {
+    const keys = [snoozeKey(sec('1:0:'))]
+
+    expect(applySnoozes([sec('1:0:')], keys).active).toHaveLength(0)
+    expect(applySnoozes([sec('2:0:')], keys).active).toHaveLength(1)
+  })
 
   it('hides a snoozed item until it changes', () => {
     const keys = [snoozeKey(pr('2026-01-01T00:00:00Z'))]

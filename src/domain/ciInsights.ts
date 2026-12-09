@@ -132,12 +132,19 @@ export function workflowInsights(runs: WorkflowRun[]): WorkflowInsight[] {
   )
 }
 
+export function isNotableInsight(insight: WorkflowInsight): boolean {
+  return !!insight.streak || insight.flaky || trendText(insight.duration?.changePct ?? null) !== null
+}
+
+// Only a red streak or a flaky workflow lights a lamp; a duration change or a stable workflow asks nothing of the user.
 export function insightMeta(insight: WorkflowInsight): StateMeta {
   if (insight.streak) return { state: 'alert', icon: 'x-circle-fill', label: 'En rojo' }
 
   if (insight.flaky) return { state: 'caution', icon: 'alert', label: 'Inestable' }
 
-  return { state: 'ok', icon: 'check-circle-fill', label: 'Estable' }
+  if (isNotableInsight(insight)) return { state: 'idle', icon: 'clock', label: 'Duración cambiada' }
+
+  return { state: 'idle', icon: 'check-circle', label: 'Estable' }
 }
 
 export function streakText(streak: RedStreak, now = Date.now()): string {
@@ -151,5 +158,5 @@ export function streakText(streak: RedStreak, now = Date.now()): string {
 export function trendText(changePct: number | null): string | null {
   if (changePct === null || Math.abs(changePct) < TREND_THRESHOLD_PCT) return null
 
-  return changePct > 0 ? `+${changePct}%` : `−${Math.abs(changePct)}%`
+  return changePct > 0 ? `+${changePct}% más lento` : `−${Math.abs(changePct)}% más rápido`
 }

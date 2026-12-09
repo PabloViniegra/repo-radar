@@ -4,7 +4,7 @@ import RepoName from './RepoName.vue'
 import type { StateMeta } from '@/domain/state'
 import { openExternal } from '@/platform/tauri'
 
-defineProps<{ href: string; meta: StateMeta; title: string; repo: string | null }>()
+defineProps<{ href: string; meta: StateMeta; repo: string }>()
 </script>
 
 <template>
@@ -13,11 +13,10 @@ defineProps<{ href: string; meta: StateMeta; title: string; repo: string | null 
       <StatusBadge :meta="meta" compact />
 
       <div :class="$style.main">
-        <div :class="$style.line">
-          <span class="truncate" :class="$style.title">{{ title }}</span>
+        <div :class="[$style.line, $style.title]">
+          <RepoName :full="repo" />
         </div>
         <div class="t-body-sm" :class="$style.line">
-          <RepoName v-if="repo" :full="repo" />
           <slot />
         </div>
       </div>

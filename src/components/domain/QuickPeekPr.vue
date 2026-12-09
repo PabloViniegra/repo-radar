@@ -38,7 +38,7 @@ const files = computed(() => detail.value?.files.slice(0, 8) ?? [])
 const comments = computed(() => detail.value?.comments ?? [])
 const prompts = computed(() => (agent.configured ? eveQuickPrompts({ kind: 'pr', pr: props.pr }) : []))
 
-const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
+const error = computed<SyncError | null>(() => (query.error.value ? describeSyncError(toSyncError(query.error.value), 'detail') : null))
 
 async function copyCheckout(): Promise<void> {
   try {
