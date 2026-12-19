@@ -11,3 +11,12 @@ export function readStoredJson<T>(key: string, isValid: (value: unknown) => valu
     return undefined
   }
 }
+
+export function writeStoredJson<T>(key: string, value: T): void {
+  try {
+    if (value === undefined) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage unavailable: state stays in memory */
+  }
+}

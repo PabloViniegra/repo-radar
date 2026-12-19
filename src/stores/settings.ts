@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, readonly, ref, watch, watchEffect } from 'vue'
 import { DEFAULT_EVE_URL } from '@/domain/eve'
-import { isString } from '@/domain/guards'
-import { readStoredJson } from '@/platform/storage'
+import { isBoolean, isFiniteNumber, isPlainObject, isString } from '@/domain/guards'
+import { readStoredJson, writeStoredJson } from '@/platform/storage'
 
 const THEME_PREFS = ['system', 'dark', 'light'] as const
 
@@ -45,33 +45,20 @@ function isThemePref(value: unknown): value is ThemePref {
 }
 
 export function isSettingsPatch(value: unknown): value is Partial<PersistedSettings> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  if (!isPlainObject(value)) return false
 
-  if ('theme' in value && !isThemePref(value.theme)) return false
-
-  if ('pollMinutes' in value && (typeof value.pollMinutes !== 'number' || !Number.isFinite(value.pollMinutes))) return false
-
-  if ('actionsRepoLimit' in value && (typeof value.actionsRepoLimit !== 'number' || !Number.isFinite(value.actionsRepoLimit))) return false
-
-  if ('showArchived' in value && typeof value.showArchived !== 'boolean') return false
-
-  if ('showForks' in value && typeof value.showForks !== 'boolean') return false
-
-  if ('showBotPrs' in value && typeof value.showBotPrs !== 'boolean') return false
-
-  if ('notifications' in value && typeof value.notifications !== 'boolean') return false
-
-  if ('characterShortcuts' in value && typeof value.characterShortcuts !== 'boolean') return false
-
-  if ('pinned' in value && (!Array.isArray(value.pinned) || !value.pinned.every(isString))) return false
-
-  if ('clientId' in value && typeof value.clientId !== 'string') return false
-
-  if ('eveUrl' in value && typeof value.eveUrl !== 'string') return false
-
-  if ('eveConnected' in value && typeof value.eveConnected !== 'boolean') return false
-
-  return true
+  return (!('theme' in value) || isThemePref(value.theme))
+    && (!('pollMinutes' in value) || isFiniteNumber(value.pollMinutes))
+    && (!('actionsRepoLimit' in value) || isFiniteNumber(value.actionsRepoLimit))
+    && (!('showArchived' in value) || isBoolean(value.showArchived))
+    && (!('showForks' in value) || isBoolean(value.showForks))
+    && (!('showBotPrs' in value) || isBoolean(value.showBotPrs))
+    && (!('notifications' in value) || isBoolean(value.notifications))
+    && (!('characterShortcuts' in value) || isBoolean(value.characterShortcuts))
+    && (!('pinned' in value) || (Array.isArray(value.pinned) && value.pinned.every(isString)))
+    && (!('clientId' in value) || isString(value.clientId))
+    && (!('eveUrl' in value) || isString(value.eveUrl))
+    && (!('eveConnected' in value) || isBoolean(value.eveConnected))
 }
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -119,11 +106,7 @@ export const useSettingsStore = defineStore('settings', () => {
         eveConnected: eveConnected.value,
       }
 
-      try {
-        localStorage.setItem(KEY, JSON.stringify(data))
-      } catch {
-        /* storage unavailable: settings stay in memory */
-      }
+      writeStoredJson(KEY, data)
     },
     { deep: true },
   )

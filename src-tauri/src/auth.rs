@@ -51,12 +51,23 @@ pub enum PollResult {
     Denied,
 }
 
-fn entry() -> Result<keyring::Entry, AuthError> {
-    Ok(keyring::Entry::new(KEYRING_SERVICE, KEYRING_ACCOUNT)?)
+fn keyring_entry(account: &str) -> Result<keyring::Entry, AuthError> {
+    Ok(keyring::Entry::new(KEYRING_SERVICE, account)?)
 }
 
-fn eve_entry() -> Result<keyring::Entry, AuthError> {
-    Ok(keyring::Entry::new(KEYRING_SERVICE, KEYRING_EVE_ACCOUNT)?)
+fn read_secret(account: &str) -> Result<Option<String>, AuthError> {
+    match keyring_entry(account)?.get_password() {
+        Ok(token) => Ok(Some(token)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn delete_secret(account: &str) -> Result<(), AuthError> {
+    match keyring_entry(account)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(e.into()),
+    }
 }
 
 fn http() -> Result<reqwest::Client, AuthError> {
@@ -109,7 +120,7 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
         .await?;
 
     if let Some(token) = body.get("access_token").and_then(Value::as_str) {
-        entry()?.set_password(token)?;
+        keyring_entry(KEYRING_ACCOUNT)?.set_password(token)?;
         return Ok(PollResult::Success);
     }
 
@@ -127,37 +138,26 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
 
 #[tauri::command]
 pub async fn auth_get_token() -> Result<Option<String>, AuthError> {
-    tauri::async_runtime::spawn_blocking(|| match entry()?.get_password() {
-        Ok(token) => Ok(Some(token)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(e.into()),
-    })
-    .await
-    .map_err(|e| AuthError::GitHub(e.to_string()))?
+    tauri::async_runtime::spawn_blocking(|| read_secret(KEYRING_ACCOUNT))
+        .await
+        .map_err(|e| AuthError::GitHub(e.to_string()))?
 }
 
 /// Store a personal access token pasted by the user.
 #[tauri::command]
 pub fn auth_set_token(token: String) -> Result<(), AuthError> {
-    entry()?.set_password(token.trim())?;
+    keyring_entry(KEYRING_ACCOUNT)?.set_password(token.trim())?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn auth_logout() -> Result<(), AuthError> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(e.into()),
-    }
+    delete_secret(KEYRING_ACCOUNT)
 }
 
 #[tauri::command]
 pub fn eve_get_token() -> Result<Option<String>, AuthError> {
-    match eve_entry()?.get_password() {
-        Ok(token) => Ok(Some(token)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(e.into()),
-    }
+    read_secret(KEYRING_EVE_ACCOUNT)
 }
 
 #[tauri::command]
@@ -166,14 +166,11 @@ pub fn eve_set_token(token: String) -> Result<(), AuthError> {
     if trimmed.is_empty() {
         return eve_delete_token();
     }
-    eve_entry()?.set_password(trimmed)?;
+    keyring_entry(KEYRING_EVE_ACCOUNT)?.set_password(trimmed)?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn eve_delete_token() -> Result<(), AuthError> {
-    match eve_entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(e.into()),
-    }
+    delete_secret(KEYRING_EVE_ACCOUNT)
 }

@@ -7,7 +7,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import UpdateButton from '@/components/domain/UpdateButton.vue'
 import appIcon from '@/assets/app-icon.png'
 import { appWindow, isMac } from '@/platform/tauri'
-import { usePalette } from '@/composables/usePalette'
+import { usePalette } from '@/composables/useOverlays'
 import { useAgentStore } from '@/stores/agent'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboard } from '@/queries/useDashboard'
@@ -51,7 +51,7 @@ function cycleTheme() {
 
     <div :class="$style.actions">
       <UpdateButton />
-      <span v-if="signedIn" :class="$style['sr-only']" role="status">{{ syncAnnouncement }}</span>
+      <span v-if="signedIn" class="sr-only" role="status">{{ syncAnnouncement }}</span>
       <span v-if="signedIn" class="t-mono" :class="[$style.synced, { [$style['synced--error']]: syncFailed && !syncOffline, [$style['synced--caution']]: syncOffline }]" v-tooltip="syncTooltip">{{ syncText }}</span>
       <button
         v-if="signedIn"
@@ -86,14 +86,6 @@ function cycleTheme() {
 </template>
 
 <style module>
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .titlebar {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(200px, 520px) minmax(max-content, 1fr);

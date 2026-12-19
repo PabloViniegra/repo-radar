@@ -4,9 +4,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useAgentStore } from '@/stores/agent'
 import { useOverviewStore } from '@/stores/overview'
 import { useSettingsStore } from '@/stores/settings'
-import { usePalette } from './usePalette'
-import { useEveOnboarding } from './useEveOnboarding'
-import { useShortcutHelp } from './useShortcutHelp'
+import { useEveOnboarding, usePalette, useShortcutHelp } from './useOverlays'
 
 const GO_TARGETS = new Map([
   ['o', '/'],

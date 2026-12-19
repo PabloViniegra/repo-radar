@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import { useEveOnboarding } from '@/composables/useEveOnboarding'
+import { useEveOnboarding } from '@/composables/useOverlays'
 import { DEFAULT_EVE_URL, normalizeEveUrl } from '@/domain/eve'
 import type { EveHealthStatus } from '@/services/eve/client'
 import { useAgentStore } from '@/stores/agent'

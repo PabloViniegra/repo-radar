@@ -6,6 +6,7 @@
 //! with streaming chunked responses so `eve/vue` and `eve/client` work cleanly
 //! from the WebView without requiring CORS changes on the Vercel deployment.
 
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -22,6 +23,15 @@ const MAX_BODY_BYTES: usize = 10 * 1024 * 1024;
 const MAX_CONCURRENT_CONNS: usize = 32;
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
+
+const STRIP_REQ_HEADERS: &[&str] = &[
+    "host", "origin", "referer", "connection", "content-length", "accept-encoding",
+];
+
+const STRIP_RESP_HEADERS: &[&str] = &[
+    "transfer-encoding", "content-length", "connection", "keep-alive",
+    "content-encoding", "cache-control", "access-control-allow-origin", "access-control-expose-headers",
+];
 
 const ALLOWED_ORIGINS: &[&str] = &[
     "http://localhost:1420",
@@ -254,9 +264,8 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
         }
     }
 
-    let matched_origin = match allowed_origin(request_origin.as_deref()) {
-        Ok(origin) => origin,
-        Err(()) => return write_simple_error(&mut stream, 403, "Forbidden", None, "Origin not allowed"),
+    let Ok(matched_origin) = allowed_origin(request_origin.as_deref()) else {
+        return write_simple_error(&mut stream, 403, "Forbidden", None, "Origin not allowed");
     };
 
     if method.eq_ignore_ascii_case("OPTIONS") {
@@ -267,14 +276,12 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
         return write_simple_error(&mut stream, 501, "Not Implemented", matched_origin, "Chunked request bodies unsupported");
     }
 
-    let target = match state.target.lock() {
-        Ok(guard) => guard.clone(),
-        Err(_) => return write_simple_error(&mut stream, 502, "Bad Gateway", matched_origin, "Target lock error"),
+    let Ok(target) = state.target.lock().map(|guard| guard.clone()) else {
+        return write_simple_error(&mut stream, 502, "Bad Gateway", matched_origin, "Target lock error");
     };
 
-    let upstream_url = match resolve_upstream_url(&target, &path) {
-        Some(url) => url,
-        None => return write_simple_error(&mut stream, 403, "Forbidden", matched_origin, "Only /eve/* paths are proxied"),
+    let Some(upstream_url) = resolve_upstream_url(&target, &path) else {
+        return write_simple_error(&mut stream, 403, "Forbidden", matched_origin, "Only /eve/* paths are proxied");
     };
 
     let mut body = vec![0u8; content_length];
@@ -284,24 +291,15 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
     }
 
     tauri::async_runtime::block_on(async move {
-        let req_method = match reqwest::Method::from_bytes(method.as_bytes()) {
-            Ok(m) => m,
-            Err(_) => {
-                let _ = write_simple_error(&mut stream, 405, "Method Not Allowed", matched_origin, "Invalid method");
-                return;
-            }
+        let Ok(req_method) = reqwest::Method::from_bytes(method.as_bytes()) else {
+            let _ = write_simple_error(&mut stream, 405, "Method Not Allowed", matched_origin, "Invalid method");
+            return;
         };
 
         let mut req = state.client.request(req_method, upstream_url);
 
         for (key, val) in &headers {
-            if key.eq_ignore_ascii_case("host")
-                || key.eq_ignore_ascii_case("origin")
-                || key.eq_ignore_ascii_case("referer")
-                || key.eq_ignore_ascii_case("connection")
-                || key.eq_ignore_ascii_case("content-length")
-                || key.eq_ignore_ascii_case("accept-encoding")
-            {
+            if STRIP_REQ_HEADERS.iter().any(|h| key.eq_ignore_ascii_case(h)) {
                 continue;
             }
 
@@ -334,15 +332,7 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
         for (name, value) in resp.headers() {
             let key = name.as_str();
 
-            if key.eq_ignore_ascii_case("transfer-encoding")
-                || key.eq_ignore_ascii_case("content-length")
-                || key.eq_ignore_ascii_case("connection")
-                || key.eq_ignore_ascii_case("keep-alive")
-                || key.eq_ignore_ascii_case("content-encoding")
-                || key.eq_ignore_ascii_case("cache-control")
-                || key.eq_ignore_ascii_case("access-control-allow-origin")
-                || key.eq_ignore_ascii_case("access-control-expose-headers")
-            {
+            if STRIP_RESP_HEADERS.iter().any(|h| key.eq_ignore_ascii_case(h)) {
                 continue;
             }
 
@@ -355,7 +345,7 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
                     has_content_type = true;
                 }
 
-                forwarded_headers.push_str(&format!("{key}: {val}\r\n"));
+                let _ = write!(forwarded_headers, "{key}: {val}\r\n");
                 exposed_names.push(key.to_string());
             }
         }

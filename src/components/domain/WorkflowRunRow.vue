@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import RowIconButton from '@/components/ui/RowIconButton.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import StatusBar from '@/components/ui/StatusBar.vue'
 import RepoName from './RepoName.vue'
@@ -66,26 +66,22 @@ const timing = computed(() => {
       <span class="t-mono muted" :class="$style.dur">{{ timing.duration }}</span>
       <span class="t-body-sm subtle" :class="$style.time" v-tooltip="absoluteTime(run.updatedAt)">{{ timing.ago }}</span>
     </a>
-    <button
+    <RowIconButton
       data-peek
-      :class="$style.ask"
-      aria-label="Inspección rápida de esta ejecución"
-      v-tooltip="'Inspección rápida (Espacio)'"
+      icon="eye"
+      label="Inspección rápida de esta ejecución"
+      hint="Inspección rápida (Espacio)"
       @click.stop="peek.toggle({ kind: 'run', run })"
-    >
-      <AppIcon name="eye" :size="14" />
-    </button>
-    <RerunButton v-if="rerun" :class="$style.ask" :run="run" :mode="rerun" />
+    />
+    <RerunButton v-if="rerun" :run="run" :mode="rerun" />
     <span v-else :class="$style.slot" aria-hidden="true" />
-    <button
+    <RowIconButton
       v-if="agent.configured"
-      :class="$style.ask"
-      aria-label="Preguntar a Eve sobre esta ejecución"
-      v-tooltip="'Preguntar a Eve'"
+      icon="sparkle-fill"
+      label="Preguntar a Eve sobre esta ejecución"
+      hint="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'run', run })"
-    >
-      <AppIcon name="sparkle-fill" :size="14" />
-    </button>
+    />
   </div>
 </template>
 
@@ -179,29 +175,8 @@ const timing = computed(() => {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.ask {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-subtle);
-}
 .slot {
   flex-shrink: 0;
   width: 28px;
-}
-.ask[aria-disabled='true'] {
-  cursor: progress;
-}
-.ask[data-state='error'] {
-  color: var(--color-state-alert);
-}
-.ask:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 </style>

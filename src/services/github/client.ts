@@ -1,3 +1,4 @@
+import { isPlainObject, isString } from '@/domain/guards'
 import type { RateLimit, SyncError } from '@/domain/types'
 
 const API = 'https://api.github.com'
@@ -37,7 +38,7 @@ function resetFrom(res: Response): string | undefined {
 }
 
 export function isErrorBody(value: unknown): value is { message: string } {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) && 'message' in value && typeof value.message === 'string' && value.message.length > 0
+  return isPlainObject(value) && 'message' in value && isString(value.message) && value.message.length > 0
 }
 
 async function request(

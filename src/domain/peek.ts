@@ -95,26 +95,15 @@ export function mergeableMeta(state: MergeableState): BadgeMeta {
   }
 }
 
-const FAILING_CONCLUSIONS = new Set([
-  'failure',
-  'timed_out',
-  'action_required',
-  'startup_failure',
-  'FAILURE',
-  'ERROR',
-  'TIMED_OUT',
-  'ACTION_REQUIRED',
-  'STARTUP_FAILURE',
-])
+const FAILING_CONCLUSIONS = new Set(['failure', 'timed_out', 'action_required', 'startup_failure', 'error'])
+const PASSING_CONCLUSIONS = new Set(['success', 'neutral', 'skipped'])
 
-const PASSING_CONCLUSIONS = new Set(['success', 'neutral', 'skipped', 'SUCCESS', 'NEUTRAL', 'SKIPPED'])
-
-export function isJobFailing(job: Pick<WorkflowJob, 'conclusion'>): boolean {
-  return !!job.conclusion && FAILING_CONCLUSIONS.has(job.conclusion)
+function hasConclusion(conclusion: string | null | undefined, set: ReadonlySet<string>): boolean {
+  return !!conclusion && set.has(conclusion.toLowerCase())
 }
 
-export function isCheckFailing(check: Pick<PrCheck, 'status' | 'conclusion'>): boolean {
-  return !!check.conclusion && FAILING_CONCLUSIONS.has(check.conclusion)
+export function isJobFailing(job: Pick<WorkflowJob, 'conclusion'>): boolean {
+  return hasConclusion(job.conclusion, FAILING_CONCLUSIONS)
 }
 
 export function isCheckPending(check: Pick<PrCheck, 'status' | 'conclusion'>): boolean {
@@ -122,13 +111,11 @@ export function isCheckPending(check: Pick<PrCheck, 'status' | 'conclusion'>): b
 }
 
 export function checkState(check: Pick<PrCheck, 'status' | 'conclusion'>): BadgeMeta {
-  if (isCheckFailing(check)) return { label: check.conclusion ?? 'Error', state: 'alert', icon: 'x-circle-fill' }
+  if (hasConclusion(check.conclusion, FAILING_CONCLUSIONS)) return { label: check.conclusion ?? 'Error', state: 'alert', icon: 'x-circle-fill' }
 
   if (isCheckPending(check)) return { label: 'En curso', state: 'caution', icon: 'clock' }
 
-  if (check.conclusion && PASSING_CONCLUSIONS.has(check.conclusion)) {
-    return { label: 'Correcto', state: 'ok', icon: 'check-circle-fill' }
-  }
+  if (hasConclusion(check.conclusion, PASSING_CONCLUSIONS)) return { label: 'Correcto', state: 'ok', icon: 'check-circle-fill' }
 
   return { label: check.conclusion ?? check.status, state: 'idle', icon: 'dot-fill' }
 }
@@ -136,9 +123,7 @@ export function checkState(check: Pick<PrCheck, 'status' | 'conclusion'>): Badge
 export function jobState(job: Pick<WorkflowJob, 'status' | 'conclusion'>): BadgeMeta {
   if (job.status !== 'completed') return { label: 'En curso', state: 'caution', icon: 'clock' }
 
-  if (job.conclusion && FAILING_CONCLUSIONS.has(job.conclusion)) {
-    return { label: 'Falló', state: 'alert', icon: 'x-circle-fill' }
-  }
+  if (isJobFailing(job)) return { label: 'Falló', state: 'alert', icon: 'x-circle-fill' }
 
   if (job.conclusion === 'success') return { label: 'Correcto', state: 'ok', icon: 'check-circle-fill' }
 
@@ -150,11 +135,11 @@ export function jobState(job: Pick<WorkflowJob, 'status' | 'conclusion'>): Badge
 }
 
 export function isStepFailing(step: WorkflowStep): boolean {
-  return !!step.conclusion && FAILING_CONCLUSIONS.has(step.conclusion)
+  return hasConclusion(step.conclusion, FAILING_CONCLUSIONS)
 }
 
 function checkOrder(check: PrCheck): number {
-  if (isCheckFailing(check)) return 0
+  if (hasConclusion(check.conclusion, FAILING_CONCLUSIONS)) return 0
 
   if (isCheckPending(check)) return 1
 
@@ -166,7 +151,7 @@ export function sortChecks(checks: readonly PrCheck[]): PrCheck[] {
 }
 
 function jobOrder(job: WorkflowJob): number {
-  if (job.conclusion && FAILING_CONCLUSIONS.has(job.conclusion)) return 0
+  if (isJobFailing(job)) return 0
 
   if (job.status !== 'completed') return 1
 
@@ -232,9 +217,9 @@ export function summarizeChecks(checks: readonly PrCheck[]): ChecksSummary {
   let passed = 0
 
   for (const check of checks) {
-    if (isCheckFailing(check)) failed += 1
+    if (hasConclusion(check.conclusion, FAILING_CONCLUSIONS)) failed += 1
     else if (isCheckPending(check)) pending += 1
-    else if (check.conclusion && PASSING_CONCLUSIONS.has(check.conclusion)) passed += 1
+    else if (hasConclusion(check.conclusion, PASSING_CONCLUSIONS)) passed += 1
   }
 
   return { failed, pending, passed }
@@ -250,7 +235,7 @@ export function truncateText(raw: string, maxChars = 280): string {
 
 export function summarizeRunForEve(detail: WorkflowRunDetail): EveRunSummary {
   const failedJobs = sortJobs(detail.jobs)
-    .filter((job) => job.conclusion && FAILING_CONCLUSIONS.has(job.conclusion))
+    .filter(isJobFailing)
     .slice(0, 6)
     .map((job) => ({
       name: job.name,
@@ -272,7 +257,7 @@ export function summarizePrForEve(detail: PullRequestDetail): EvePrSummary {
     mergeable: detail.mergeable,
     branch: `${detail.headRefName} -> ${detail.baseRefName}`,
     diffStats: `+${detail.additions} -${detail.deletions} (${detail.changedFiles} files)`,
-    failedChecks: detail.checks.filter(isCheckFailing).map((c) => c.name).slice(0, 8),
+    failedChecks: detail.checks.filter((c) => hasConclusion(c.conclusion, FAILING_CONCLUSIONS)).map((c) => c.name).slice(0, 8),
     changedFiles: detail.files.slice(0, 12).map((f) => `${f.path} (+${f.additions}/-${f.deletions})`),
     recentComments: detail.comments.slice(-3).map((c) => ({
       author: c.author,

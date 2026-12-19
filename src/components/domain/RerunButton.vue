@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { useSpin } from '@/animations'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import RowIconButton from '@/components/ui/RowIconButton.vue'
 import type { RerunMode } from '@/domain/runs'
 import type { WorkflowRun } from '@/domain/types'
 import { useRerunWorkflowRun, useWorkflowRerunStatus } from '@/queries/github'
@@ -12,7 +13,7 @@ const props = defineProps<{ run: WorkflowRun; mode: RerunMode; labelled?: boolea
 
 const { mutate, isPending, error } = useRerunWorkflowRun(() => props.run)
 const status = useWorkflowRerunStatus(() => props.run)
-const button = useTemplateRef<HTMLButtonElement>('button')
+const button = useTemplateRef<HTMLButtonElement | InstanceType<typeof RowIconButton>>('button')
 const icon = useTemplateRef<HTMLElement>('icon')
 
 const label = computed(() => {
@@ -33,13 +34,18 @@ function rerun() {
 
 useSpin(icon, isPending)
 
-useRowFocusHandoff(button)
+useRowFocusHandoff(() => {
+  const target = button.value
+
+  return target && 'el' in target ? target.el : target
+})
 </script>
 
 <template>
   <button
+    v-if="labelled"
     ref="button"
-    :class="{ [$style.labelled]: labelled }"
+    :class="$style.labelled"
     :aria-label="label"
     v-tooltip="label"
     :aria-busy="isPending"
@@ -47,9 +53,20 @@ useRowFocusHandoff(button)
     :aria-disabled="unavailable"
     @click.stop="rerun"
   >
-    <span ref="icon" :key="label" :class="$style.icon"><AppIcon :name="status === 'success' ? 'check-circle' : error ? 'alert' : 'sync'" :size="labelled ? 16 : 14" /></span>
-    <span v-if="labelled">{{ text }}</span>
+    <span ref="icon" :key="label" :class="$style.icon"><AppIcon :name="status === 'success' ? 'check-circle' : error ? 'alert' : 'sync'" :size="16" /></span>
+    <span>{{ text }}</span>
   </button>
+  <RowIconButton
+    v-else
+    ref="button"
+    :label="label"
+    :aria-busy="isPending"
+    :data-state="state"
+    :aria-disabled="unavailable"
+    @click.stop="rerun"
+  >
+    <span ref="icon" :key="label" :class="$style.icon"><AppIcon :name="status === 'success' ? 'check-circle' : error ? 'alert' : 'sync'" :size="14" /></span>
+  </RowIconButton>
 </template>
 
 <style module>

@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import { isFiniteNumber, isPlainObject } from '@/domain/guards'
 import { nextScope, type RepoScope, type RepoSort } from '@/domain/repos'
-import { readStoredJson } from '@/platform/storage'
+import { readStoredJson, writeStoredJson } from '@/platform/storage'
 
 const ATTENTION_SKELETON_KEY = 'repo-radar:attention-skeleton:v1'
 
@@ -13,12 +14,10 @@ interface AttentionSkeleton {
 const DEFAULT_ATTENTION_SKELETON: AttentionSkeleton = { rows: 3, height: 0 }
 
 export function isAttentionSkeletonPatch(value: unknown): value is Partial<AttentionSkeleton> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  if (!isPlainObject(value)) return false
 
-  const rowsValid = !('rows' in value) || (typeof value.rows === 'number' && Number.isFinite(value.rows))
-  const heightValid = !('height' in value) || (typeof value.height === 'number' && Number.isFinite(value.height))
-
-  return rowsValid && heightValid
+  return (!('rows' in value) || isFiniteNumber(value.rows))
+    && (!('height' in value) || isFiniteNumber(value.height))
 }
 
 function loadAttentionSkeleton(): AttentionSkeleton {
@@ -42,13 +41,7 @@ export const useOverviewStore = defineStore('overview', () => {
     attentionSkeleton.value = { rows: Math.max(1, rows), height }
   }
 
-  watch(attentionSkeleton, (value) => {
-    try {
-      localStorage.setItem(ATTENTION_SKELETON_KEY, JSON.stringify(value))
-    } catch {
-      return
-    }
-  })
+  watch(attentionSkeleton, (value) => writeStoredJson(ATTENTION_SKELETON_KEY, value))
 
   return { scope, sort, filter, attentionSkeleton, cycleScope, rememberAttentionSize }
 })

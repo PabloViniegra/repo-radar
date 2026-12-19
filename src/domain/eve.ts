@@ -181,15 +181,14 @@ export type EveClientContext =
 export function buildClientContext(ctx: AgentContext | null, viewerLogin?: string): EveClientContext | undefined {
   if (!ctx && !viewerLogin) return undefined
 
-  const viewer = viewerLogin ?? null
+  const base: EveClientContextBase = { source: 'repo-radar', viewer: viewerLogin ?? null }
 
-  if (!ctx) return { source: 'repo-radar', viewer }
+  if (!ctx) return base
 
   switch (ctx.kind) {
     case 'repo':
       return {
-        source: 'repo-radar',
-        viewer,
+        ...base,
         kind: 'repository',
         repo: ctx.repo.nameWithOwner,
         url: ctx.repo.url,
@@ -199,9 +198,8 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         ci: ctx.repo.ci ?? 'none',
       }
     case 'pr': {
-      const base: EvePrClientContextBase = {
-        source: 'repo-radar',
-        viewer,
+      const prBase: EvePrClientContextBase = {
+        ...base,
         kind: 'pull_request',
         repo: ctx.pr.repo,
         number: ctx.pr.number,
@@ -212,15 +210,12 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         reviewDecision: ctx.pr.reviewDecision ?? 'none',
       }
 
-      if (!ctx.detail) return base
-
-      return { ...base, ...summarizePrForEve(ctx.detail) }
+      return ctx.detail ? { ...prBase, ...summarizePrForEve(ctx.detail) } : prBase
     }
 
     case 'run': {
-      const base: EveRunClientContextBase = {
-        source: 'repo-radar',
-        viewer,
+      const runBase: EveRunClientContextBase = {
+        ...base,
         kind: 'workflow_run',
         repo: ctx.run.repo,
         workflow: ctx.run.name,
@@ -232,15 +227,12 @@ export function buildClientContext(ctx: AgentContext | null, viewerLogin?: strin
         url: ctx.run.url,
       }
 
-      if (!ctx.detail) return base
-
-      return { ...base, ...summarizeRunForEve(ctx.detail) }
+      return ctx.detail ? { ...runBase, ...summarizeRunForEve(ctx.detail) } : runBase
     }
 
     case 'attention':
       return {
-        source: 'repo-radar',
-        viewer,
+        ...base,
         kind: 'attention_item',
         state: ctx.item.state,
         repo: ctx.item.repo,
@@ -286,12 +278,11 @@ export function describeActivity(
 
   // Oldest first, matching the prompt queue that only lets the oldest open request be answered.
   for (const part of parts) {
-    if (part.type === 'interaction' && part.status === 'open') {
-      return { label: describeInteraction(part.request?.kind ?? '').waitingLabel, phase: 'waiting', active: true }
-    }
+    if (part.type !== 'interaction' && part.type !== 'tool') continue
+    const interaction = part.type === 'interaction' ? part : part.interaction
 
-    if (part.type === 'tool' && part.interaction?.status === 'open') {
-      return { label: describeInteraction(part.interaction.request?.kind ?? '').waitingLabel, phase: 'waiting', active: true }
+    if (interaction?.status === 'open') {
+      return { label: describeInteraction(interaction.request?.kind ?? '').waitingLabel, phase: 'waiting', active: true }
     }
   }
 

@@ -45,7 +45,7 @@ useAnimation(
 </script>
 
 <template>
-  <p :class="$style['sr-only']" role="status">{{ announcement }}</p>
+  <p class="sr-only" role="status">{{ announcement }}</p>
   <div v-if="activity.active" :class="[$style.bar, { [$style['bar--waiting']]: isWaiting }]" aria-hidden="true">
     <div :class="$style.row">
       <span ref="iconWrap" :class="[$style.icon, isWaiting ? $style['icon-waiting'] : $style['icon-active']]">
@@ -62,14 +62,6 @@ useAnimation(
 </template>
 
 <style module>
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .bar {
   display: flex;
   flex-direction: column;

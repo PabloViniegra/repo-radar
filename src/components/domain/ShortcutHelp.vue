@@ -2,7 +2,8 @@
 import { nextTick, useTemplateRef, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
-import { useShortcutHelp } from '@/composables/useShortcutHelp'
+import { useFocusReturn } from '@/composables/useFocusReturn'
+import { useShortcutHelp } from '@/composables/useOverlays'
 import { shortcutGroups } from '@/domain/shortcuts'
 import { isMac } from '@/platform/tauri'
 import { dialogIn, fadeOut, transitionHooks } from '@/animations'
@@ -14,7 +15,7 @@ const groups = shortcutGroups(isMac ? '⌘' : 'Ctrl')
 const transition = transitionHooks(dialogIn, fadeOut)
 const dialog = useTemplateRef<HTMLElement>('dialog')
 
-let returnFocus: HTMLElement | null = null
+useFocusReturn(() => help.open.value, dialog)
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' || (e.key === '?' && settings.characterShortcuts)) {
@@ -27,14 +28,10 @@ function onKey(e: KeyboardEvent) {
 }
 
 watch(help.open, async (open) => {
-  if (open) {
-    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    await nextTick()
-    dialog.value?.querySelector('button')?.focus()
-  } else {
-    returnFocus?.focus()
-    returnFocus = null
-  }
+  if (!open) return
+
+  await nextTick()
+  dialog.value?.querySelector('button')?.focus()
 })
 </script>
 

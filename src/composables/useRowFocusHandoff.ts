@@ -1,10 +1,12 @@
-import { onBeforeUnmount, type ShallowRef } from 'vue'
+import { onBeforeUnmount } from 'vue'
 
 // Row action buttons unmount once their action succeeds; keep keyboard focus on the row instead of <body>.
-export function useRowFocusHandoff(button: Readonly<ShallowRef<HTMLElement | null>>): void {
+export function useRowFocusHandoff(target: () => HTMLElement | null): void {
   onBeforeUnmount(() => {
-    if (button.value && document.activeElement === button.value) {
-      button.value.parentElement?.querySelector<HTMLElement>('[data-row], [data-focus-handoff]')?.focus()
+    const el = target()
+
+    if (el && document.activeElement === el) {
+      el.parentElement?.querySelector<HTMLElement>('[data-row], [data-focus-handoff]')?.focus()
     }
   })
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import RowIconButton from '@/components/ui/RowIconButton.vue'
 import RepoName from './RepoName.vue'
 import type { AttentionItem } from '@/domain/attention'
 import type { PeekTarget } from '@/domain/peek'
@@ -13,52 +15,36 @@ const emit = defineEmits<{ inspect: []; snooze: [] }>()
 
 const agent = useAgentStore()
 
-function hasSubject(): boolean {
-  return props.item.detail !== props.item.repo
-}
-
-function label(): string {
-  return `${props.item.title}: ${hasSubject() ? `${props.item.detail}, ` : ''}${props.item.repo}. Abrir en GitHub`
-}
+const hasSubject = computed(() => props.item.detail !== props.item.repo)
+const label = computed(() => `${props.item.title}: ${hasSubject.value ? `${props.item.detail}, ` : ''}${props.item.repo}. Abrir en GitHub`)
 </script>
 
 <template>
   <div class="row" :class="$style['att-row']">
-    <a :href="item.url" data-row :class="[$style.link, { [$style['no-subject']]: !hasSubject() }]" :aria-label="label()" @click.prevent="openExternal(item.url)">
+    <a :href="item.url" data-row :class="[$style.link, { [$style['no-subject']]: !hasSubject }]" :aria-label="label" @click.prevent="openExternal(item.url)">
       <AppIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
       <span class="t-body-sm" :class="[$style.title, $style[`c-${item.state}`]]">{{ item.title }}</span>
-      <span v-if="hasSubject()" class="t-body-medium" :class="$style.detail" v-tooltip="item.detail">{{ item.detail }}</span>
+      <span v-if="hasSubject" class="t-body-medium" :class="$style.detail" v-tooltip="item.detail">{{ item.detail }}</span>
       <RepoName :class="$style.repo" :full="item.repo" />
       <span class="t-body-sm subtle" :class="$style.time" v-tooltip="item.at ? absoluteTime(item.at) : undefined">{{ item.at ? relativeTime(item.at, tick) : '' }}</span>
     </a>
-    <button
+    <RowIconButton
       v-if="peekTarget"
       data-peek
-      :class="$style.ask"
-      :aria-label="peekTarget.kind === 'run' ? 'Ir al paso que falló' : 'Inspección rápida de este elemento'"
-      v-tooltip="peekTarget.kind === 'run' ? 'Ir al paso que falló (Espacio)' : 'Inspección rápida (Espacio)'"
+      icon="eye"
+      :label="peekTarget.kind === 'run' ? 'Ir al paso que falló' : 'Inspección rápida de este elemento'"
+      :hint="peekTarget.kind === 'run' ? 'Ir al paso que falló (Espacio)' : 'Inspección rápida (Espacio)'"
       @click="emit('inspect')"
-    >
-      <AppIcon name="eye" :size="14" />
-    </button>
+    />
     <span v-else :class="$style.slot" aria-hidden="true" />
-    <button
-      :class="$style.ask"
-      aria-label="Posponer hasta que cambie"
-      v-tooltip="'Posponer hasta que cambie'"
-      @click="emit('snooze')"
-    >
-      <AppIcon name="bell-slash" :size="14" />
-    </button>
-    <button
+    <RowIconButton icon="bell-slash" label="Posponer hasta que cambie" @click="emit('snooze')" />
+    <RowIconButton
       v-if="agent.configured"
-      :class="$style.ask"
-      aria-label="Preguntar a Eve sobre este elemento"
-      v-tooltip="'Preguntar a Eve'"
+      icon="sparkle-fill"
+      label="Preguntar a Eve sobre este elemento"
+      hint="Preguntar a Eve"
       @click="agent.askAbout({ kind: 'attention', item })"
-    >
-      <AppIcon name="sparkle-fill" :size="14" />
-    </button>
+    />
   </div>
 </template>
 
@@ -125,21 +111,6 @@ function label(): string {
 }
 .c-ok {
   color: var(--color-state-ok);
-}
-.ask {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-subtle);
-}
-.ask:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 @container content (max-width: 640px) {
   .link {

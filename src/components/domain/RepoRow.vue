@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import RowIconButton from '@/components/ui/RowIconButton.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RepoName from './RepoName.vue'
@@ -98,26 +99,23 @@ const pushed = computed(() => {
       · {{ pushed }}
     </span>
 
-    <button
+    <RowIconButton
       v-if="agent.configured"
-      :class="$style.ask"
-      aria-label="Preguntar a Eve sobre este repositorio"
-      v-tooltip="'Preguntar a Eve'"
+      icon="sparkle-fill"
+      label="Preguntar a Eve sobre este repositorio"
+      hint="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'repo', repo })"
-    >
-      <AppIcon name="sparkle-fill" :size="14" />
-    </button>
+    />
     <span v-else aria-hidden="true" />
 
-    <button
-      :class="[$style.pin, { [$style['pin--on']]: pinned }]"
-      :aria-label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
+    <RowIconButton
+      :icon="pinned ? 'pin-slash' : 'pin'"
+      :label="pinned ? 'Desfijar repositorio' : 'Fijar repositorio'"
+      :hint="pinned ? 'Desfijar' : 'Fijar (filtro Fijados)'"
+      :active="pinned"
       :aria-pressed="pinned"
-      v-tooltip="pinned ? 'Desfijar' : 'Fijar (filtro Fijados)'"
       @click.stop="settings.togglePin(repo.nameWithOwner)"
-    >
-      <AppIcon :name="pinned ? 'pin-slash' : 'pin'" :size="14" />
-    </button>
+    />
   </div>
 </template>
 
@@ -181,26 +179,6 @@ const pushed = computed(() => {
 }
 .branch {
   font-size: var(--type-caption-size);
-}
-.pin,
-.ask {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-subtle);
-}
-.pin--on {
-  color: var(--color-text);
-}
-.pin:hover,
-.ask:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 @container content (max-width: 820px) {
   .repo-row {

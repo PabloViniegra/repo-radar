@@ -19,7 +19,7 @@ import { useDashboard } from '@/queries/useDashboard'
 import { useOverviewStore } from '@/stores/overview'
 import { useSettingsStore } from '@/stores/settings'
 import { useVisitChangesStore } from '@/stores/visitChanges'
-import { useShortcutHelp } from '@/composables/useShortcutHelp'
+import { useShortcutHelp } from '@/composables/useOverlays'
 import { attentionCounterState } from '@/domain/attention'
 import { describeCoverage, overviewScopes } from '@/domain/coverage'
 import { unlistedVisitEvents, visibleVisitEvents } from '@/domain/changes'
@@ -145,8 +145,8 @@ watch(scope, (next) => {
           <CounterPill v-if="dashboard.loaded && (!dashboard.overviewIncomplete || dashboard.attention.length)" :value="dashboard.attention.length" :state="attentionState" />
         </h2>
       </div>
-      <p :class="$style['sr-only']" role="status">{{ announcement }}</p>
-      <p :class="$style['sr-only']" role="status">{{ scopeAnnouncement }}</p>
+      <p class="sr-only" role="status">{{ announcement }}</p>
+      <p class="sr-only" role="status">{{ scopeAnnouncement }}</p>
       <EmptyState v-if="failedFirstLoad && dashboard.snapshotError" :icon="dashboard.snapshotError.kind === 'offline' ? 'cloud-offline' : 'alert'" title="No se han podido cargar los datos" :hint="dashboard.snapshotError.message">
         <AppButton size="sm" @click="dashboard.sync()">Reintentar</AppButton>
       </EmptyState>
@@ -210,14 +210,6 @@ watch(scope, (next) => {
 }
 .dials {
   margin-block: var(--space-6);
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .controls {
   display: flex;

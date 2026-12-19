@@ -1,36 +1,19 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { collectVisitChanges, type VisitChanges } from '@/domain/changes'
+import { isPlainObject } from '@/domain/guards'
 import type { DashboardSnapshot } from '@/domain/types'
+import { readStoredJson, writeStoredJson } from '@/platform/storage'
 
 function storageKey(login: string): string {
   return `repo-radar:visit-changes:v1:${login.toLowerCase()}`
 }
 
 export function isVisitChanges(value: unknown): value is VisitChanges {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-
-  if (!('ci' in value) || !Array.isArray(value.ci)) return false
-
-  if (!('events' in value) || !Array.isArray(value.events)) return false
-
-  if (!('reviewIds' in value) || (value.reviewIds !== null && !Array.isArray(value.reviewIds))) return false
-
-  return true
-}
-
-function load(login: string): VisitChanges | null {
-  try {
-    const raw = localStorage.getItem(storageKey(login))
-
-    if (!raw) return null
-
-    const parsed: unknown = JSON.parse(raw)
-
-    return isVisitChanges(parsed) ? parsed : null
-  } catch {
-    return null
-  }
+  return isPlainObject(value)
+    && 'ci' in value && Array.isArray(value.ci)
+    && 'events' in value && Array.isArray(value.events)
+    && 'reviewIds' in value && (value.reviewIds === null || Array.isArray(value.reviewIds))
 }
 
 export const useVisitChangesStore = defineStore('visitChanges', () => {
@@ -42,18 +25,13 @@ export const useVisitChangesStore = defineStore('visitChanges', () => {
     if (!login) return
 
     state.value = next
-
-    try {
-      localStorage.setItem(storageKey(login), JSON.stringify(next))
-    } catch {
-      return
-    }
+    writeStoredJson(storageKey(login), next)
   }
 
   function observe(snapshot: DashboardSnapshot, at: string): void {
     if (login !== snapshot.viewer.login) {
       login = snapshot.viewer.login
-      state.value = load(login)
+      state.value = readStoredJson(storageKey(login), isVisitChanges) ?? null
     }
 
     persist(collectVisitChanges(state.value, snapshot, at))

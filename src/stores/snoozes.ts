@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { liveSnoozes, snoozeKey, type AttentionItem } from '@/domain/attention'
 import { isString } from '@/domain/guards'
-import { readStoredJson } from '@/platform/storage'
+import { readStoredJson, writeStoredJson } from '@/platform/storage'
 
 const KEY = 'repo-radar:snoozed:v1'
 
@@ -33,13 +33,7 @@ export const useSnoozesStore = defineStore('snoozes', () => {
     if (live.length !== keys.value.length) keys.value = live
   }
 
-  watch(keys, (value) => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(value))
-    } catch {
-      return
-    }
-  })
+  watch(keys, (value) => writeStoredJson(KEY, value))
 
   return { keys, snooze, unsnooze, restoreAll, prune }
 })

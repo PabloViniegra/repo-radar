@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import CommandPaletteModal from './CommandPaletteModal.vue'
-import { usePalette } from '@/composables/usePalette'
+import { usePalette } from '@/composables/useOverlays'
 import { usePaletteCommands, type Command, type CommandGroup } from '@/composables/usePaletteCommands'
 import { rankByQuery } from '@/domain/fuzzy'
 
@@ -110,7 +110,7 @@ function onKey(e: KeyboardEvent) {
       <KbdKey aria-hidden="true">Esc</KbdKey>
     </div>
 
-    <p :class="[!results.length ? $style.empty : $style['sr-only'], 't-body-sm', 'muted']" role="status">{{ results.length ? '' : `Sin resultados para «${query}»` }}</p>
+    <p :class="[!results.length ? $style.empty : 'sr-only', 't-body-sm', 'muted']" role="status">{{ results.length ? '' : `Sin resultados para «${query}»` }}</p>
     <div id="palette-list" ref="listEl" :class="$style.results" role="listbox" aria-label="Resultados">
       <div v-for="[group, entries] in grouped" :key="group" :class="$style.group" role="group" :aria-label="GROUP_LABELS[group]">
         <p class="t-caption subtle" :class="$style['group-title']" aria-hidden="true">{{ GROUP_LABELS[group] }}</p>
@@ -139,14 +139,6 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style module>
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .input-row {
   flex-shrink: 0;
   display: flex;

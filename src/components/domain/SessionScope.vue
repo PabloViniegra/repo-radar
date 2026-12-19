@@ -4,7 +4,7 @@
  * start and stop together with the session.
  */
 import { onBeforeUnmount } from 'vue'
-import { usePalette } from '@/composables/usePalette'
+import { usePalette } from '@/composables/useOverlays'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useSyncChanges } from '@/queries/useSyncChanges'
 import { usePeekStore } from '@/stores/peek'

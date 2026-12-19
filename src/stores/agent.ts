@@ -3,7 +3,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { describeFailure } from '@/domain/errors'
 import { DEFAULT_EVE_URL, defaultPromptForContext, normalizeEveUrl, type AgentContext } from '@/domain/eve'
-import { readStoredJson } from '@/platform/storage'
+import { isFiniteNumber, isPlainObject, isString } from '@/domain/guards'
+import { readStoredJson, writeStoredJson } from '@/platform/storage'
 import { eveCommands } from '@/platform/tauri'
 import { checkEveHealth, type EveHealthOptions, type EveHealthStatus } from '@/services/eve/client'
 import { useSettingsStore } from './settings'
@@ -16,30 +17,13 @@ interface StoredEveSession {
 }
 
 export function isStoredEveSession(value: unknown): value is StoredEveSession {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  if (!isPlainObject(value) || !('baseUrl' in value) || !isString(value.baseUrl) || !('session' in value) || !isPlainObject(value.session)) return false
 
-  if (!('baseUrl' in value) || typeof value.baseUrl !== 'string') return false
+  const { session } = value
 
-  if (!('session' in value) || typeof value.session !== 'object' || value.session === null || Array.isArray(value.session)) return false
-
-  const session = value.session
-
-  if (!('sessionId' in session) || typeof session.sessionId !== 'string') return false
-
-  if (!('streamIndex' in session) || typeof session.streamIndex !== 'number' || !Number.isFinite(session.streamIndex)) return false
-
-  if ('inbox' in session && session.inbox !== undefined && typeof session.inbox !== 'string') return false
-
-  return true
-}
-
-function saveSession(entry: StoredEveSession | undefined): void {
-  try {
-    if (!entry) localStorage.removeItem(SESSION_KEY)
-    else localStorage.setItem(SESSION_KEY, JSON.stringify(entry))
-  } catch {
-    /* storage unavailable: session cursor stays in memory */
-  }
+  return 'sessionId' in session && isString(session.sessionId)
+    && 'streamIndex' in session && isFiniteNumber(session.streamIndex)
+    && (!('inbox' in session) || session.inbox === undefined || isString(session.inbox))
 }
 
 export const useAgentStore = defineStore('agent', () => {
@@ -95,7 +79,7 @@ export const useAgentStore = defineStore('agent', () => {
   function persistSession(baseUrl: string, session: ClientSessionState | undefined): void {
     const entry = session ? { baseUrl, session } : undefined
     savedSession.value = entry
-    saveSession(entry)
+    writeStoredJson(SESSION_KEY, entry)
   }
 
   async function readToken(): Promise<string | null> {

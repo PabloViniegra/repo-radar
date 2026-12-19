@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import RowIconButton from '@/components/ui/RowIconButton.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import LabelChip from '@/components/domain/LabelChip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -68,25 +69,21 @@ const updated = computed(() => {
       <UserAvatar v-if="pr.author" :src="pr.author.avatarUrl" :login="pr.author.login" />
       <span class="t-body-sm subtle" :class="$style.time" v-tooltip="absoluteTime(pr.updatedAt)">{{ updated }}</span>
     </a>
-    <AutoMergeButton v-if="canEnableAutoMerge(pr)" :class="$style.ask" :pr="pr" />
-    <button
+    <AutoMergeButton v-if="canEnableAutoMerge(pr)" :pr="pr" />
+    <RowIconButton
       data-peek
-      :class="$style.ask"
-      aria-label="Inspección rápida de este pull request"
-      v-tooltip="'Inspección rápida (Espacio)'"
+      icon="eye"
+      label="Inspección rápida de este pull request"
+      hint="Inspección rápida (Espacio)"
       @click.stop="peek.toggle({ kind: 'pr', pr })"
-    >
-      <AppIcon name="eye" :size="14" />
-    </button>
-    <button
+    />
+    <RowIconButton
       v-if="agent.configured"
-      :class="$style.ask"
-      aria-label="Preguntar a Eve sobre este pull request"
-      v-tooltip="'Preguntar a Eve'"
+      icon="sparkle-fill"
+      label="Preguntar a Eve sobre este pull request"
+      hint="Preguntar a Eve"
       @click.stop="agent.askAbout({ kind: 'pr', pr })"
-    >
-      <AppIcon name="sparkle-fill" :size="14" />
-    </button>
+    />
   </div>
 </template>
 
@@ -153,26 +150,5 @@ const updated = computed(() => {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.ask {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-subtle);
-}
-.ask[aria-disabled='true'] {
-  cursor: progress;
-}
-.ask[data-state='error'] {
-  color: var(--color-state-alert);
-}
-.ask:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 </style>

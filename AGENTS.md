@@ -106,7 +106,7 @@ Put business rules in `src/domain/` so they stay testable without Vue or the net
 
 - Component styles use `<style module>` and `$style`. Class names are kebab-case, accessed as `$style.row` or `$style['row-meta']`.
 - Use `:global(...)` instead of `:deep(...)` to reach global classes from a module.
-- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `selectable`, `panel`, `list`, `row`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
+- Global classes live only in `src/styles/base.css`: typography roles (`t-*`), `muted`, `subtle`, `truncate`, `sr-only`, `selectable`, `panel`, `list`, `row`, `section`, `section-header`, `page`, `page-header`. Do not add globals for component-specific styling.
 - Consume tokens only: `--color-*`, `--type-*`, `--space-*`, `--size-*`, `--radius-*`, `--motion-*`, `--shadow-*`. No raw hex/rgb colours or ad-hoc font sizes in components.
 - `tokens.css` mirrors the `DESIGN.md` front matter; change both together.
 - Respect `prefers-reduced-motion` and keep visible focus states.
