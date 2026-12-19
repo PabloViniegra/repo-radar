@@ -70,6 +70,7 @@ export type ActivityPartInput =
   | { readonly type: 'text'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'reasoning'; readonly state?: 'done' | 'streaming' }
   | { readonly type: 'file' }
+  | { readonly type: 'data' }
   | ({ readonly type: 'interaction' } & ActivityInteractionInput)
   | {
       readonly type: 'tool'
