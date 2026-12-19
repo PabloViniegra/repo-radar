@@ -188,10 +188,6 @@ motion:
     duration: 1400ms
     delay: 0ms
     timingFunction: linear
-  shimmer-stagger:
-    duration: 60ms
-    delay: 0ms
-    timingFunction: linear
 components:
   titlebar:
     backgroundColor: "{colors.dark.background}"
@@ -481,10 +477,9 @@ Motion is functional and short, like a mechanism. Only opacity and transform are
 - `base` — dropdowns, the segmented switch thumb sliding between positions, popovers, dial arcs filling to a new value.
 - `slow` — modal dialogs (shortcut sheet). Keyboard-summoned surfaces used all day — the command palette (`⌘K`) and the agent drawer (`⌘J`) — open and close instantly.
 - `exit` — everything leaving the screen.
-- `pulse` — the lamp for running CI (opacity 1 → 0.4, looping).
+- `pulse` — the lamp for running CI and the list skeleton bars (opacity 1 → 0.4, looping).
 - `tooltip` — 400ms delay before showing.
-- `flash`, `ping`, `spin`, `shimmer` — row change flash, radar ping, sync icon spin and skeleton shimmer.
-- `shimmer-stagger` — offset between skeleton rows so the shimmer travels down the list. Under reduced motion skeletons pulse their opacity instead.
+- `flash`, `ping`, `spin`, `shimmer` — row change flash, radar ping, sync icon spin and Eve activity shimmer.
 
 All motion runs through the GSAP engine in `src/animations/`, which reads these tokens.
 
@@ -518,7 +513,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Total** — one segment of the totals strip: the number in `headline-md` (tabular), a `title` label and a one-line `body-sm` caption naming the subject ("billing-api on main"). A zero renders in `text-subtle`. Only failing CI has a scope to measure against, so only a leading CI total draws a ring (`spacing.rail-button`): its arc is failing repos of all visible repos, in `state-alert`, over a `surface-sunken` track. A leading reviews total colours its number `state-caution` instead. The accessible name carries the count and the caption's subject. The CI total applies the failing scope and focuses Repositories; the others link to their view or tab.
 - **Tabs** — a `segmented` switch, not underline tabs; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`). Rail tooltips also appear immediately on `:focus-visible`, so keyboard users see the name and shortcut.
-- **Skeleton** — `surface-raised` bars with a `border-strong` shimmer, matching the final row or strip shape. Lists never use generic spinners.
+- **Skeleton** — `surface-raised` bars matching the final row shape. The bars pulse together and stay static under reduced motion.
 - **Kbd** — raised `mono-sm` keycaps.
 
 **Domain**
@@ -532,7 +527,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Health** — three tabs with repository counts per group. Security separates urgent findings from other alerts. Requirements separates pending from complete repositories, with a neutral segmented meter for known checks. To archive groups repositories by whether they have open issues or pull requests. Security lists repos with open Dependabot or secret-scanning alerts; urgent ones use `shield-warning` in `state-alert`, the rest `shield` in `state-caution`. Requirements scores each repo's hygiene (README, licence, description, topics, CI workflow, protected default branch) with every row unlit; a missing CI workflow or branch protection only swaps the icon to `alert`. To archive lists your repos with no push in 180 days; the repo row's own `Inactivo` label kicks in at 90 days and asks nothing. An empty Security tab claims nothing when some repos could not be read.
 - **Trends** (Actions tab) — lists only notable default-branch workflows: red streaks, flaky workflows and median-duration changes of 20% or more. Stable workflows collapse into one "N stable workflows" line with a Show toggle. The tab counter is neutral, since red streaks already count on Failing.
 - **Activity** — a log for today or the last 7 days: red and recovered workflows first, then merged PRs, opened PRs and closed issues, under a compact jump index when several groups are present. Each group has a state icon and a count, including the displayed subset when results are capped. It never repeats what Overview owns.
-- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-alert`), up to 6 items sorted by severity: failing CI on the default branch > urgent security finding (an exposed secret, or a critical or high Dependabot alert; no time, snoozed until its alert counts change) > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time) and sit on `surface-raised`. The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` in the state foreground. The empty state is `check-circle` in `state-ok` with "All clear" and one ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". A failed first load replaces the skeletons with an error empty state and Retry instead of shimmering forever.
+- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-alert`), up to 6 items sorted by severity: failing CI on the default branch > urgent security finding (an exposed secret, or a critical or high Dependabot alert; no time, snoozed until its alert counts change) > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time) and sit on `surface-raised`. The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` in the state foreground. The empty state is `check-circle` in `state-ok` with "All clear" and one ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". A failed first load replaces the skeletons with an error empty state and Retry instead of leaving the skeletons visible.
 - **CommandPalette** — `⌘K` / `Ctrl+K`. Groups: Navigation, Repositories, Pull requests, Issues. Fuzzy filter; ↑/↓ moves, Enter opens, Esc closes.
 - **SyncIndicator** — the signal key in the rail plus "2m ago" (`mono`, `text-subtle`) in the titlebar. The key's icon spins while syncing. On error it shows `alert`, with the reason in a tooltip.
 - **AuthScreen** — a centered 400px `panel` offering GitHub OAuth Device Flow (the user code is shown in large `mono` in a sunken well with a copy button) or a personal access token as an alternative.
