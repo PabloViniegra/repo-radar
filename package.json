@@ -33,7 +33,7 @@
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
     "@tauri-apps/cli": "^2.5.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.0.0",
     "jsdom": "^31.0.1",
     "oxlint": "1.96.0",
