@@ -37,7 +37,7 @@ importers:
         version: 2.14.1
       eve:
         specifier: ^1.16.0
-        version: 1.20.0(ai@7.0.184(zod@4.6.7))(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3))
+        version: 1.20.0(ai@7.0.184(zod@4.6.7))(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3))
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -52,7 +52,7 @@ importers:
         version: 3.5.48(typescript@6.0.3)
       vue-router:
         specifier: ^5.7.1
-        version: 5.7.5(@vue/compiler-sfc@3.5.48)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3))
+        version: 5.7.5(@vue/compiler-sfc@3.5.48)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3))
     devDependencies:
       '@oxlint/plugins':
         specifier: 1.98.0
@@ -61,11 +61,11 @@ importers:
         specifier: ^2.13.1
         version: 2.13.1
       '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.8
+        specifier: ^26.6.12
+        version: 26.6.12
       '@vitejs/plugin-vue':
         specifier: ^6.1.1
-        version: 6.1.2(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3))
+        version: 6.1.2(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3))
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0
@@ -77,10 +77,10 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^8.4.4
-        version: 8.4.4(@types/node@22.20.8)
+        version: 8.4.4(@types/node@26.6.12)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@22.20.8)(jsdom@31.3.0)(vite@8.4.4(@types/node@22.20.8))
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12))
       vue-tsc:
         specifier: ^3.4.2
         version: 3.4.3(typescript@6.0.3)
@@ -649,8 +649,8 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/node@22.20.8':
-    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@vercel/oidc@3.2.0':
     resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
@@ -1304,8 +1304,8 @@ packages:
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
-  undici-types@6.21.0:
-    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   undici@8.12.4:
     resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
@@ -1897,26 +1897,26 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/node@22.20.8':
+  '@types/node@26.6.12':
     dependencies:
-      undici-types: 6.21.0
+      undici-types: 8.9.0
 
   '@vercel/oidc@3.2.0': {}
 
-  '@vitejs/plugin-vue@6.1.2(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.1.2(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
       vue: 3.5.48(typescript@6.0.3)
 
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@22.20.8))':
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@26.6.12))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2173,14 +2173,14 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.11
 
-  eve@1.20.0(ai@7.0.184(zod@4.6.7))(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3)):
+  eve@1.20.0(ai@7.0.184(zod@4.6.7))(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3)):
     dependencies:
       ai: 7.0.184(zod@4.6.7)
       nitro: 3.0.261103-rc
       rolldown: 1.3.2
       undici: 8.12.4
     optionalDependencies:
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
       vue: 3.5.48(typescript@6.0.3)
 
   eventsource-parser@3.1.1: {}
@@ -2540,7 +2540,7 @@ snapshots:
 
   ufo@1.6.4: {}
 
-  undici-types@6.21.0: {}
+  undici-types@8.9.0: {}
 
   undici@8.12.4: {}
 
@@ -2551,7 +2551,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin@3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)):
+  unplugin@3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.2
@@ -2559,9 +2559,9 @@ snapshots:
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
       rolldown: 1.5.1
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
 
-  vite@8.4.4(@types/node@22.20.8):
+  vite@8.4.4(@types/node@26.6.12):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2569,14 +2569,14 @@ snapshots:
       rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@types/node@22.20.8)(jsdom@31.3.0)(vite@8.4.4(@types/node@22.20.8)):
+  vitest@5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@22.20.8))
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2587,10 +2587,10 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       jsdom: 31.3.0
     transitivePeerDependencies:
       - msw
@@ -2612,7 +2612,7 @@ snapshots:
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
 
-  vue-router@5.7.5(@vue/compiler-sfc@3.5.48)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8))(vue@3.5.48(typescript@6.0.3)):
+  vue-router@5.7.5(@vue/compiler-sfc@3.5.48)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12))(vue@3.5.48(typescript@6.0.3)):
     dependencies:
       '@vue-macros/common': 3.1.4(vue@3.5.48(typescript@6.0.3))
       '@vue/devtools-api': 8.2.1
@@ -2628,13 +2628,13 @@ snapshots:
       picomatch: 4.0.7
       scule: 1.3.0
       tinyglobby: 0.2.17
-      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8))
+      unplugin: 3.8.0(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12))
       unplugin-utils: 0.3.2
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
       '@vue/compiler-sfc': 3.5.48
       pinia: 3.0.4(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))
-      vite: 8.4.4(@types/node@22.20.8)
+      vite: 8.4.4(@types/node@26.6.12)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'

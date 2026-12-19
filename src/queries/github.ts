@@ -147,7 +147,7 @@ export function useWorkflowRerunStatus(run: () => WorkflowRun) {
     select: (mutation) => mutation.state.status,
   }))
 
-  return computed(() => states.value.at(-1))
+  return computed(() => states.value[states.value.length - 1])
 }
 
 export function useRerunWorkflowRun(run: () => WorkflowRun) {
