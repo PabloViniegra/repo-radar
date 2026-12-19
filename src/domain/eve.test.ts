@@ -184,6 +184,11 @@ describe('describeActivity', () => {
         { type: 'interaction', status: 'open', request: { kind: 'question' } },
       ]).label,
     ).toBe('Esperando tu aprobación…')
+    expect(describeActivity('busy', [{ type: 'data' }])).toEqual({
+      label: 'Pensando…',
+      phase: 'thinking',
+      active: true,
+    })
     expect(describeActivity('idle', [])).toEqual({ label: 'Listo', phase: 'idle', active: false })
   })
 })
