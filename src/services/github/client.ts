@@ -132,7 +132,14 @@ export async function post(token: string, path: string): Promise<void> {
   await request(token, path, { method: 'POST' })
 }
 
-export async function rest<T>(token: string, path: string): Promise<{ data: T; rateLimit: RateLimit | null }> {
+export interface RestResult<T> {
+  data: T
+  rateLimit: RateLimit | null
+  /** Classic tokens only; fine-grained tokens omit the header. */
+  oauthScopes: string | null
+}
+
+export async function rest<T>(token: string, path: string): Promise<RestResult<T>> {
   const res = await request(token, path)
   const remaining = res.headers.get('x-ratelimit-remaining')
   const limit = res.headers.get('x-ratelimit-limit')
@@ -146,6 +153,7 @@ export async function rest<T>(token: string, path: string): Promise<{ data: T; r
       remaining && limit
         ? { remaining: Number(remaining), limit: Number(limit), resetAt: resetFrom(res) ?? new Date().toISOString() }
         : null,
+    oauthScopes: res.headers.get('x-oauth-scopes'),
   }
 }
 

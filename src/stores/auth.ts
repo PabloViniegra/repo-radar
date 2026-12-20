@@ -2,14 +2,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { authCommands, openExternal, type DeviceCode } from '@/platform/tauri'
-import { fetchViewer } from '@/services/github/api'
+import { verifyToken } from '@/services/github/api'
 import { GitHubError } from '@/services/github/client'
+import { REQUIRED_SCOPES, missingScopes } from '@/domain/tokens'
 
 /**
  * Classic OAuth scopes. `repo` is needed to read private repos, PRs, issues
  * and Actions runs (GitHub has no read-only equivalent for OAuth apps).
  */
-export const OAUTH_SCOPES = 'repo read:org'
+export const OAUTH_SCOPES = REQUIRED_SCOPES.join(' ')
 
 type Status = 'loading' | 'signed-out' | 'signed-in'
 
@@ -48,14 +49,21 @@ export const useAuthStore = defineStore('auth', () => {
     if (!candidate) return
 
     try {
-      await fetchViewer(candidate) // validates the token before storing it
+      const missing = missingScopes(await verifyToken(candidate))
+
+      if (missing.length) {
+        error.value = { message: `Al token le falta ${missing.join(' y ')}. Crea uno nuevo con ${REQUIRED_SCOPES.join(' y ')}.` }
+
+        return
+      }
+
       await authCommands.setToken(candidate)
       token.value = candidate
       status.value = 'signed-in'
     } catch (err) {
       error.value =
         err instanceof GitHubError && err.kind === 'auth'
-          ? { message: 'GitHub rechazó este token. Comprueba que esté completo, no haya caducado y tenga los permisos indicados abajo.' }
+          ? { message: 'GitHub rechazó este token. Comprueba que esté completo y no haya caducado.' }
           : failure('No se pudo conectar con este token', 'Comprueba tu conexión e inténtalo de nuevo.', err instanceof Error ? err.message : String(err))
     }
   }

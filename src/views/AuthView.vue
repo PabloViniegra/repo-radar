@@ -4,6 +4,7 @@ import { pulse, useAnimation } from '@/animations'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import CopyButton from '@/components/domain/CopyButton.vue'
+import TokenSignIn from '@/components/domain/TokenSignIn.vue'
 import { OAUTH_SCOPES, useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { openExternal } from '@/platform/tauri'
@@ -12,32 +13,11 @@ const auth = useAuthStore()
 const settings = useSettingsStore()
 
 const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
-const pat = ref('')
-const busy = ref(false)
-const patMissing = ref(false)
-const patField = useTemplateRef<HTMLInputElement>('patField')
 const pulseDot = useTemplateRef<HTMLElement>('pulseDot')
 
 useAnimation(pulseDot, (el, reduced) => {
   if (!reduced) pulse(el)
 })
-
-const PAT_URL =
-  'https://github.com/settings/tokens/new?description=Repo%20Radar&scopes=repo,read:org'
-
-async function submitToken() {
-  patMissing.value = !pat.value.trim()
-
-  if (patMissing.value) {
-    patField.value?.focus()
-
-    return
-  }
-
-  busy.value = true
-  await auth.signInWithToken(pat.value)
-  busy.value = false
-}
 </script>
 
 <template>
@@ -51,7 +31,7 @@ async function submitToken() {
         </p>
       </div>
 
-      <div v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
+      <div v-if="auth.error" id="auth-error" class="t-body-sm" :class="$style.error" role="alert">
         <AppIcon name="alert" :size="14" />
         <div>
           <p>{{ auth.error.message }}</p>
@@ -88,24 +68,8 @@ async function submitToken() {
         <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Usar un token de acceso personal</button>
       </template>
       <template v-else>
-        <form :class="$style.token" @submit.prevent="submitToken">
-          <label :class="$style.field">
-            <span class="t-caption muted">Token de acceso personal</span>
-            <input ref="patField" v-model="pat" name="github-token" class="t-mono" :class="$style.input" type="password" placeholder="ghp_… o github_pat_…" autocomplete="off" spellcheck="false" :aria-invalid="patMissing" :aria-describedby="patMissing ? 'pat-error' : undefined" @input="patMissing = false" />
-            <span v-if="patMissing" id="pat-error" class="t-caption" :class="$style['field-error']" role="alert">Pega un token para continuar.</span>
-          </label>
-          <AppButton type="submit" variant="primary" size="lg" :disabled="busy" :aria-busy="busy">
-            {{ busy ? 'Verificando…' : 'Conectar' }}
-          </AppButton>
-        </form>
-        <p class="t-caption subtle">
-          Token clásico con <span class="t-mono">repo</span> y <span class="t-mono">read:org</span>, o un token detallado con lectura en
-          Actions, Commit statuses, Issues, Metadata y Pull requests.
-        </p>
-        <div :class="$style.links">
-          <button class="t-body-sm" :class="$style.switch" @click="openExternal(PAT_URL)">Crear un token en GitHub</button>
-          <button class="t-body-sm" :class="$style.switch" @click="mode = 'device'">Usar código de dispositivo</button>
-        </div>
+        <TokenSignIn />
+        <button class="t-body-sm" :class="$style.switch" @click="mode = 'device'">Usar código de dispositivo</button>
       </template>
     </div>
   </div>
@@ -169,9 +133,6 @@ async function submitToken() {
   flex-direction: column;
   gap: var(--space-1);
 }
-.field-error {
-  color: var(--color-state-alert);
-}
 .input {
   height: 36px;
   padding: 0 var(--space-3);
@@ -180,11 +141,6 @@ async function submitToken() {
   background: var(--color-surface-sunken);
   box-shadow: var(--shadow-control);
   user-select: text;
-}
-.token {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 .device {
   display: flex;
@@ -207,14 +163,10 @@ async function submitToken() {
 .code:hover {
   color: var(--color-primary);
 }
-.row-actions,
-.links {
+.row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-.links {
-  justify-content: space-between;
 }
 .waiting {
   display: flex;

@@ -49,7 +49,6 @@ import type {
   Repo,
   RepoInsight,
   SeverityCounts,
-  Viewer,
   WorkflowAnnotation,
   WorkflowJob,
   WorkflowRun,
@@ -121,10 +120,11 @@ function mapIssue(i: RawIssue): Issue {
   }
 }
 
-export async function fetchViewer(token: string): Promise<Viewer> {
-  const { data } = await rest<{ login: string; name: string | null; avatar_url: string }>(token, '/user')
+/** Validates the token against `/user` and returns its classic scopes, if any. */
+export async function verifyToken(token: string): Promise<string | null> {
+  const { oauthScopes } = await rest<unknown>(token, '/user')
 
-  return { login: data.login, name: data.name, avatarUrl: data.avatar_url }
+  return oauthScopes
 }
 
 // Repo cost is dominated by statusCheckRollup; small batches fired together beat few large ones.
