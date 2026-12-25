@@ -125,6 +125,12 @@ With the defaults (5-minute poll interval, 15 repos), Actions polling uses 180 R
 
 ## Architecture
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/stack-diagram-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="./docs/stack-diagram.png">
+  <img alt="Repo Radar architecture and stack diagram" src="./docs/stack-diagram.png">
+</picture>
+
 Dependencies flow in one direction:
 
 ```mermaid
