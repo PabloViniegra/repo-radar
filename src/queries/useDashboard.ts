@@ -5,11 +5,11 @@ import type { DashboardCoverage, Issue, PullRequest, Repo, RepoInsight, SyncErro
 import { overviewScopes } from '@/domain/coverage'
 import { isFailing, repoHealth } from '@/domain/state'
 import { describeSyncError } from '@/domain/errors'
-import { applySnoozes, buildAttention } from '@/domain/attention'
+import { applySnoozes, buildAttention, clearAttention as resolveClearAttention } from '@/domain/attention'
 import { filterBotPrs } from '@/domain/prs'
 import { activeRuns as selectActiveRuns, failingRuns as selectFailingRuns, recentRuns as selectRecentRuns } from '@/domain/runs'
 import { workflowInsights as buildWorkflowInsights } from '@/domain/ciInsights'
-import { securityFindings as buildSecurityFindings } from '@/domain/health'
+import { securityFindings as buildSecurityFindings, unreadableSecurityRepos } from '@/domain/health'
 import { sortRepos as sortRepoList, visibleRepos as filterVisible, type RepoSort } from '@/domain/repos'
 import { useNow } from '@/composables/useNow'
 import { useAuthStore } from '@/stores/auth'
@@ -58,6 +58,8 @@ function createDashboard() {
   const runs = computed(() => runsQuery.data.value?.runs ?? NO_RUNS)
   const repoInsights = computed(() => insightsQuery.data.value ?? NO_INSIGHTS)
   const insightsLoaded = computed(() => insightsQuery.data.value !== undefined)
+  // Placeholder data belongs to the previous repo set, so it cannot vouch for repos that were just added.
+  const securityChecked = computed(() => insightsLoaded.value && !insightsQuery.isPlaceholderData.value)
   const rateLimit = computed(() => snapshot.value?.rateLimit ?? runsQuery.data.value?.rateLimit ?? null)
 
   const loaded = computed(() => snapshot.value !== undefined)
@@ -128,6 +130,18 @@ function createDashboard() {
   const attention = computed(() => snoozedAttention.value.active)
   const snoozedCount = computed(() => snoozedAttention.value.snoozed)
 
+  const unreadableSecurityCount = computed(() => unreadableSecurityRepos(visibleRepos.value, repoInsights.value).length)
+
+  const clearAttention = computed(() =>
+    resolveClearAttention({
+      syncFailed: !!snapshotError.value,
+      incomplete: overviewIncomplete.value,
+      securityFailed: !!insightsError.value,
+      securityLoaded: securityChecked.value,
+      snoozed: snoozedCount.value,
+    }),
+  )
+
   const changed = computed(() => changes.changed)
 
   // Prune against unfiltered data so hiding bots, forks or archived repos in settings doesn't drop their snoozes.
@@ -194,12 +208,15 @@ function createDashboard() {
     repoInsights,
     insightsLoaded,
     insightsError,
+    securityChecked,
     securityFindings,
     visibleSecurityFindings,
     personalPrs,
     personalPrCount,
     attention,
     snoozedCount,
+    clearAttention,
+    unreadableSecurityCount,
     sortRepos,
     sync,
   })

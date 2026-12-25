@@ -25,6 +25,9 @@ const settings = useSettingsStore()
 const agent = useAgentStore()
 
 const health = computed(() => dashboard.healthById.get(props.repo.id))
+
+// A passing CI badge already says it; the lamp only lights for something to look at.
+const lamp = computed(() => (!health.value || health.value.state === 'ok' ? 'idle' : health.value.state))
 const ci = computed(() => ciMeta(props.repo.ci))
 const pinned = computed(() => settings.isPinned(props.repo.nameWithOwner))
 
@@ -57,7 +60,7 @@ const pushed = computed(() => {
     class="row" :class="$style['repo-row']"
     @click="openExternal(repo.url)"
   >
-    <StatusDot :state="health?.state ?? 'idle'" :pulse="health?.pulse" :label="health?.label" />
+    <StatusDot :state="lamp" :pulse="health?.pulse" :label="health?.label" />
 
     <a :href="repo.url" data-row :class="$style.name" :aria-label="label" @click.prevent.stop="openExternal(repo.url)">
       <RepoName :full="repo.nameWithOwner" strong />

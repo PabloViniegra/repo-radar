@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeNotifications, collectVisitChanges, diffSync, observeReviews, unlistedVisitEvents, visibleVisitEvents, type VisitEvent } from './changes'
+import { changeNotifications, collectVisitChanges, diffSync, observeReviews, summarizeVisitEvents, unlistedVisitEvents, visibleVisitEvents, type VisitEvent } from './changes'
 import type { PullRequest, Repo } from './types'
 
 const repo = (id: string, ci: Repo['ci'], extra: Partial<Repo> = {}): Repo => ({
@@ -176,5 +176,15 @@ describe('unlistedVisitEvents', () => {
     const kept = unlistedVisitEvents(events, { failingRepos: [{ nameWithOwner: 'o/web', defaultBranch: 'main' }], reviewRequested: [{ repo: 'o/web', number: 4 }] })
 
     expect(kept.map((e) => e.id)).toEqual(['b', 'd'])
+  })
+})
+
+describe('summarizeVisitEvents', () => {
+  it('counts each kind and leaves out the absent ones', () => {
+    const recovered = (id: string): VisitEvent => ({ id, repo: 'o/r', at: '2026-01-01T00:00:00Z', kind: 'ci-recovered', branch: 'main' })
+    const review: VisitEvent = { id: 'rv', repo: 'o/r', at: '2026-01-01T00:00:00Z', kind: 'review', number: 1, title: 'Fix', bot: false }
+
+    expect(summarizeVisitEvents([recovered('a'), review, recovered('b')])).toBe('2 recuperaciones de CI · 1 revisión nueva')
+    expect(summarizeVisitEvents([recovered('a')])).toBe('1 recuperación de CI')
   })
 })

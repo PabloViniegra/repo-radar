@@ -72,7 +72,7 @@ const updated = computed(() => {
     <AutoMergeButton v-if="canEnableAutoMerge(pr)" :pr="pr" />
     <RowIconButton
       data-peek
-      icon="eye"
+      icon="inspect"
       label="Inspección rápida de este pull request"
       hint="Inspección rápida (Espacio)"
       @click.stop="peek.toggle({ kind: 'pr', pr })"

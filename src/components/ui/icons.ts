@@ -26,6 +26,7 @@ import gitPullRequestClosed from '@phosphor-icons/core/assets/regular/prohibit.s
 import gitPullRequestDraft from '@phosphor-icons/core/assets/regular/circle-dashed.svg?raw'
 import home from '@phosphor-icons/core/assets/regular/house.svg?raw'
 import inbox from '@phosphor-icons/core/assets/regular/tray.svg?raw'
+import inspect from '@phosphor-icons/core/assets/regular/list-magnifying-glass.svg?raw'
 import issueClosed from '@phosphor-icons/core/assets/regular/check-circle.svg?raw'
 import issueOpened from '@phosphor-icons/core/assets/regular/record.svg?raw'
 import langAstro from 'simple-icons/icons/astro.svg?raw'
@@ -143,6 +144,7 @@ export const icons: Record<IconName, string> = {
   'git-pull-request-draft': gitPullRequestDraft,
   'home': home,
   'inbox': inbox,
+  'inspect': inspect,
   'issue-closed': issueClosed,
   'issue-opened': issueOpened,
   'lang-astro': brand(langAstro),

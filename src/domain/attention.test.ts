@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applySnoozes, attentionCounterState, buildAttention, liveSnoozes, snoozeKey, type AttentionItem } from './attention'
+import { applySnoozes, attentionCounterState, buildAttention, clearAttention, liveSnoozes, snoozeKey, type AttentionItem } from './attention'
 import type { UiState } from './state'
 import type { PullRequest, Repo, WorkflowRun } from './types'
 
@@ -18,6 +18,25 @@ describe('attentionCounterState', () => {
 
   it('is undefined for an empty list', () => {
     expect(attentionCounterState([])).toBeUndefined()
+  })
+})
+
+describe('clearAttention', () => {
+  const verified = { syncFailed: false, incomplete: false, securityFailed: false, securityLoaded: true, snoozed: 0 }
+
+  it('claims all clear only when every source was checked', () => {
+    expect(clearAttention(verified)).toBe('clear')
+    expect(clearAttention({ ...verified, snoozed: 2 })).toBe('snoozed')
+  })
+
+  it('does not claim all clear while security is pending or after it failed', () => {
+    expect(clearAttention({ ...verified, securityLoaded: false, snoozed: 1 })).toBe('checking')
+    expect(clearAttention({ ...verified, securityLoaded: false, securityFailed: true })).toBe('incomplete')
+    expect(clearAttention({ ...verified, securityFailed: true })).toBe('incomplete')
+  })
+
+  it('reports a failed sync before anything else', () => {
+    expect(clearAttention({ ...verified, syncFailed: true, incomplete: true })).toBe('stale')
   })
 })
 

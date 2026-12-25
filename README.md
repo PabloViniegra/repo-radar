@@ -35,7 +35,7 @@ Repo Radar is for one developer working across personal and organization reposit
 
 | Surface | What is inside |
 |---|---|
-| **Overview** | A ranked Needs attention queue (failing CI on default branches, review requests, failing checks or changes requested on your PRs, PRs idle for 7+ days) where any item can be snoozed until it changes, summary dial rings, a Since last visit log of observed CI failures, recoveries and new review requests, and a filterable repository list (All / Mine / Pinned / Failing) with aggregate health dots, language icons, PR and issue counts, and last push. |
+| **Overview** | A ranked Needs attention queue (failing CI on default branches, review requests, failing checks or changes requested on your PRs, PRs idle for 7+ days) where any item can be snoozed until it changes, totals for your PRs and assigned issues, a Since last visit log of observed CI failures, recoveries and new review requests, and a filterable repository list (All / Mine / Pinned / Failing) with aggregate health dots, language icons, PR and issue counts, and last push. |
 | **Pull requests** | Separate tabs for *Review requested*, *Created by me*, and *Assigned*, with a toggle to hide bot PRs and one-click auto-merge on bot PRs that branch protection still blocks (the repository must allow auto-merge). |
 | **Actions** | *Failing* (latest run per workflow and branch), *In progress*, and *Recent*. Marks runs that passed on retry when GitHub confirms the previous attempt on the same commit failed, and lets you re-run failed jobs or full runs from the app. |
 | **Issues** | *Assigned to me*, *Created by me*, and *In my repositories*. |

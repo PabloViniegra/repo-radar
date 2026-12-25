@@ -165,12 +165,6 @@ export function slideThumb(target: gsap.TweenTarget, x: number, width: number, i
   return gsap.to(target, { x, width, duration: seconds, ease: ease('ease-out'), overwrite: true })
 }
 
-export function arcTo(target: gsap.TweenTarget, offset: number, instant = false): gsap.core.Tween {
-  const seconds = instant || prefersReducedMotion() ? 0 : duration('base')
-
-  return gsap.to(target, { strokeDashoffset: offset, duration: seconds, ease: ease('ease-out'), overwrite: true })
-}
-
 export function fadeOut(target: gsap.TweenTarget): gsap.core.Tween {
   return gsap.to(target, { autoAlpha: 0, duration: duration('exit'), ease: ease('exit-ease') })
 }

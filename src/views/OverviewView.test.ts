@@ -6,9 +6,10 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { expect, it, vi } from 'vitest'
 import QuickPeekDrawer from '@/components/domain/QuickPeekDrawer.vue'
 import SessionScope from '@/components/domain/SessionScope.vue'
-import type { DashboardSnapshot, Repo, WorkflowRun, WorkflowRunDetail } from '@/domain/types'
+import type { DashboardSnapshot, Repo, RepoInsight, WorkflowRun, WorkflowRunDetail } from '@/domain/types'
 import { githubKeys } from '@/queries/keys'
 import { provideDashboard } from '@/queries/useDashboard'
+import { useAuthStore } from '@/stores/auth'
 import { usePeekStore } from '@/stores/peek'
 import OverviewView from './OverviewView.vue'
 
@@ -47,20 +48,22 @@ function stubViewport(): void {
   })
 }
 
-it('abre los repositorios con CI fallando y limpia la búsqueda anterior', async () => {
-  stubViewport()
-  const queryClient = new QueryClient()
-  queryClient.setQueryData<DashboardSnapshot>(githubKeys.dashboard(), {
+function snapshotOf(repos: Repo[]): DashboardSnapshot {
+  return {
     viewer: { login: 'test', name: null, avatarUrl: '' },
-    repos: [repo('api', 'FAILURE'), repo('web', 'SUCCESS')],
-    reviewRequested: [],
-    myPrs: [],
-    assignedPrs: [],
-    assignedIssues: [],
-    myIssues: [],
-    repoIssues: [],
-    rateLimit: null,
-  })
+    repos, reviewRequested: [], myPrs: [], assignedPrs: [], assignedIssues: [], myIssues: [], repoIssues: [], rateLimit: null,
+  }
+}
+
+function safeInsight(name: string): RepoInsight {
+  return {
+    nameWithOwner: `test/${name}`, hasReadme: true, hasLicense: true, hasTopics: true, hasWorkflows: true,
+    branchProtection: true, dependabot: { total: 0, bySeverity: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0 } }, secretAlerts: 0,
+  }
+}
+
+async function mountOverview(queryClient: QueryClient) {
+  stubViewport()
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -78,34 +81,83 @@ it('abre los repositorios con CI fallando y limpia la búsqueda anterior', async
   })
 
   app.use(createPinia()).use(VueQueryPlugin, { queryClient }).use(router)
+  await router.isReady()
+
+  return {
+    root,
+    mount: () => app.mount(root),
+    unmount() {
+      app.unmount()
+      queryClient.clear()
+      root.remove()
+      vi.unstubAllGlobals()
+    },
+  }
+}
+
+it('no afirma que todo está en orden hasta comprobar la seguridad de los repos actuales', async () => {
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(githubKeys.dashboard(), snapshotOf([repo('web', 'SUCCESS')]))
+  const { root, mount, unmount } = await mountOverview(queryClient)
 
   try {
-    await router.isReady()
-    app.mount(root)
+    mount()
+    expect(root.textContent).toContain('Comprobando alertas de seguridad…')
+    expect(root.textContent).not.toContain('Todo en orden')
 
-    const filter = root.querySelector<HTMLInputElement>('[data-filter]')
+    queryClient.setQueryData(githubKeys.repoInsights(['web']), [safeInsight('web')])
+    await vi.waitFor(() => expect(root.textContent).toContain('Todo en orden'))
 
-    if (!filter) throw new Error('No se encontró el filtro de repositorios')
-    filter.value = 'web'
-    filter.dispatchEvent(new Event('input', { bubbles: true }))
-    await nextTick()
+    queryClient.setQueryData(githubKeys.dashboard(), snapshotOf([repo('web', 'SUCCESS'), repo('api', 'SUCCESS')]))
+    await vi.waitFor(() => expect(root.textContent).toContain('Comprobando alertas de seguridad…'))
+    expect(root.textContent).not.toContain('Todo en orden')
 
-    const total = root.querySelector<HTMLButtonElement>('button[aria-label^="1 repo con CI fallando:"]')
-    expect(total).not.toBeNull()
-    total?.click()
-    await nextTick()
-    await nextTick()
-
-    const repositories = root.querySelector('section:last-child')
-    const names = [...(repositories?.querySelectorAll('a[data-row]') ?? [])].map((link) => link.getAttribute('href'))
-    expect(names).toEqual(['https://github.com/test/api'])
-    expect(filter.value).toBe('')
-    expect(document.activeElement).toBe(repositories?.querySelector('h2'))
+    queryClient.setQueryData(githubKeys.repoInsights(['api', 'web']), [safeInsight('web')])
+    await vi.waitFor(() => expect(root.textContent).toContain('No se han podido leer las alertas de Dependabot en 1 repositorio.'))
   } finally {
-    app.unmount()
-    queryClient.clear()
-    root.remove()
-    vi.unstubAllGlobals()
+    unmount()
+  }
+})
+
+it('explica un fallo de seguridad sin conexión aunque haya datos previos y permite reintentar', async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const insightsKey = githubKeys.repoInsights(['web'])
+  let insightRequests = 0
+
+  queryClient.setQueryData(githubKeys.dashboard(), snapshotOf([repo('web', 'SUCCESS')]))
+  queryClient.setQueryData(insightsKey, [safeInsight('web')])
+  const { root, mount, unmount } = await mountOverview(queryClient)
+
+  vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
+    if (!String(init?.body).includes('query RepoInsights')) return new Promise<Response>(() => {})
+    insightRequests += 1
+
+    if (insightRequests === 1) return Promise.reject(new TypeError('Failed to fetch'))
+
+    return Promise.resolve(Response.json({ data: { nodes: [{
+      id: 'web', nameWithOwner: 'test/web', isPrivate: true, viewerCanAdminister: false, defaultBranchRef: null, vulnerabilityAlerts: null,
+    }] } }))
+  })
+
+  try {
+    mount()
+    useAuthStore().token = 'test-token'
+    await vi.waitFor(() => expect(root.textContent).toContain('Todo en orden'))
+
+    void queryClient.refetchQueries({ queryKey: insightsKey })
+    await vi.waitFor(() => expect(root.textContent).toContain('No se han podido comprobar las alertas de seguridad.'))
+    expect(root.textContent).not.toContain('Todo en orden')
+
+    const retry = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Reintentar'))
+
+    if (!retry) throw new Error('Falta el botón Reintentar')
+
+    retry.click()
+    await vi.waitFor(() => expect(root.textContent).toContain('Todo en orden'))
+    expect(insightRequests).toBe(2)
+    expect(root.textContent).not.toContain('No se han podido comprobar')
+  } finally {
+    unmount()
   }
 })
 

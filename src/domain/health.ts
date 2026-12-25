@@ -130,6 +130,13 @@ export function securityFindings(insights: RepoInsight[]): SecurityFinding[] {
     .sort((a, b) => severityRank(a) - severityRank(b) || b.secretAlerts + b.dependabotTotal - (a.secretAlerts + a.dependabotTotal))
 }
 
+/** Repos whose Dependabot alerts are unknown: GitHub hid them, or left the repo out of a partial response. */
+export function unreadableSecurityRepos(repos: Repo[], insights: RepoInsight[]): Repo[] {
+  const readable = new Set(insights.flatMap((insight) => (insight.dependabot ? [insight.nameWithOwner] : [])))
+
+  return repos.filter((r) => !r.isArchived && !readable.has(r.nameWithOwner))
+}
+
 export function isAlertSeverity(value: string): value is AlertSeverity {
   return ALERT_SEVERITIES.some((severity) => severity === value)
 }

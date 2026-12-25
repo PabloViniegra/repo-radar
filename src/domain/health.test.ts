@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abandonedRepos, abandonedText, checklistMeta, checklistScore, healthChecklist, newlyUrgentFindings, repoChecklists, rulesetProtects, securityFindings, securityMeta, securityText, type ChecklistId, type ChecklistItem, type SecurityFinding } from './health'
+import { abandonedRepos, abandonedText, checklistMeta, checklistScore, healthChecklist, newlyUrgentFindings, repoChecklists, rulesetProtects, securityFindings, securityMeta, securityText, unreadableSecurityRepos, type ChecklistId, type ChecklistItem, type SecurityFinding } from './health'
 import type { AlertSeverity, Repo, RepoInsight } from './types'
 
 const NOW = Date.parse('2026-12-01T00:00:00Z')
@@ -26,6 +26,15 @@ describe('healthChecklist', () => {
 
   it('treats a blank description as missing', () => {
     expect(healthChecklist(repo({ description: '  ' }), insight()).find((i) => i.id === 'description')?.ok).toBe(false)
+  })
+})
+
+describe('unreadableSecurityRepos', () => {
+  it('counts hidden alerts and repos missing from the response, but not archived ones', () => {
+    const repos = ['ok', 'hidden', 'missing', 'old'].map((name) => repo({ id: name, nameWithOwner: `me/${name}`, isArchived: name === 'old' }))
+    const insights = [insight({ nameWithOwner: 'me/ok' }), insight({ nameWithOwner: 'me/hidden', dependabot: null })]
+
+    expect(unreadableSecurityRepos(repos, insights).map((r) => r.id)).toEqual(['hidden', 'missing'])
   })
 })
 

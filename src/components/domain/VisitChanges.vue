@@ -4,7 +4,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import CounterPill from '@/components/ui/CounterPill.vue'
 import { useNow } from '@/composables/useNow'
-import type { VisitEvent } from '@/domain/changes'
+import { summarizeVisitEvents, type VisitEvent } from '@/domain/changes'
 import { absoluteTime, relativeTime } from '@/domain/time'
 import { openExternal } from '@/platform/tauri'
 import { vTooltip } from '@/directives/tooltip'
@@ -13,8 +13,7 @@ const props = defineProps<{ events: VisitEvent[] }>()
 const emit = defineEmits<{ seen: [] }>()
 const now = useNow()
 const expanded = ref(false)
-const limit = 5
-const visible = computed(() => expanded.value ? props.events : props.events.slice(0, limit))
+const summary = computed(() => summarizeVisitEvents(props.events))
 
 const labels = {
   'ci-failed': { title: 'CI empezó a fallar', icon: 'x-circle-fill' },
@@ -36,11 +35,13 @@ function eventUrl(event: VisitEvent): string {
         Cambios desde la última visita
         <CounterPill :value="events.length" />
       </h2>
+      <span class="t-body-sm muted" :class="$style.recap">{{ summary }}</span>
+      <AppButton size="sm" variant="ghost" :aria-expanded="expanded" aria-controls="visit-changes-list" @click="expanded = !expanded">{{ expanded ? 'Ocultar' : 'Ver cambios' }}</AppButton>
       <AppButton size="sm" variant="ghost" @click="emit('seen')">Marcar como vistos</AppButton>
     </div>
-    <div class="panel list">
+    <div v-show="expanded" id="visit-changes-list" class="panel list">
       <a
-        v-for="event in visible"
+        v-for="event in events"
         :key="event.id"
         class="row"
         :class="$style.event"
@@ -59,9 +60,6 @@ function eventUrl(event: VisitEvent): string {
           {{ relativeTime(event.at, now) }}
         </time>
       </a>
-      <AppButton v-if="events.length > limit" size="sm" variant="ghost" :aria-expanded="expanded" @click="expanded = !expanded">
-        {{ expanded ? 'Ver menos' : `Ver ${events.length - limit} más` }}
-      </AppButton>
     </div>
   </section>
 </template>
@@ -74,6 +72,9 @@ function eventUrl(event: VisitEvent): string {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+.recap {
+  flex: 1;
 }
 .event {
   padding-block: var(--space-2);

@@ -138,6 +138,27 @@ export function attentionCounterState(items: AttentionItem[]): UiState | undefin
   return items.some((i) => i.state === 'alert') ? 'alert' : items[0]?.state
 }
 
+/** Why an empty attention list is empty; only `clear` may claim that nothing is wrong. */
+export type ClearAttention = 'stale' | 'incomplete' | 'checking' | 'snoozed' | 'clear'
+
+interface ClearAttentionInput {
+  syncFailed: boolean
+  incomplete: boolean
+  securityFailed: boolean
+  securityLoaded: boolean
+  snoozed: number
+}
+
+export function clearAttention(input: ClearAttentionInput): ClearAttention {
+  if (input.syncFailed) return 'stale'
+
+  if (input.incomplete || input.securityFailed) return 'incomplete'
+
+  if (!input.securityLoaded) return 'checking'
+
+  return input.snoozed ? 'snoozed' : 'clear'
+}
+
 export interface SnoozedAttention {
   active: AttentionItem[]
   snoozed: number

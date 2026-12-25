@@ -68,7 +68,7 @@ const timing = computed(() => {
     </a>
     <RowIconButton
       data-peek
-      icon="eye"
+      icon="inspect"
       label="Inspección rápida de esta ejecución"
       hint="Inspección rápida (Espacio)"
       @click.stop="peek.toggle({ kind: 'run', run })"

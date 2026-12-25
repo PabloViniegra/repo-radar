@@ -23,7 +23,7 @@ const label = computed(() => `${props.item.title}: ${hasSubject.value ? `${props
   <div class="row" :class="$style['att-row']">
     <a :href="item.url" data-row :class="[$style.link, { [$style['no-subject']]: !hasSubject }]" :aria-label="label" @click.prevent="openExternal(item.url)">
       <AppIcon :name="item.icon" :class="[$style.icon, $style[`c-${item.state}`]]" />
-      <span class="t-body-sm" :class="[$style.title, $style[`c-${item.state}`]]">{{ item.title }}</span>
+      <span class="t-body-sm" :class="[$style.title, $style[`c-${item.state}`]]" v-tooltip="item.title">{{ item.title }}</span>
       <span v-if="hasSubject" class="t-body-medium" :class="$style.detail" v-tooltip="item.detail">{{ item.detail }}</span>
       <RepoName :class="$style.repo" :full="item.repo" />
       <span class="t-body-sm subtle" :class="$style.time" v-tooltip="item.at ? absoluteTime(item.at) : undefined">{{ item.at ? relativeTime(item.at, tick) : '' }}</span>
@@ -31,7 +31,7 @@ const label = computed(() => `${props.item.title}: ${hasSubject.value ? `${props
     <RowIconButton
       v-if="peekTarget"
       data-peek
-      icon="eye"
+      icon="inspect"
       :label="peekTarget.kind === 'run' ? 'Ir al paso que falló' : 'Inspección rápida de este elemento'"
       :hint="peekTarget.kind === 'run' ? 'Ir al paso que falló (Espacio)' : 'Inspección rápida (Espacio)'"
       @click="emit('inspect')"
@@ -71,16 +71,24 @@ const label = computed(() => `${props.item.title}: ${hasSubject.value ? `${props
   border-radius: var(--radius-lg);
 }
 .repo {
-  flex: 0 1 170px;
+  --repo-track: clamp(170px, calc(50cqi - 250px), 300px);
+  flex: 0 0 var(--repo-track);
   min-width: 0;
   margin-left: auto;
 }
-.title {
+.no-subject .repo {
   flex: 0 1 auto;
+  min-width: var(--repo-track);
+}
+.title {
+  flex: 0 0 clamp(192px, 19cqi, 220px);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.no-subject .title {
+  flex: 1 1 0;
 }
 .detail {
   flex: 1 1 0;
@@ -112,7 +120,7 @@ const label = computed(() => `${props.item.title}: ${hasSubject.value ? `${props
 .c-ok {
   color: var(--color-state-ok);
 }
-@container content (max-width: 640px) {
+@container content (max-width: 820px) {
   .link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

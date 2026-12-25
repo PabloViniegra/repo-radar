@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { IconName } from '@/domain/icons'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import KbdKey from '@/components/ui/KbdKey.vue'
 import SkeletonRows from '@/components/ui/SkeletonRows.vue'
@@ -25,7 +25,7 @@ import { describeCoverage, overviewScopes } from '@/domain/coverage'
 import { unlistedVisitEvents, visibleVisitEvents } from '@/domain/changes'
 import { buildDials } from '@/domain/dials'
 import { filterRepos, type RepoScope, type RepoSort } from '@/domain/repos'
-import type { SegmentedOption, SelectOption } from '@/domain/types'
+import type { SegmentedOption, SelectOption, SyncError } from '@/domain/types'
 
 const REPO_LIMIT = 12
 
@@ -34,7 +34,6 @@ const { scope, sort, filter, attentionSkeleton } = storeToRefs(useOverviewStore(
 const settings = useSettingsStore()
 const visit = useVisitChangesStore()
 const help = useShortcutHelp()
-const repoHeading = useTemplateRef<HTMLElement>('repoHeading')
 const attentionHeading = useTemplateRef<HTMLElement>('attentionHeading')
 
 const showAll = ref(false)
@@ -60,7 +59,6 @@ const shownRepos = computed(() => (showAll.value || filter.value ? repos.value :
 const hiddenRepos = computed(() => repos.value.length - shownRepos.value.length)
 
 const failedFirstLoad = computed(() => !dashboard.loaded && !!dashboard.snapshotError)
-const staleSince = computed(() => (dashboard.snapshotError ? dashboard.lastSyncedAt : null))
 const scopeAnnouncement = ref('')
 
 const attentionState = computed(() => attentionCounterState(dashboard.attention))
@@ -69,10 +67,6 @@ const coverage = computed(() => describeCoverage(dashboard.coverage, overviewSco
 
 const dials = computed(() =>
   buildDials({
-    repoCount: dashboard.visibleRepos.length,
-    failingRepos: dashboard.failingRepos,
-    reviewRequested: dashboard.visibleReviewRequested,
-    reviewsIncomplete: !!dashboard.coverage.reviewRequested,
     personalPrsIncomplete: dashboard.personalPrsIncomplete,
     issuesIncomplete: !!dashboard.coverage.assignedIssues,
     personalPrCount: dashboard.personalPrCount,
@@ -80,15 +74,24 @@ const dials = computed(() =>
   }),
 )
 
+const securityError = computed<SyncError | null>(() => {
+  const error = dashboard.insightsError
+  const explained = dashboard.snapshotError || (dashboard.error && dashboard.error.kind !== 'offline')
+
+  if (!error || explained) return null
+
+  return { ...error, message: `No se han podido comprobar las alertas de seguridad. ${error.message}` }
+})
+
 const announcement = computed(() => {
   if (!dashboard.loaded) return ''
   const n = dashboard.attention.length
 
   if (n) return `${n} ${n === 1 ? 'elemento requiere' : 'elementos requieren'} atención`
 
-  if (staleSince.value || dashboard.overviewIncomplete) return ''
+  if (dashboard.clearAttention === 'snoozed') return 'Sin pendientes nuevos'
 
-  return dashboard.snoozedCount ? 'Sin pendientes nuevos' : 'Todo en orden'
+  return dashboard.clearAttention === 'clear' ? 'Todo en orden' : ''
 })
 
 const empty = computed<{ icon: IconName; positive: boolean; title: string; hint?: string }>(() => {
@@ -104,13 +107,6 @@ const empty = computed<{ icon: IconName; positive: boolean; title: string; hint?
 
   return { icon: 'repo', positive: false, title: 'Sin repositorios', hint: 'Si esperabas repositorios de una organización, revisa que el token tenga acceso a ella.' }
 })
-
-async function showFailingRepos() {
-  filter.value = ''
-  scope.value = 'failing'
-  await nextTick()
-  repoHeading.value?.focus()
-}
 
 function markChangesSeen(): void {
   visit.markSeen()
@@ -138,11 +134,13 @@ watch(scope, (next) => {
     <ErrorBanner v-if="dashboard.error && dashboard.error.kind !== 'offline' && !failedFirstLoad" :error="dashboard.error" @retry="dashboard.sync()" />
     <ErrorBanner v-if="coverage.error" :error="coverage.error" @retry="dashboard.sync()" />
 
+    <ErrorBanner v-if="securityError" :error="securityError" @retry="dashboard.sync()" />
+
     <section class="section">
       <div class="section-header">
         <h2 ref="attentionHeading" tabindex="-1" class="t-headline-md" :class="$style.heading">
           Requiere atención
-          <CounterPill v-if="dashboard.loaded && (!dashboard.overviewIncomplete || dashboard.attention.length)" :value="dashboard.attention.length" :state="attentionState" />
+          <CounterPill v-if="dashboard.loaded && (dashboard.attention.length || dashboard.clearAttention === 'clear' || dashboard.clearAttention === 'snoozed')" :value="dashboard.attention.length" :state="attentionState" />
         </h2>
       </div>
       <p class="sr-only" role="status">{{ announcement }}</p>
@@ -151,17 +149,17 @@ watch(scope, (next) => {
         <AppButton size="sm" @click="dashboard.sync()">Reintentar</AppButton>
       </EmptyState>
       <SkeletonRows v-else-if="!dashboard.loaded" :rows="attentionSkeleton.rows" :style="{ minHeight: `${attentionSkeleton.height}px` }" />
-      <AttentionList v-else :items="dashboard.attention" :stale-since="staleSince" />
+      <AttentionList v-else :items="dashboard.attention" />
       <p v-if="coverage.limit" class="t-body-sm muted">{{ coverage.limit }}</p>
     </section>
 
-    <DialRow v-if="!failedFirstLoad" :class="$style.dials" :dials="dials" :loading="!dashboard.loaded" @show-failing="showFailingRepos" />
+    <DialRow v-if="!failedFirstLoad" :class="$style.dials" :dials="dials" :loading="!dashboard.loaded" />
 
     <VisitChanges v-if="visitEvents.length" :events="visitEvents" @seen="markChangesSeen" />
 
     <section v-if="!failedFirstLoad" class="section">
       <div class="section-header" :class="$style['repos-header']">
-        <h2 ref="repoHeading" tabindex="-1" class="t-headline-md" :class="$style.heading">
+        <h2 class="t-headline-md" :class="$style.heading">
           Repositorios
           <CounterPill v-if="dashboard.loaded" :value="repos.length" />
         </h2>
@@ -195,7 +193,7 @@ watch(scope, (next) => {
   align-items: center;
   gap: var(--space-2);
 }
-/* Programmatic focus target for the failing-repos dial, not an interactive control. */
+/* Programmatic focus target after marking changes as seen, not an interactive control. */
 .heading:focus,
 .heading:focus-visible {
   outline: 0;

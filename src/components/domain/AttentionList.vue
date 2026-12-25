@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
-import RadarPing from '@/components/ui/RadarPing.vue'
+import AttentionClear from './AttentionClear.vue'
 import AttentionRow from './AttentionRow.vue'
 import { snoozeKey, type AttentionItem } from '@/domain/attention'
 import { resolveAttentionPeekTarget, type PeekTarget } from '@/domain/peek'
-import { clockTime } from '@/domain/time'
 import { useNow } from '@/composables/useNow'
 import { useDashboard } from '@/queries/useDashboard'
 import { useOverviewStore } from '@/stores/overview'
 import { usePeekStore } from '@/stores/peek'
 import { useSnoozesStore } from '@/stores/snoozes'
 
-const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number; staleSince?: string | null }>(), { limit: 6, staleSince: null })
+const props = withDefaults(defineProps<{ items: AttentionItem[]; limit?: number }>(), { limit: 6 })
 
 const now = useNow()
 const dashboard = useDashboard()
@@ -101,28 +99,7 @@ watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snooz
 
 <template>
   <div ref="root" class="panel">
-    <div v-if="!visible.length && staleSince" :class="$style.clear">
-      <AppIcon name="check-circle" :size="16" class="subtle" />
-      <span class="t-title">Nada pendiente a las {{ clockTime(staleSince) }}</span>
-      <span class="t-body-sm muted">La última sincronización falló; puede haber cambios sin ver.</span>
-    </div>
-    <div v-else-if="!visible.length && dashboard.overviewIncomplete" :class="$style.clear">
-      <AppIcon name="alert" :size="16" class="subtle" />
-      <span class="t-title">Sin pendientes en los datos disponibles</span>
-    </div>
-    <div v-else-if="!visible.length && dashboard.snoozedCount" :class="$style.clear">
-      <AppIcon name="bell-slash" :size="16" class="subtle" />
-      <span class="t-title">Sin pendientes nuevos</span>
-      <span class="t-body-sm muted">Lo pospuesto volverá a aparecer cuando cambie.</span>
-    </div>
-    <div v-else-if="!visible.length" :class="$style.clear">
-      <span :class="$style.ok">
-        <AppIcon name="check-circle" :size="16" />
-        <RadarPing trigger="clear" />
-      </span>
-      <span class="t-title">Todo en orden</span>
-      <span class="t-body-sm muted">Sin CI fallando, revisiones pendientes, cambios solicitados ni PRs sin actividad.</span>
-    </div>
+    <AttentionClear v-if="!visible.length" />
     <div v-else ref="list" class="list">
       <AttentionRow
         v-for="(item, index) in visible"
@@ -153,17 +130,6 @@ watch([() => visible.value.length, () => hidden.value > 0, () => dashboard.snooz
 </template>
 
 <style module>
-.clear {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-}
-.ok {
-  position: relative;
-  display: inline-flex;
-  color: var(--color-state-ok);
-}
 .snoozed {
   display: flex;
   align-items: stretch;

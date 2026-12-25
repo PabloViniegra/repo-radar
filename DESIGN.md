@@ -260,8 +260,6 @@ components:
     rounded: "{rounded.lg}"
     size: "{spacing.rail-button}"
     padding: 8px
-  dial-lead:
-    backgroundColor: "{colors.dark.surface-raised}"
   list-row:
     textColor: "{colors.dark.text}"
     typography: "{typography.body}"
@@ -363,7 +361,7 @@ Dark is the default theme because this is a desktop developer tool. Light ("whit
 
 Tokens are grouped as `colors.dark.*` and `colors.light.*` with identical keys. Components reference the `dark` group in the front matter; at runtime both groups are exposed as the same CSS custom properties under `:root[data-theme="dark"]` and `:root[data-theme="light"]`, so components never know which theme is active.
 
-**Housing.** `background` is the chassis (window, titlebar, rail). `surface` is a panel or dial set into it. `surface-raised` is anything lifted toward the hand: hovered and selected rows, the lead total, secondary buttons, the checked switch position. `surface-sunken` is a well pressed into the housing: inputs and switch tracks. `border` separates rows inside a panel; panels themselves have no outline. Text uses three levels: `text`, `text-muted` (metadata, inactive controls) and `text-subtle` (timestamps, placeholders).
+**Housing.** `background` is the chassis (window, titlebar, rail). `surface` is a panel or dial set into it. `surface-raised` is anything lifted toward the hand: hovered and selected rows, secondary buttons, the checked switch position. `surface-sunken` is a well pressed into the housing: inputs and switch tracks. `border` separates rows inside a panel; panels themselves have no outline. Text uses three levels: `text`, `text-muted` (metadata, inactive controls) and `text-subtle` (timestamps, placeholders).
 
 **Controls.** `primary` is the inverted control (the active rail button, the main action in a dialog). `signal` is reserved for the Sync key; it never marks state, links or selection.
 
@@ -387,7 +385,7 @@ Canonical mapping (state → icon name, resolved to a Phosphor glyph by `AppIcon
 | Workflow run | cancelled / skipped | idle | `stop` / `skip` |
 | Review | requested / approved / changes requested | caution / ok / caution | `eye` / `check` / `file-diff` |
 
-**Repo health** is one lamp per repository, resolved in priority order: failing CI on the default branch → `state-alert`; a review requested from me in that repo → `state-caution`; CI running → `state-caution` (pulsing); archived or no push in 90 days → unlit (`surface-raised` with an inset shadow, labelled "Dormant"); otherwise `state-ok`.
+**Repo health** is one lamp per repository, resolved in priority order: failing CI on the default branch → `state-alert`; a review requested from me in that repo → `state-caution`; CI running → `state-caution` (pulsing); archived or no push in 90 days → unlit (`surface-raised` with an inset shadow, labelled "Dormant"); otherwise unlit, because the passing CI badge in the same row already says so.
 
 **Labels** never use their GitHub hex as a fill. A label renders as a `full` chip on `surface-raised` with `text-muted` text and an 8px swatch of the label color at its start.
 
@@ -430,7 +428,7 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 │ (◌)14│ │ ● #142 Add rate limit headers   Review requested 1h (↗)   │ │
 │      │ ╰───────────────────────────────────────────────────────────╯ │
 │      │ ╭───────────────────────────────────────────────────────────╮ │
-│ (⚙)  │ │ [◔1 Failing CI] │ 2 Reviews │ 7 Your PRs │ 14 Issues      │ │ totals
+│ (⚙)  │ │ 7 Your PRs                  │ 14 Issues                   │ │ totals
 │ (⟳)  │ ╰───────────────────────────────────────────────────────────╯ │
 └──────┴───────────────────────────────────────────────────────────────┘
   rail 76px                           content padding 24px, max 1200px
@@ -440,8 +438,8 @@ A 4px grid (`spacing.1`–`spacing.12`). The window is a fixed shell:
 - **Rail:** replaces a text sidebar. A single column of round `rail-button`s on `background`: Overview (`g o`), Pull requests (`g p`), Actions (`g a`), Issues (`g i`), Health (`g h`, `heartbeat`) and Activity (`g d`, `clock-counter-clockwise`), then Settings at the bottom above the signal Sync key. Destinations that ask something of the user carry a `counter` on their top-right edge; Health counts only repos with urgent security findings, and Activity, a log, has none. Every button has a tooltip with its name and shortcut. The rail never collapses.
 - **Scope switch:** the Overview repository scope (All / Pinned / Mine / Failing) is a `segmented` switch aligned right in the page header; pinned repositories live there instead of in navigation.
 - **Content:** `spacing.6` padding, `spacing.4` between panels, `spacing.8` between sections, `content-max` width.
-- **Totals strip:** under the attention panel, one `surface` panel split into four equal segments; the lead total (failing CI if any, otherwise pending reviews) sits on `surface-raised`. Two columns below 720px of content.
-- **Rows** are 50px (`spacing.row`) inside a `panel`. Workflow runs use 56px (`spacing.workflow-row`). Attention rows read icon · reason (body-sm, in the state colour) · subject · repo, with time on a fixed right-aligned track so times line up down the list; in narrow content areas the subject and repo wrap below the reason. Row actions (peek, snooze, Eve, pin) stay visible in `text-subtle` so they are discoverable and keep 3:1 contrast; hover lifts them to `text`.
+- **Totals strip:** under the attention panel, one `surface` panel split into two equal segments: Your PRs and Issues.
+- **Rows** are 50px (`spacing.row`) inside a `panel`. Workflow runs use 56px (`spacing.workflow-row`). Attention rows read icon · reason (body-sm, in the state colour) · subject · repo, with reason and repo on fixed tracks so subjects line up, and time on a fixed right-aligned track so times line up down the list; below 820px of content width the subject and repo wrap below the reason. Row actions (peek, always `inspect` because `eye` means review; snooze, Eve, pin) stay visible in `text-subtle` so they are discoverable and keep 3:1 contrast; hover lifts them to `text`.
 - **Window:** minimum 960×600, default 1280×800.
 
 ## Elevation & Depth
@@ -450,7 +448,7 @@ Depth is **physical tone**, not lines: `surface-sunken` → `background` → `su
 
 Two tactile treatments are allowed on in-flow elements:
 
-- **Raised** (rail buttons, secondary buttons, checked switch position, lead total): a 1px top highlight `inset 0 1px 0 rgb(255 255 255 / .05)` plus `0 1px 2px rgb(0 0 0 / .4)`. In light theme the highlight is pure white and the drop is `rgb(0 0 0 / .08)`.
+- **Raised** (rail buttons, secondary buttons, checked switch position): a 1px top highlight `inset 0 1px 0 rgb(255 255 255 / .05)` plus `0 1px 2px rgb(0 0 0 / .4)`. In light theme the highlight is pure white and the drop is `rgb(0 0 0 / .08)`.
 - **Sunken** (inputs, switch tracks, unlit lamps): `inset 0 1px 3px rgb(0 0 0 / .5)`; light theme uses `rgb(0 0 0 / .10)`.
 - **Control** (text inputs, selects): the sunken shadow plus a 1px inset `border-control` ring (`--shadow-control`).
 
@@ -474,7 +472,7 @@ All buttons are round (icon-only) or pill-shaped (with label); there are no squa
 Motion is functional and short, like a mechanism. Only opacity and transform are animated (scale ≥ 0.98).
 
 - `fast` — hover, color changes and button press (scale 1 → 0.98 on pointer down, back on release; keyboard activation does not animate).
-- `base` — dropdowns, the segmented switch thumb sliding between positions, popovers, dial arcs filling to a new value.
+- `base` — dropdowns, the segmented switch thumb sliding between positions, popovers.
 - `slow` — modal dialogs (shortcut sheet). Keyboard-summoned surfaces used all day — the command palette (`⌘K`) and the agent drawer (`⌘J`) — open and close instantly.
 - `exit` — everything leaving the screen.
 - `pulse` — the lamp for running CI and the list skeleton bars (opacity 1 → 0.4, looping).
@@ -510,7 +508,7 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **Counter** — a `full` pill in `mono-sm`, tabular numerals. The semantic variant uses the state container and foreground colors.
 - **StatusBadge** — `status-badge-{state}`, a 14px icon plus label on the state container, no border. The compact variant, used in rows, is the 16px state icon in the state foreground with a tooltip; lamps are reserved for repo health.
 - **StatusLamp** — 10px. Lit lamps use the state foreground; `state-alert` adds a 3px ring of its container; `caution` for running CI pulses; unlit lamps are sunken `surface-raised`.
-- **Total** — one segment of the totals strip: the number in `headline-md` (tabular), a `title` label and a one-line `body-sm` caption naming the subject ("billing-api on main"). A zero renders in `text-subtle`. Only failing CI has a scope to measure against, so only a leading CI total draws a ring (`spacing.rail-button`): its arc is failing repos of all visible repos, in `state-alert`, over a `surface-sunken` track. A leading reviews total colours its number `state-caution` instead. The accessible name carries the count and the caption's subject. The CI total applies the failing scope and focuses Repositories; the others link to their view or tab.
+- **Total** — one segment of the totals strip: the number in `headline-md` (tabular), a `title` label and a one-line `body-sm` caption. A zero renders in `text-subtle`. The accessible name carries the count. Each total links to its view and tab.
 - **Tabs** — a `segmented` switch, not underline tabs; a counter follows each label.
 - **Tooltip** — inverted (`tooltip` / `on-tooltip`). Rail tooltips also appear immediately on `:focus-visible`, so keyboard users see the name and shortcut.
 - **Skeleton** — `surface-raised` bars matching the final row shape. The bars pulse together and stay static under reduced motion.
@@ -522,12 +520,13 @@ All components consume semantic CSS custom properties only and never raw hex val
 - **PullRequestRow** — state icon · title (`body-medium`; `text-muted` if draft) · `#number` (`text-subtle`) · repo · labels · CI badge · review decision · author avatar · relative time.
 - **WorkflowRunRow** — status icon · workflow name · branch chip (`mono`) · 7-char SHA · event · duration (`mono`, tabular) · relative time. Failed runs sit on `surface-raised` with a lit `state-alert` lamp.
 - **IssueRow** — state icon · title · `#number` · labels · assignee avatars (at most 3 stacked) · comment count · relative time.
-- **Totals** — a secondary summary under the attention panel (Failing CI, Reviews, Your PRs, Issues), with the lead total chosen by severity. The attention list stays the primary answer.
+- **Totals** — a secondary summary under the attention panel (Your PRs, Issues). Failing CI and reviews are left out because the attention list already shows them.
+- **VisitChanges** — one collapsed line under the totals: a counter, a recap by kind and a button that reveals the rows, so the log never pushes Repositories down unasked.
 - **InsightRow** — the row for Health, Trends and Activity findings: status icon · title (`body-medium`) · one `body-sm` detail line, with an optional right-aligned aside (`mono`) and actions beside the link, never inside. Only findings that ask something of the user light a lamp; hygiene gaps, duration changes and stable workflows stay `state-idle`.
 - **Health** — three tabs with repository counts per group. Security separates urgent findings from other alerts. Requirements separates pending from complete repositories, with a neutral segmented meter for known checks. To archive groups repositories by whether they have open issues or pull requests. Security lists repos with open Dependabot or secret-scanning alerts; urgent ones use `shield-warning` in `state-alert`, the rest `shield` in `state-caution`. Requirements scores each repo's hygiene (README, licence, description, topics, CI workflow, protected default branch) with every row unlit; a missing CI workflow or branch protection only swaps the icon to `alert`. To archive lists your repos with no push in 180 days; the repo row's own `Inactivo` label kicks in at 90 days and asks nothing. An empty Security tab claims nothing when some repos could not be read.
 - **Trends** (Actions tab) — lists only notable default-branch workflows: red streaks, flaky workflows and median-duration changes of 20% or more. Stable workflows collapse into one "N stable workflows" line with a Show toggle. The tab counter is neutral, since red streaks already count on Failing.
 - **Activity** — a log for today or the last 7 days: red and recovered workflows first, then merged PRs, opened PRs and closed issues, under a compact jump index when several groups are present. Each group has a state icon and a count, including the displayed subset when results are capped. It never repeats what Overview owns.
-- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-alert`), up to 6 items sorted by severity: failing CI on the default branch > urgent security finding (an exposed secret, or a critical or high Dependabot alert; no time, snoozed until its alert counts change) > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time) and sit on `surface-raised`. The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` in the state foreground. The empty state is `check-circle` in `state-ok` with "All clear" and one ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". A failed first load replaces the skeletons with an error empty state and Retry instead of leaving the skeletons visible.
+- **AttentionList** — "Needs attention" followed by a counter of all items (semantic when any item is `state-alert`), up to 6 items sorted by severity: failing CI on the default branch > urgent security finding (an exposed secret, or a critical or high Dependabot alert; no time, snoozed until its alert counts change) > review requested > changes requested on my PR > my PR idle for 7+ days. Failing CI rows show no time (the last push is not the failure time) and sit on `surface-raised`. The row content is a real `<a>` labelled with the reason, subject and repo, and the Eve button sits beside it, never inside; the subject (`title #number`) is `body-medium`, the reason `body-sm` in the state foreground. The empty state is `check-circle` in `state-ok` with "All clear" and one ping. When the last sync failed it never claims that: the icon turns `text-subtle`, there is no ping, and it reads "Nothing pending at 14:32". While security insights load, or are being refetched for a changed repo set, it says it is still checking them, and so does the tray; repos whose Dependabot alerts cannot be read are counted in the text; if they fail, a banner names the gap and offers Retry, and the list never claims "All clear". A failed first load replaces the skeletons with an error empty state and Retry instead of leaving the skeletons visible.
 - **CommandPalette** — `⌘K` / `Ctrl+K`. Groups: Navigation, Repositories, Pull requests, Issues. Fuzzy filter; ↑/↓ moves, Enter opens, Esc closes.
 - **SyncIndicator** — the signal key in the rail plus "2m ago" (`mono`, `text-subtle`) in the titlebar. The key's icon spins while syncing. On error it shows `alert`, with the reason in a tooltip.
 - **AuthScreen** — a centered 400px `panel` offering GitHub OAuth Device Flow (the user code is shown in large `mono` in a sunken well with a copy button) or a personal access token as an alternative.

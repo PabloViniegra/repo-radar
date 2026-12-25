@@ -27,6 +27,7 @@ export type IconName =
   | 'git-pull-request-draft'
   | 'home'
   | 'inbox'
+  | 'inspect'
   | 'issue-closed'
   | 'issue-opened'
   | 'lang-astro'

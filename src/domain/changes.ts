@@ -111,6 +111,19 @@ export function unlistedVisitEvents(events: VisitEvent[], listed: ListedAttentio
   })
 }
 
+export function summarizeVisitEvents(events: VisitEvent[]): string {
+  const count = (kind: VisitEvent['kind']) => events.filter((event) => event.kind === kind).length
+  const failed = count('ci-failed')
+  const recovered = count('ci-recovered')
+  const reviews = count('review')
+
+  return [
+    failed && `${failed} ${failed === 1 ? 'fallo' : 'fallos'} de CI`,
+    recovered && `${recovered} ${recovered === 1 ? 'recuperación' : 'recuperaciones'} de CI`,
+    reviews && `${reviews} ${reviews === 1 ? 'revisión nueva' : 'revisiones nuevas'}`,
+  ].filter(Boolean).join(' · ')
+}
+
 type VisitSnapshot = Pick<DashboardSnapshot, 'repos'> & ReviewSnapshot
 
 export function collectVisitChanges(previous: VisitChanges | null, snapshot: VisitSnapshot, at: string): VisitChanges {
