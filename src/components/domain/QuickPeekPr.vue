@@ -108,6 +108,7 @@ onBeforeUnmount(() => {
         <h3 class="t-label muted">
           Checks ({{ checkCounts.failed }} fallos · {{ checkCounts.pending }} en curso · {{ checkCounts.passed }} ok)
         </h3>
+        <p v-if="detail.totalChecks > checks.length" class="t-caption muted">Se muestran {{ checks.length }} de {{ detail.totalChecks }}. Puede haber fallos en el resto; ábrelo en GitHub para verlos todos.</p>
         <div :class="$style.list">
           <div v-for="check in checks" :key="check.id" :class="$style.item">
             <AppIcon :name="checkState(check).icon" :size="14" :class="$style[`c-${checkState(check).state}`]" />

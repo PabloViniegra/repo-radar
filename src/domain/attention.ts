@@ -37,6 +37,10 @@ function prDetail(pr: PullRequest): string {
   return `${pr.title} #${pr.number}`
 }
 
+function securityId(repo: string): string {
+  return `sec:${repo}`
+}
+
 // The title already names the worst finding, so the subject only adds what it leaves out.
 function securityItem(finding: SecurityFinding): AttentionItem {
   const secrets = finding.secretAlerts > 0
@@ -48,7 +52,7 @@ function securityItem(finding: SecurityFinding): AttentionItem {
   const rest = secrets ? (finding.dependabotTotal ? dependabotText(finding) : '') : finding.dependabotTotal > 1 ? `${finding.dependabotTotal} alertas abiertas en total` : ''
 
   return {
-    id: `sec:${finding.nameWithOwner}`,
+    id: securityId(finding.nameWithOwner),
     state: 'alert',
     icon: 'shield-warning',
     repo: finding.nameWithOwner,
@@ -176,8 +180,10 @@ export function applySnoozes(items: AttentionItem[], keys: readonly string[]): S
   return { active, snoozed: items.length - active.length }
 }
 
-export function liveSnoozes(items: AttentionItem[], keys: readonly string[]): string[] {
+/** Security snoozes of `unknownRepos` survive: GitHub did not say whether their alerts are still open. */
+export function liveSnoozes(items: AttentionItem[], keys: readonly string[], unknownRepos: readonly string[] = []): string[] {
   const current = new Set(items.map(snoozeKey))
+  const unknown = unknownRepos.map((repo) => `${securityId(repo)}@`)
 
-  return keys.filter((k) => current.has(k))
+  return keys.filter((k) => current.has(k) || unknown.some((prefix) => k.startsWith(prefix)))
 }

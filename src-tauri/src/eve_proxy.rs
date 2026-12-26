@@ -23,6 +23,7 @@ const MAX_BODY_BYTES: usize = 10 * 1024 * 1024;
 const MAX_CONCURRENT_CONNS: usize = 32;
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
 const STRIP_REQ_HEADERS: &[&str] = &[
     "host", "origin", "referer", "connection", "content-length", "accept-encoding",
@@ -33,9 +34,13 @@ const STRIP_RESP_HEADERS: &[&str] = &[
     "content-encoding", "cache-control", "access-control-allow-origin", "access-control-expose-headers",
 ];
 
+/// Vite dev server. Any local page could sit on that port once the app is installed, so release builds leave it out.
+#[cfg(debug_assertions)]
+const DEV_ORIGINS: &[&str] = &["http://localhost:1420", "http://127.0.0.1:1420"];
+#[cfg(not(debug_assertions))]
+const DEV_ORIGINS: &[&str] = &[];
+
 const ALLOWED_ORIGINS: &[&str] = &[
-    "http://localhost:1420",
-    "http://127.0.0.1:1420",
     "tauri://localhost",
     "https://tauri.localhost",
     "http://tauri.localhost",
@@ -43,7 +48,8 @@ const ALLOWED_ORIGINS: &[&str] = &[
 
 struct ProxyState {
     port: u16,
-    target: Mutex<Url>,
+    /// Each target keeps its index for the life of the process, so checking one server never redirects a conversation open with another.
+    targets: Mutex<Vec<Url>>,
     client: reqwest::Client,
     active_conns: AtomicUsize,
 }
@@ -64,6 +70,7 @@ fn allowed_origin(origin: Option<&str>) -> Result<Option<&'static str>, ()> {
         None => Ok(None),
         Some(value) => ALLOWED_ORIGINS
             .iter()
+            .chain(DEV_ORIGINS)
             .copied()
             .find(|&allowed| allowed.eq_ignore_ascii_case(value))
             .map(Some)
@@ -90,16 +97,42 @@ fn resolve_upstream_url(target: &Url, path: &str) -> Option<Url> {
         return None;
     }
 
-    let joined = target.join(path).ok()?;
+    let base = match target.path().trim_end_matches('/') {
+        "/eve" | "/eve/v1" => "",
+        other => other,
+    };
+    // A named agent is mounted at `/eve/<name>` and serves `/eve/<name>/v1/...`, without a second `/eve`.
+    let is_named_mount = base.strip_prefix("/eve/").is_some_and(|name| !name.contains('/'));
+    let (forwarded, required) = if is_named_mount {
+        (path.strip_prefix("/eve")?, format!("{base}/"))
+    } else {
+        (path, format!("{base}/eve/"))
+    };
+    let joined = target.join(&format!("{base}{forwarded}")).ok()?;
 
-    if joined.origin() != target.origin() || !joined.path().starts_with("/eve/") {
+    if joined.origin() != target.origin() || !joined.path().starts_with(&required) {
         return None;
     }
 
     Some(joined)
 }
 
-fn ensure_proxy(initial_target: Url) -> Result<&'static ProxyState, AuthError> {
+/// Splits `/<target index>/eve/...` into the index and the path to forward.
+fn split_target_index(path: &str) -> Option<(usize, &str)> {
+    let rest = path.strip_prefix('/')?;
+    let slash = rest.find('/')?;
+
+    Some((rest[..slash].parse().ok()?, &rest[slash..]))
+}
+
+/// Blocks DNS rebinding: a hostile page can resolve its own domain to 127.0.0.1, but not change the Host it sends.
+fn is_loopback_host(host: Option<&str>, port: u16) -> bool {
+    host.and_then(|value| value.rsplit_once(':')).is_some_and(|(name, value)| {
+        (name == "127.0.0.1" || name.eq_ignore_ascii_case("localhost")) && value.parse() == Ok(port)
+    })
+}
+
+fn ensure_proxy() -> Result<&'static ProxyState, AuthError> {
     if let Some(state) = PROXY.get() {
         return Ok(state);
     }
@@ -114,6 +147,8 @@ fn ensure_proxy(initial_target: Url) -> Result<&'static ProxyState, AuthError> {
 
     let client = reqwest::Client::builder()
         .user_agent("repo-radar-desktop")
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(CONNECT_TIMEOUT)
         .build()?;
     let listener = TcpListener::bind("127.0.0.1:0")
         .map_err(|e| AuthError::GitHub(format!("No se pudo iniciar el proxy local de Eve: {e}")))?;
@@ -124,7 +159,7 @@ fn ensure_proxy(initial_target: Url) -> Result<&'static ProxyState, AuthError> {
 
     let state = PROXY.get_or_init(|| ProxyState {
         port,
-        target: Mutex::new(initial_target),
+        targets: Mutex::new(Vec::new()),
         client,
         active_conns: AtomicUsize::new(0),
     });
@@ -220,6 +255,7 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
     let mut content_length: usize = 0;
     let mut is_chunked_request = false;
     let mut request_origin: Option<String> = None;
+    let mut request_host: Option<String> = None;
 
     loop {
         if headers.len() >= MAX_HEADER_COUNT || header_budget == 0 {
@@ -258,10 +294,16 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
                 is_chunked_request = true;
             } else if key.eq_ignore_ascii_case("origin") {
                 request_origin = Some(val.clone());
+            } else if key.eq_ignore_ascii_case("host") {
+                request_host = Some(val.clone());
             }
 
             headers.push((key, val));
         }
+    }
+
+    if !is_loopback_host(request_host.as_deref(), state.port) {
+        return write_simple_error(&mut stream, 403, "Forbidden", None, "Host not allowed");
     }
 
     let Ok(matched_origin) = allowed_origin(request_origin.as_deref()) else {
@@ -276,11 +318,14 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
         return write_simple_error(&mut stream, 501, "Not Implemented", matched_origin, "Chunked request bodies unsupported");
     }
 
-    let Ok(target) = state.target.lock().map(|guard| guard.clone()) else {
+    let Ok(targets) = state.targets.lock().map(|guard| guard.clone()) else {
         return write_simple_error(&mut stream, 502, "Bad Gateway", matched_origin, "Target lock error");
     };
 
-    let Some(upstream_url) = resolve_upstream_url(&target, &path) else {
+    let upstream = split_target_index(&path)
+        .and_then(|(index, eve_path)| resolve_upstream_url(targets.get(index)?, eve_path));
+
+    let Some(upstream_url) = upstream else {
         return write_simple_error(&mut stream, 403, "Forbidden", matched_origin, "Only /eve/* paths are proxied");
     };
 
@@ -319,6 +364,12 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
         };
 
         let status = resp.status();
+
+        if status.is_redirection() && status != StatusCode::NOT_MODIFIED {
+            let _ = write_simple_error(&mut stream, 502, "Bad Gateway", matched_origin, "El servidor de Eve redirige a otra dirección. Configura la dirección final.");
+            return;
+        }
+
         let reason = status.canonical_reason().unwrap_or("OK");
         let bodiless = method.eq_ignore_ascii_case("HEAD")
             || status.is_informational()
@@ -419,17 +470,23 @@ fn handle_connection(state: &'static ProxyState, mut stream: TcpStream) -> std::
     Ok(())
 }
 
-/// Start (or reuse) the local CORS-free Eve proxy pointing at `target_url`.
+/// Start (or reuse) the local CORS-free Eve proxy and return the base URL that forwards to `target_url`.
 #[tauri::command]
 pub fn eve_proxy_url(target_url: String) -> Result<String, AuthError> {
     let validated = validate_target(&target_url)?;
-    let state = ensure_proxy(validated.clone())?;
+    let state = ensure_proxy()?;
 
-    if let Ok(mut guard) = state.target.lock() {
-        *guard = validated;
-    }
+    let mut targets = state
+        .targets
+        .lock()
+        .map_err(|_| AuthError::GitHub("Error sincronizando el proxy local de Eve".into()))?;
 
-    Ok(format!("http://127.0.0.1:{}", state.port))
+    let index = targets.iter().position(|known| *known == validated).unwrap_or_else(|| {
+        targets.push(validated);
+        targets.len() - 1
+    });
+
+    Ok(format!("http://127.0.0.1:{}/{index}", state.port))
 }
 
 #[cfg(test)]
@@ -456,6 +513,101 @@ mod tests {
         assert!(resolve_upstream_url(&target, "/eve/../../admin").is_none());
         assert!(resolve_upstream_url(&target, "//evil.com/eve/v1/session").is_none());
         assert!(resolve_upstream_url(&target, "/admin").is_none());
+    }
+
+    #[test]
+    fn keeps_the_base_path_of_the_target() {
+        let target = validate_target("https://example.com/agents/radar/").unwrap();
+        assert_eq!(
+            resolve_upstream_url(&target, "/eve/v1/health").unwrap().as_str(),
+            "https://example.com/agents/radar/eve/v1/health"
+        );
+        assert!(resolve_upstream_url(&target, "/eve/../../../eve/v1/health").is_none());
+        assert!(resolve_upstream_url(&target, "/eve/%2e%2e/%2e%2e/admin").is_none());
+    }
+
+    #[test]
+    fn maps_eve_mounts_like_the_sdk() {
+        let resolve = |raw: &str, path: &str| {
+            resolve_upstream_url(&validate_target(raw).unwrap(), path).map(|url| url.path().to_owned())
+        };
+        assert_eq!(resolve("https://example.com/eve", "/eve/v1/health").unwrap(), "/eve/v1/health");
+        assert_eq!(resolve("https://example.com/eve/v1", "/eve/v1/health").unwrap(), "/eve/v1/health");
+        assert_eq!(resolve("https://example.com/eve/bot", "/eve/v1/health").unwrap(), "/eve/bot/v1/health");
+        assert!(resolve("https://example.com/eve/bot", "/eve/../other/v1/health").is_none());
+    }
+
+    #[test]
+    fn splits_the_target_index() {
+        assert_eq!(split_target_index("/3/eve/v1/health?x=1"), Some((3, "/eve/v1/health?x=1")));
+        assert_eq!(split_target_index("/eve/v1/health"), None);
+        assert_eq!(split_target_index("/3"), None);
+    }
+
+    #[test]
+    fn only_accepts_loopback_hosts() {
+        assert!(is_loopback_host(Some("127.0.0.1:4000"), 4000));
+        assert!(is_loopback_host(Some("localhost:4000"), 4000));
+        assert!(!is_loopback_host(Some("127.0.0.1:4001"), 4000));
+        assert!(!is_loopback_host(Some("evil.example:4000"), 4000));
+        assert!(!is_loopback_host(None, 4000));
+    }
+
+    /// Sends one raw request through a real proxy and returns the raw response.
+    fn request(proxy: &str, path: &str, host: Option<&str>) -> String {
+        let url = Url::parse(proxy).unwrap();
+        let address = format!("127.0.0.1:{}", url.port().unwrap());
+        let mut stream = TcpStream::connect(&address).unwrap();
+        let base = url.path();
+        let host = host.unwrap_or(&address);
+        write!(stream, "GET {base}{path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer key\r\n\r\n").unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    }
+
+    /// Answers every request with `response` and counts them.
+    fn upstream(response: &'static str) -> (String, &'static AtomicUsize) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        let hits: &'static AtomicUsize = Box::leak(Box::new(AtomicUsize::new(0)));
+
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                hits.fetch_add(1, Ordering::SeqCst);
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                while reader.read_line(&mut line).unwrap() > 2 {
+                    line.clear();
+                }
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+
+        (url, hits)
+    }
+
+    #[test]
+    fn keeps_each_connection_on_its_own_target() {
+        let (first, _) = upstream("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nfirst");
+        let (second, _) = upstream("HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nsecond");
+        let first_proxy = eve_proxy_url(first.clone()).unwrap();
+        let second_proxy = eve_proxy_url(second).unwrap();
+
+        assert!(request(&first_proxy, "/eve/v1/health", None).contains("first"));
+        assert!(request(&second_proxy, "/eve/v1/health", None).contains("second"));
+        assert_eq!(eve_proxy_url(first).unwrap(), first_proxy);
+        assert!(request(&first_proxy, "/eve/v1/health", Some("evil.example")).starts_with("HTTP/1.1 403"));
+    }
+
+    #[test]
+    fn does_not_follow_redirects() {
+        let (elsewhere, hits) = upstream("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let response = format!("HTTP/1.1 302 Found\r\nLocation: {elsewhere}/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let (server, _) = upstream(Box::leak(response.into_boxed_str()));
+
+        assert!(request(&eve_proxy_url(server).unwrap(), "/eve/v1/health", None).starts_with("HTTP/1.1 502"));
+        assert_eq!(hits.load(Ordering::SeqCst), 0);
     }
 
     #[test]

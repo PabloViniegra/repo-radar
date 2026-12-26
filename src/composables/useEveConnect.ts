@@ -21,21 +21,25 @@ export function useEveConnect(onConnected: () => void) {
 
     connecting.value = true
     failure.value = null
-    const withKey = Boolean(keyInput.value.trim())
-
-    if (withKey && !(await agent.saveToken(keyInput.value))) {
-      failure.value = agent.tokenError
-      connecting.value = false
-
-      return
-    }
-
-    settings.eveUrl = url
-    const health = await agent.checkConnection(url, { requireAuth: withKey })
+    const key = keyInput.value.trim()
+    failure.value = await tryConnect(url, key)
     connecting.value = false
 
-    if (health.ok) onConnected()
-    else failure.value = health.message
+    if (!failure.value) onConnected()
+  }
+
+  // Nothing is saved until the server answers, so a failed attempt leaves the working connection alone.
+  async function tryConnect(url: string, key: string): Promise<string | null> {
+    const health = await agent.checkConnection(url, key ? { key, requireAuth: true } : {})
+
+    if (!health.ok) return health.message
+
+    if (key && !(await agent.saveToken(key, url))) return agent.tokenError
+
+    settings.eveUrl = url
+    settings.eveConnected = true
+
+    return null
   }
 
   return { urlInput, keyInput, connecting, failure, urlValid, connect }

@@ -134,8 +134,6 @@ export interface DashboardSnapshot {
   myPrs: PullRequest[]
   assignedPrs: PullRequest[]
   assignedIssues: Issue[]
-  myIssues: Issue[]
-  repoIssues: Issue[]
   rateLimit: RateLimit | null
 }
 
@@ -171,6 +169,7 @@ export interface PullRequestDetail {
   deletions: number
   changedFiles: number
   checks: PrCheck[]
+  totalChecks: number
   files: PrFile[]
   comments: PrComment[]
 }
@@ -213,6 +212,7 @@ export interface SegmentedOption<T> {
 
 export interface WorkflowRunDetail {
   jobs: WorkflowJob[]
+  totalJobs: number
   annotations: WorkflowAnnotation[]
 }
 
@@ -251,4 +251,6 @@ export interface ActivityReport {
   opened: PullRequest[]
   closedIssues: Issue[]
   totals: ActivityTotals
+  /** GitHub left out some results, so an empty list does not mean there was no activity. */
+  incomplete: boolean
 }

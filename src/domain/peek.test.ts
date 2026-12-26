@@ -111,6 +111,7 @@ describe('peek helpers', () => {
 
   it('sorts workflow jobs failing first and summarizes for Eve', () => {
     const detail: WorkflowRunDetail = {
+      totalJobs: 1,
       jobs: [
         {
           id: 1,
@@ -163,6 +164,7 @@ describe('peek helpers', () => {
       additions: 120,
       deletions: 14,
       changedFiles: 4,
+      totalChecks: 1,
       checks: [
         { id: 'c1', name: 'typecheck', status: 'COMPLETED', conclusion: 'FAILURE', url: null },
         { id: 'c2', name: 'lint', status: 'COMPLETED', conclusion: 'SUCCESS', url: null },

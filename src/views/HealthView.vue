@@ -31,7 +31,7 @@ const checklists = computed(() => repoChecklists(dashboard.visibleRepos, dashboa
 const incomplete = computed(() => checklists.value.filter((c) => c.missing.length))
 const abandoned = computed(() => (dashboard.viewer ? abandonedRepos(dashboard.visibleRepos, dashboard.viewer.login, now.value) : []))
 const coverage = computed(() => describeCoverage(dashboard.coverage, ['repos']))
-const unreadable = computed(() => dashboard.repoInsights.filter((insight) => insight.dependabot === null).length)
+const unreadable = computed(() => (dashboard.insightsLoaded ? dashboard.unreadableSecurityCount : 0))
 
 const securityGroups = computed(() => [
   { label: 'Repositorios con alertas urgentes', icon: 'shield-warning', tone: 'alert', rows: dashboard.securityFindings.filter(isUrgentFinding) },

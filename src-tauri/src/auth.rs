@@ -5,6 +5,8 @@
 //! - The token is stored in the OS keychain (macOS Keychain, Windows
 //!   Credential Manager, Secret Service on Linux), never in localStorage.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -13,6 +15,8 @@ const KEYRING_ACCOUNT: &str = "github-token";
 const KEYRING_EVE_ACCOUNT: &str = "eve-token";
 const DEVICE_CODE_URL: &str = "https://github.com/login/device/code";
 const ACCESS_TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const DEVICE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 
 #[derive(Debug, thiserror::Error)]
@@ -63,6 +67,10 @@ fn read_secret(account: &str) -> Result<Option<String>, AuthError> {
     }
 }
 
+fn write_secret(account: &str, secret: &str) -> Result<(), AuthError> {
+    Ok(keyring_entry(account)?.set_password(secret)?)
+}
+
 fn delete_secret(account: &str) -> Result<(), AuthError> {
     match keyring_entry(account)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
@@ -70,9 +78,20 @@ fn delete_secret(account: &str) -> Result<(), AuthError> {
     }
 }
 
+/// The keychain can wait on an unlock prompt, which would freeze the window from the main thread.
+async fn blocking<T: Send + 'static>(
+    task: impl FnOnce() -> Result<T, AuthError> + Send + 'static,
+) -> Result<T, AuthError> {
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|e| AuthError::GitHub(e.to_string()))?
+}
+
 fn http() -> Result<reqwest::Client, AuthError> {
     Ok(reqwest::Client::builder()
         .user_agent("repo-radar-desktop")
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(REQUEST_TIMEOUT)
         .build()?)
 }
 
@@ -120,7 +139,8 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
         .await?;
 
     if let Some(token) = body.get("access_token").and_then(Value::as_str) {
-        keyring_entry(KEYRING_ACCOUNT)?.set_password(token)?;
+        let token = token.to_owned();
+        blocking(move || write_secret(KEYRING_ACCOUNT, &token)).await?;
         return Ok(PollResult::Success);
     }
 
@@ -138,39 +158,35 @@ pub async fn auth_device_poll(client_id: String, device_code: String) -> Result<
 
 #[tauri::command]
 pub async fn auth_get_token() -> Result<Option<String>, AuthError> {
-    tauri::async_runtime::spawn_blocking(|| read_secret(KEYRING_ACCOUNT))
-        .await
-        .map_err(|e| AuthError::GitHub(e.to_string()))?
+    blocking(|| read_secret(KEYRING_ACCOUNT)).await
 }
 
 /// Store a personal access token pasted by the user.
 #[tauri::command]
-pub fn auth_set_token(token: String) -> Result<(), AuthError> {
-    keyring_entry(KEYRING_ACCOUNT)?.set_password(token.trim())?;
-    Ok(())
+pub async fn auth_set_token(token: String) -> Result<(), AuthError> {
+    blocking(move || write_secret(KEYRING_ACCOUNT, token.trim())).await
 }
 
 #[tauri::command]
-pub fn auth_logout() -> Result<(), AuthError> {
-    delete_secret(KEYRING_ACCOUNT)
+pub async fn auth_logout() -> Result<(), AuthError> {
+    blocking(|| delete_secret(KEYRING_ACCOUNT)).await
 }
 
 #[tauri::command]
-pub fn eve_get_token() -> Result<Option<String>, AuthError> {
-    read_secret(KEYRING_EVE_ACCOUNT)
+pub async fn eve_get_token() -> Result<Option<String>, AuthError> {
+    blocking(|| read_secret(KEYRING_EVE_ACCOUNT)).await
 }
 
 #[tauri::command]
-pub fn eve_set_token(token: String) -> Result<(), AuthError> {
-    let trimmed = token.trim();
-    if trimmed.is_empty() {
-        return eve_delete_token();
-    }
-    keyring_entry(KEYRING_EVE_ACCOUNT)?.set_password(trimmed)?;
-    Ok(())
+pub async fn eve_set_token(token: String) -> Result<(), AuthError> {
+    blocking(move || match token.trim() {
+        "" => delete_secret(KEYRING_EVE_ACCOUNT),
+        trimmed => write_secret(KEYRING_EVE_ACCOUNT, trimmed),
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn eve_delete_token() -> Result<(), AuthError> {
-    delete_secret(KEYRING_EVE_ACCOUNT)
+pub async fn eve_delete_token() -> Result<(), AuthError> {
+    blocking(|| delete_secret(KEYRING_EVE_ACCOUNT)).await
 }

@@ -20,3 +20,13 @@ export function writeStoredJson<T>(key: string, value: T): void {
     /* storage unavailable: state stays in memory */
   }
 }
+
+export function removeStoredByPrefix(prefix: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(prefix)) localStorage.removeItem(key)
+    }
+  } catch {
+    /* storage unavailable: nothing was persisted */
+  }
+}

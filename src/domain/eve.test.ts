@@ -239,6 +239,7 @@ describe('buildClientContext with enriched detail', () => {
         kind: 'run',
         run: sampleRun,
         detail: {
+          totalJobs: 1,
           jobs: [
             {
               id: 1,
@@ -277,6 +278,7 @@ describe('buildClientContext with enriched detail', () => {
           additions: 40,
           deletions: 5,
           changedFiles: 2,
+          totalChecks: 1,
           checks: [{ id: 'chk-1', name: 'build', status: 'COMPLETED', conclusion: 'FAILURE', url: null }],
           files: [{ path: 'src/a.ts', additions: 40, deletions: 5 }],
           comments: [],

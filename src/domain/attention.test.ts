@@ -152,4 +152,11 @@ describe('snoozing', () => {
 
     expect(liveSnoozes([pr('2026-01-01T00:00:00Z')], keys)).toEqual([snoozeKey(pr('2026-01-01T00:00:00Z'))])
   })
+
+  it('keeps a security snooze while GitHub cannot report the alerts of that repo', () => {
+    const keys = [snoozeKey(sec('1:0:'))]
+
+    expect(liveSnoozes([], keys, ['o/r'])).toEqual(keys)
+    expect(liveSnoozes([], keys, ['o/r2'])).toEqual([])
+  })
 })

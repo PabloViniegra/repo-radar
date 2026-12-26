@@ -42,7 +42,10 @@ export function rerunMode(run: WorkflowRun): RerunMode | null {
   return isRunFailed(run) ? 'failed' : 'all'
 }
 
-const PR_EVENTS = new Set(['pull_request', 'pull_request_target'])
+/** Covers `pull_request`, `pull_request_target` and the review events. */
+export function isPullRequestEvent(event: string): boolean {
+  return event.startsWith('pull_request')
+}
 
 // GitHub empties `pull_requests` once a PR closes, and tag pushes report the tag as `head_branch`.
 // So the default branch and open PR branches get their own slot, while tags and PR-less branches
@@ -51,7 +54,7 @@ export function latestRuns(runs: WorkflowRun[]): WorkflowRun[] {
   const seen = new Map<string, WorkflowRun>()
 
   for (const run of [...runs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
-    if (PR_EVENTS.has(run.event) && !run.hasOpenPr) continue
+    if (isPullRequestEvent(run.event) && !run.hasOpenPr) continue
 
     const workflow = `${run.repo}|${run.name}`
 

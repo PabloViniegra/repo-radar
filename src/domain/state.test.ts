@@ -156,6 +156,7 @@ describe('pull requests and issues', () => {
   it('distinguishes issues closed as not planned from completed ones', () => {
     expect(issueMeta(issue({})).state).toBe('ok')
     expect(issueMeta(issue({ state: 'CLOSED', stateReason: 'NOT_PLANNED' }))).toMatchObject({ state: 'idle', label: 'No planeado' })
+    expect(issueMeta(issue({ state: 'CLOSED', stateReason: 'DUPLICATE' }))).toMatchObject({ state: 'idle', label: 'Duplicado' })
     expect(issueMeta(issue({ state: 'CLOSED', stateReason: 'COMPLETED' })).state).toBe('done')
     expect(issueMeta(issue({ state: 'CLOSED', stateReason: null })).state).toBe('done')
   })

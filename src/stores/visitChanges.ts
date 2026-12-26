@@ -3,10 +3,12 @@ import { computed, shallowRef } from 'vue'
 import { collectVisitChanges, type VisitChanges } from '@/domain/changes'
 import { isPlainObject } from '@/domain/guards'
 import type { DashboardSnapshot } from '@/domain/types'
-import { readStoredJson, writeStoredJson } from '@/platform/storage'
+import { readStoredJson, removeStoredByPrefix, writeStoredJson } from '@/platform/storage'
+
+const KEY_PREFIX = 'repo-radar:visit-changes:v1:'
 
 function storageKey(login: string): string {
-  return `repo-radar:visit-changes:v1:${login.toLowerCase()}`
+  return `${KEY_PREFIX}${login.toLowerCase()}`
 }
 
 export function isVisitChanges(value: unknown): value is VisitChanges {
@@ -46,5 +48,10 @@ export const useVisitChangesStore = defineStore('visitChanges', () => {
     state.value = null
   }
 
-  return { events, observe, markSeen, reset }
+  function forget(): void {
+    reset()
+    removeStoredByPrefix(KEY_PREFIX)
+  }
+
+  return { events, observe, markSeen, reset, forget }
 })

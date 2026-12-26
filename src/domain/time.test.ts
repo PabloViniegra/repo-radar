@@ -32,6 +32,7 @@ describe('relativeTime', () => {
     expect(relativeTime(before(29 * DAY), REF)).toBe('hace 29d')
     expect(relativeTime(before(30 * DAY), REF)).toBe('hace 1 mes')
     expect(relativeTime(before(330 * DAY), REF)).toBe('hace 11 meses')
+    expect(relativeTime(before(362 * DAY), REF)).toBe('hace 1 año')
     expect(relativeTime(before(365 * DAY), REF)).toBe('hace 1 año')
     expect(relativeTime(before(800 * DAY), REF)).toBe('hace 2 años')
   })

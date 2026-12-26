@@ -37,6 +37,7 @@ const historical = computed(() => runRef.value.attempt < current.value.attempt)
 const rerun = computed(() => confirmed.value && !historical.value ? rerunMode(current.value) : null)
 const requested = useWorkflowRerunStatus(() => current.value)
 const jobs = computed(() => sortJobs(query.data.value?.jobs ?? []))
+const totalJobs = computed(() => query.data.value?.totalJobs ?? 0)
 const failure = computed(() => props.focusFailure ? failureLocation(jobs.value) : null)
 const annotations = computed(() => query.data.value?.annotations ?? [])
 const prompts = computed(() => (agent.configured ? eveQuickPrompts({ kind: 'run', run: runRef.value }) : []))
@@ -103,7 +104,8 @@ watchEffect(() => {
           class="t-label muted"
           :tabindex="focusFailure && !failure ? -1 : undefined"
           :data-failure-target="focusFailure && !failure || undefined"
-        >Jobs ({{ jobs.length }})</h3>
+        >Jobs ({{ totalJobs > jobs.length ? `${jobs.length} de ${totalJobs}` : jobs.length }})</h3>
+        <p v-if="totalJobs > jobs.length" class="t-caption muted">Puede haber fallos en los jobs que no se muestran. Ábrelo en GitHub para verlos todos.</p>
         <div v-if="!jobs.length" class="t-body-sm subtle">Sin jobs registrados para esta ejecución.</div>
         <div v-else :class="$style.list">
           <div v-for="job in jobs" :key="job.id" :class="$style.card">

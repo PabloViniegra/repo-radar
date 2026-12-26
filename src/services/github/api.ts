@@ -35,7 +35,7 @@ import {
 import { isJobFailing, safeExternalUrl, splitRepo } from '@/domain/peek'
 import { activitySearches } from '@/domain/activity'
 import { isAlertSeverity, rulesetProtects, SECRET_ALERTS_PAGE } from '@/domain/health'
-import type { RerunMode, RunAttempt } from '@/domain/runs'
+import { isPullRequestEvent, type RerunMode, type RunAttempt } from '@/domain/runs'
 import type {
   ActivityReport,
   DashboardSnapshot,
@@ -231,8 +231,6 @@ export async function fetchDashboard(token: string, options: FetchDashboardOptio
     myPrs: (personalPrs.myPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedPrs: (personalPrs.assignedPrs?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
     assignedIssues: (assignedIssues.assignedIssues?.nodes ?? []).filter(isNode<RawIssue>).map(mapIssue),
-    myIssues: [],
-    repoIssues: [],
     rateLimit: reviews.rateLimit,
   }
 }
@@ -290,7 +288,8 @@ export async function fetchWorkflowRuns(token: string, repos: Pick<Repo, 'nameWi
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         startedAt: r.run_started_at ?? null,
-        isDefaultBranch: r.head_branch === repo.defaultBranch,
+        // A fork's PR can come from a branch that is also called `main`.
+        isDefaultBranch: r.head_branch === repo.defaultBranch && !isPullRequestEvent(r.event),
         hasOpenPr: !!r.pull_requests?.length,
       }))
     } catch (err) {
@@ -368,7 +367,7 @@ export async function fetchPullRequestDetail(token: string, pr: PullRequest): Pr
 
   if (!node) throw new GitHubError('other', `No se encontró el PR #${pr.number}.`)
 
-  const contexts = node.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? []
+  const contexts = node.commits.nodes[0]?.commit.statusCheckRollup?.contexts
 
   return {
     body: node.body,
@@ -378,7 +377,8 @@ export async function fetchPullRequestDetail(token: string, pr: PullRequest): Pr
     additions: node.additions,
     deletions: node.deletions,
     changedFiles: node.changedFiles,
-    checks: contexts.filter((c): c is RawCheckContext => c !== null).map(mapCheckContext),
+    checks: (contexts?.nodes ?? []).filter((c): c is RawCheckContext => c !== null).map(mapCheckContext),
+    totalChecks: contexts?.totalCount ?? 0,
     files: (node.files?.nodes ?? []).filter((f): f is NonNullable<typeof f> => f !== null),
     comments: (node.comments?.nodes ?? [])
       .filter((c): c is NonNullable<typeof c> => c !== null)
@@ -394,7 +394,7 @@ export async function fetchPullRequestDetail(token: string, pr: PullRequest): Pr
 export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): Promise<WorkflowRunDetail> {
   const detailPath = `/repos/${run.repo}/actions/runs/${run.id}/attempts/${run.attempt}`
 
-  const { data } = await rest<RawWorkflowJobsResponse>(token, `${detailPath}/jobs?per_page=30`)
+  const { data } = await rest<RawWorkflowJobsResponse>(token, `${detailPath}/jobs?per_page=100`)
 
   const jobs: WorkflowJob[] = data.jobs.map((job) => ({
     id: job.id,
@@ -434,7 +434,7 @@ export async function fetchWorkflowRunDetail(token: string, run: WorkflowRun): P
     })
   ).flat()
 
-  return { jobs, annotations }
+  return { jobs, totalJobs: data.total_count, annotations }
 }
 
 function hasEntry(tree: RawRepoInsight['root'], pattern: RegExp): boolean {
@@ -502,7 +502,13 @@ export async function fetchRepoInsights(token: string, repoIds: string[]): Promi
 }
 
 export async function fetchActivity(token: string, since: string): Promise<ActivityReport> {
-  const data = await graphql<ActivitySearchResponse>(token, ACTIVITY_SEARCH_QUERY, { ...activitySearches(since) })
+  let incomplete = false
+
+  const data = await graphql<ActivitySearchResponse>(token, ACTIVITY_SEARCH_QUERY, { ...activitySearches(since) }, {
+    onPartialErrors: () => {
+      incomplete = true
+    },
+  })
 
   return {
     merged: (data.merged?.nodes ?? []).filter(isNode<RawPr>).map(mapPr),
@@ -513,5 +519,6 @@ export async function fetchActivity(token: string, since: string): Promise<Activ
       opened: data.opened?.issueCount ?? 0,
       closedIssues: data.closedIssues?.issueCount ?? 0,
     },
+    incomplete: incomplete || !data.merged?.nodes || !data.opened?.nodes || !data.closedIssues?.nodes,
   }
 }

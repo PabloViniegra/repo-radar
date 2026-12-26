@@ -17,7 +17,7 @@ import { describeSyncError, showsErrorBanner } from '@/domain/errors'
 import { activitySince, activitySummary, ciBreakages, ciRecoveries, type ActivityPeriod } from '@/domain/activity'
 import type { StateMeta } from '@/domain/state'
 import { relativeTime } from '@/domain/time'
-import type { SegmentedOption } from '@/domain/types'
+import type { SegmentedOption, SyncError } from '@/domain/types'
 
 const PERIODS: SegmentedOption<ActivityPeriod>[] = [
   { id: 'day', label: 'Hoy' },
@@ -34,6 +34,7 @@ const query = useActivityQuery(since)
 
 const report = computed(() => query.data.value)
 const error = computed(() => (query.error.value ? describeSyncError(toSyncError(query.error.value)) : null))
+const incompleteError: SyncError = { kind: 'other', message: 'GitHub devolvió la actividad incompleta. Puede faltar algo en esta vista.' }
 const recoveries = computed(() => ciRecoveries(dashboard.runs, since.value))
 const breakages = computed(() => ciBreakages(dashboard.workflowInsights, since.value))
 const summary = computed(() => (report.value ? activitySummary(report.value.totals, recoveries.value.length, breakages.value.length) : ''))
@@ -52,6 +53,9 @@ const groups = computed(() => {
   ] as const).filter(group => group.listed > 0 || group.total > 0)
 })
 
+// The previous period's empty result says nothing about the one being loaded.
+const loadingEmpty = computed(() => (report.value ? query.isPlaceholderData.value && !groups.value.length : !error.value))
+
 function jumpTo(id: string) {
   const heading = document.getElementById(id)
 
@@ -67,9 +71,10 @@ function jumpTo(id: string) {
       <SegmentedControl v-model="period" :options="PERIODS" label="Periodo" />
     </header>
     <ErrorBanner v-if="showsErrorBanner(error, !!report)" :error="error" @retry="query.refetch()" />
-    <SkeletonRows v-if="!report && !error" />
-    <EmptyState v-else-if="report && !groups.length" icon="inbox" :title="period === 'day' ? 'Sin actividad hoy' : 'Sin actividad en los últimos 7 días'" />
-    <template v-else-if="report">
+    <ErrorBanner v-else-if="report?.incomplete" :error="incompleteError" @retry="query.refetch()" />
+    <SkeletonRows v-if="loadingEmpty" />
+    <EmptyState v-else-if="report && !groups.length && !report.incomplete" icon="inbox" :title="period === 'day' ? 'Sin actividad hoy' : 'Sin actividad en los últimos 7 días'" />
+    <template v-else-if="report && groups.length">
       <nav v-if="groups.length > 1" :class="$style.index" :aria-label="summary">
         <button
           v-for="group in groups"

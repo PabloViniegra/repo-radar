@@ -341,7 +341,8 @@ export const PR_DETAIL_QUERY = /* GraphQL */ `
           nodes {
             commit {
               statusCheckRollup {
-                contexts(first: 30) {
+                contexts(first: 100) {
+                  totalCount
                   nodes {
                     __typename
                     ... on CheckRun {
@@ -401,7 +402,7 @@ export interface RawPrDetailResponse {
         nodes: {
           commit: {
             statusCheckRollup: {
-              contexts: { nodes: (RawCheckContext | null)[] }
+              contexts: { totalCount: number; nodes: (RawCheckContext | null)[] }
             } | null
           }
         }[]

@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
   enableAutoMerge,
   fetchActivity,
@@ -31,6 +31,14 @@ function requireToken(token: string | null): string {
   return token
 }
 
+// Signing out empties the query cache, but a mounted observer still remembers the previous account's query.
+function useKeepSessionData() {
+  const cache = useQueryClient().getQueryCache()
+
+  return <T>(previous: T | undefined, query: { queryHash: string } | undefined): T | undefined =>
+    query && cache.get(query.queryHash) === query ? previous : undefined
+}
+
 function usePollInterval(): Readonly<Ref<number>> {
   const settings = useSettingsStore()
 
@@ -56,6 +64,8 @@ export function useDashboardQuery() {
 
       const snapshot = await fetchDashboard(token, {
         onRepoCandidates: (candidates) => {
+          if (auth.token !== token) return
+
           const selected = actionsCandidates(candidates, settings.pinned, settings.actionsRepoLimit)
           const names = selected.map((r) => r.nameWithOwner)
           const key = names.join('\n')
@@ -108,6 +118,7 @@ export function useSecondaryIssuesQuery() {
 
 export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
   const auth = useAuthStore()
+  const keepSessionData = useKeepSessionData()
   const settings = useSettingsStore()
 
   const candidates = computed(() => actionsCandidates(repos.value ?? [], settings.pinned, settings.actionsRepoLimit))
@@ -135,7 +146,7 @@ export function useWorkflowRunsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
     enabled: () => !!auth.token && repos.value !== undefined,
     initialData: () => cached()?.data.result,
     initialDataUpdatedAt: () => cached()?.updatedAt,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSessionData,
     refetchInterval: usePollInterval(),
     refetchIntervalInBackground: true,
   })
@@ -159,7 +170,7 @@ export function useRerunWorkflowRun(run: () => WorkflowRun) {
     mutationFn: ({ run, mode }: { run: WorkflowRun; mode: RerunMode }) => rerunWorkflowRun(requireToken(auth.token), run, mode),
     onSuccess: (_data, { run }) => {
       void client.invalidateQueries({ queryKey: githubKeys.workflowRunsAll() })
-      void client.invalidateQueries({ queryKey: githubKeys.runDetail(run.repo, run.id) })
+      void client.invalidateQueries({ queryKey: githubKeys.runDetailAll(run.repo, run.id) })
     },
   }))
 }
@@ -196,9 +207,10 @@ export function useWorkflowRunDetailQuery(run: Readonly<Ref<WorkflowRun>>) {
   const auth = useAuthStore()
 
   return useQuery({
-    queryKey: () => githubKeys.runDetail(run.value.repo, run.value.id, run.value.attempt),
+    queryKey: () => githubKeys.runDetail(run.value),
     queryFn: () => fetchWorkflowRunDetail(requireToken(auth.token), run.value),
     enabled: () => !!auth.token,
+    placeholderData: (previous, query) => (query?.queryKey[3] === run.value.id && query.queryKey[4] === run.value.attempt ? previous : undefined),
     staleTime: MINUTE_MS,
   })
 }
@@ -229,6 +241,7 @@ interface CachedRepoInsights {
 // Repo hygiene and security alerts change slowly; a 30-minute cadence keeps secret-scanning REST calls rare.
 export function useRepoInsightsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
   const auth = useAuthStore()
+  const keepSessionData = useKeepSessionData()
   // Sorted because the repo list is ordered by last push, which would otherwise change the key on every push.
   const ids = computed(() => (repos.value ?? []).filter((r) => !r.isArchived).map((r) => r.id).sort())
   const idsKey = computed(() => ids.value.join('\n'))
@@ -253,7 +266,7 @@ export function useRepoInsightsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
     enabled: () => !!auth.token && repos.value !== undefined,
     initialData: () => cached()?.data.insights,
     initialDataUpdatedAt: () => cached()?.updatedAt,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSessionData,
     staleTime: INSIGHTS_INTERVAL_MS,
     refetchInterval: INSIGHTS_INTERVAL_MS,
   })
@@ -261,12 +274,13 @@ export function useRepoInsightsQuery(repos: Readonly<Ref<Repo[] | undefined>>) {
 
 export function useActivityQuery(since: Readonly<Ref<string>>) {
   const auth = useAuthStore()
+  const keepSessionData = useKeepSessionData()
 
   return useQuery({
     queryKey: () => githubKeys.activity(since.value),
     queryFn: () => fetchActivity(requireToken(auth.token), since.value),
     enabled: () => !!auth.token,
-    placeholderData: keepPreviousData,
+    placeholderData: keepSessionData,
     refetchInterval: usePollInterval(),
   })
 }

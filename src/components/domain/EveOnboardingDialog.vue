@@ -72,7 +72,7 @@ onBeforeUnmount(hide)
           <div :class="$style.body">
             <p id="eve-onboarding-lead" class="t-body-sm muted" :class="$style.lead">
               Eve es un asistente que analiza tus pull requests y fallos de CI desde un panel lateral que abres con <KbdKey>{{ isMac ? '⌘ J' : 'Ctrl J' }}</KbdKey>.
-              Se ejecuta en tu propio servidor de Vercel; Repo Radar solo le envía lo que preguntes y el elemento que elijas.
+              Se ejecuta en tu propio servidor de Vercel; Repo Radar solo le envía lo que preguntes, el elemento que elijas y tu usuario de GitHub.
             </p>
 
             <section :class="$style.section" aria-labelledby="eve-onboarding-steps">

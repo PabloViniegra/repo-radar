@@ -21,6 +21,8 @@ interface PersistedSettings {
   clientId: string
   eveUrl: string
   eveConnected: boolean
+  /** Server the key in the keychain was saved for; empty until a key is stored. */
+  eveKeyOrigin: string
 }
 
 const KEY = 'repo-radar:settings'
@@ -38,6 +40,7 @@ const defaults: PersistedSettings = {
   clientId: import.meta.env.VITE_GITHUB_CLIENT_ID ?? '',
   eveUrl: DEFAULT_EVE_URL,
   eveConnected: false,
+  eveKeyOrigin: '',
 }
 
 function isThemePref(value: unknown): value is ThemePref {
@@ -59,6 +62,7 @@ export function isSettingsPatch(value: unknown): value is Partial<PersistedSetti
     && (!('clientId' in value) || isString(value.clientId))
     && (!('eveUrl' in value) || isString(value.eveUrl))
     && (!('eveConnected' in value) || isBoolean(value.eveConnected))
+    && (!('eveKeyOrigin' in value) || isString(value.eveKeyOrigin))
 }
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -76,6 +80,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const clientId = ref(initial.clientId)
   const eveUrl = ref(initial.eveUrl)
   const eveConnected = ref(initial.eveConnected)
+  const eveKeyOrigin = ref(initial.eveKeyOrigin)
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   const systemDark = ref(media.matches)
   media.addEventListener('change', (e) => (systemDark.value = e.matches))
@@ -89,7 +94,7 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   watch(
-    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl, eveConnected],
+    [theme, pollMinutes, actionsRepoLimit, showArchived, showForks, showBotPrs, notifications, characterShortcuts, pinned, clientId, eveUrl, eveConnected, eveKeyOrigin],
     () => {
       const data: PersistedSettings = {
         theme: theme.value,
@@ -104,6 +109,7 @@ export const useSettingsStore = defineStore('settings', () => {
         clientId: clientId.value,
         eveUrl: eveUrl.value,
         eveConnected: eveConnected.value,
+        eveKeyOrigin: eveKeyOrigin.value,
       }
 
       writeStoredJson(KEY, data)
@@ -136,6 +142,7 @@ export const useSettingsStore = defineStore('settings', () => {
     clientId,
     eveUrl,
     eveConnected,
+    eveKeyOrigin,
     isPinned,
     togglePin,
   }

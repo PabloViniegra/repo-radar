@@ -23,6 +23,12 @@ function failure(what: string, recovery: string, detail: string): AuthError {
   return { message: `${what}. ${recovery}`, detail: detail.trim() || undefined }
 }
 
+interface DevicePoll {
+  flow: number
+  clientId: string
+  deviceCode: string
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const queryClient = useQueryClient()
   const status = ref<Status>('loading')
@@ -31,6 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
   const device = ref<DeviceCode | null>(null)
   const polling = ref(false)
   let pollTimer: ReturnType<typeof setTimeout> | null = null
+  let currentFlow = 0
 
   async function init(): Promise<void> {
     try {
@@ -47,6 +54,8 @@ export const useAuthStore = defineStore('auth', () => {
     const candidate = raw.trim()
 
     if (!candidate) return
+
+    cancelDeviceFlow()
 
     try {
       const missing = missingScopes(await verifyToken(candidate))
@@ -71,39 +80,53 @@ export const useAuthStore = defineStore('auth', () => {
   async function startDeviceFlow(clientId: string): Promise<void> {
     error.value = null
     cancelDeviceFlow()
+    const flow = currentFlow
 
     try {
-      device.value = await authCommands.deviceStart(clientId, OAUTH_SCOPES)
-      openExternal(device.value.verification_uri)
+      const code = await authCommands.deviceStart(clientId, OAUTH_SCOPES)
+
+      if (flow !== currentFlow) return
+
+      device.value = code
+      openExternal(code.verification_uri)
       polling.value = true
-      schedulePoll(clientId, device.value.interval)
+      schedulePoll({ flow, clientId, deviceCode: code.device_code }, code.interval)
     } catch (err) {
+      if (flow !== currentFlow) return
+
       error.value = failure('No se pudo iniciar sesión en GitHub', 'Comprueba el Client ID y tu conexión, e inténtalo de nuevo.', err instanceof Error ? err.message : String(err))
     }
   }
 
-  function schedulePoll(clientId: string, intervalSec: number): void {
-    pollTimer = setTimeout(() => poll(clientId, intervalSec), intervalSec * 1000)
+  function schedulePoll(request: DevicePoll, intervalSec: number): void {
+    pollTimer = setTimeout(() => poll(request, intervalSec), intervalSec * 1000)
   }
 
-  async function poll(clientId: string, intervalSec: number): Promise<void> {
-    if (!device.value || !polling.value) return
-
+  async function poll(request: DevicePoll, intervalSec: number): Promise<void> {
     try {
-      const result = await authCommands.devicePoll(clientId, device.value.device_code)
+      const result = await authCommands.devicePoll(request.clientId, request.deviceCode)
+
+      if (request.flow !== currentFlow) {
+        if (result.status === 'success') await discardLateToken()
+
+        return
+      }
 
       switch (result.status) {
         case 'pending':
-          return schedulePoll(clientId, intervalSec)
+          return schedulePoll(request, intervalSec)
         case 'slow_down':
-          return schedulePoll(clientId, result.interval + 1)
-        case 'success':
-          polling.value = false
-          device.value = null
-          token.value = await authCommands.getToken()
-          status.value = token.value ? 'signed-in' : 'signed-out'
+          return schedulePoll(request, result.interval + 1)
+        case 'success': {
+          const stored = await authCommands.getToken()
 
-          return
+          if (request.flow !== currentFlow) return await discardLateToken()
+
+          token.value = stored
+          status.value = stored ? 'signed-in' : 'signed-out'
+          break
+        }
+
         case 'expired':
           error.value = { message: 'El código caducó antes de introducirlo. Empieza de nuevo para obtener otro.' }
           break
@@ -112,29 +135,50 @@ export const useAuthStore = defineStore('auth', () => {
           break
       }
     } catch (err) {
+      if (request.flow !== currentFlow) return
+
       error.value = failure('Se interrumpió el inicio de sesión en GitHub', 'Empieza de nuevo.', err instanceof Error ? err.message : String(err))
     }
 
     cancelDeviceFlow()
   }
 
+  // Rust stores the token before the poll returns, so a flow cancelled meanwhile leaves one in the keychain.
+  async function discardLateToken(): Promise<void> {
+    try {
+      await (token.value ? authCommands.setToken(token.value) : authCommands.logout())
+    } catch (err) {
+      error.value = failure('No se pudo borrar del llavero el token de un inicio de sesión cancelado', 'Revoca el acceso de Repo Radar en GitHub.', err instanceof Error ? err.message : String(err))
+    }
+  }
+
   function cancelDeviceFlow(): void {
+    currentFlow += 1
+
     if (pollTimer) clearTimeout(pollTimer)
     pollTimer = null
     polling.value = false
     device.value = null
   }
 
-  async function signOut(): Promise<void> {
+  /** Resolves to false, keeping the session, when the token could not be removed from the keychain. */
+  async function signOut(): Promise<boolean> {
+    error.value = null
     cancelDeviceFlow()
 
     try {
       await authCommands.logout()
-    } finally {
-      token.value = null
-      status.value = 'signed-out'
-      queryClient.clear()
+    } catch (err) {
+      error.value = failure('No se pudo borrar tu token del llavero del sistema', 'La sesión sigue abierta; inténtalo de nuevo.', err instanceof Error ? err.message : String(err))
+
+      return false
     }
+
+    token.value = null
+    status.value = 'signed-out'
+    queryClient.clear()
+
+    return true
   }
 
   /** Called by the data layer when GitHub returns 401. */

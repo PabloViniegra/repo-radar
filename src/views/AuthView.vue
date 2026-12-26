@@ -15,6 +15,11 @@ const settings = useSettingsStore()
 const mode = ref<'device' | 'token'>(settings.clientId ? 'device' : 'token')
 const pulseDot = useTemplateRef<HTMLElement>('pulseDot')
 
+function useToken(): void {
+  auth.cancelDeviceFlow()
+  mode.value = 'token'
+}
+
 useAnimation(pulseDot, (el, reduced) => {
   if (!reduced) pulse(el)
 })
@@ -65,7 +70,7 @@ useAnimation(pulseDot, (el, reduced) => {
           </AppButton>
           <p class="t-caption subtle">Permisos solicitados: <span class="t-mono">{{ OAUTH_SCOPES }}</span></p>
         </template>
-        <button class="t-body-sm" :class="$style.switch" @click="mode = 'token'">Usar un token de acceso personal</button>
+        <button class="t-body-sm" :class="$style.switch" @click="useToken">Usar un token de acceso personal</button>
       </template>
       <template v-else>
         <TokenSignIn />

@@ -41,7 +41,11 @@ export const useOverviewStore = defineStore('overview', () => {
     attentionSkeleton.value = { rows: Math.max(1, rows), height }
   }
 
+  function forgetAttentionSize(): void {
+    attentionSkeleton.value = DEFAULT_ATTENTION_SKELETON
+  }
+
   watch(attentionSkeleton, (value) => writeStoredJson(ATTENTION_SKELETON_KEY, value))
 
-  return { scope, sort, filter, attentionSkeleton, cycleScope, rememberAttentionSize }
+  return { scope, sort, filter, attentionSkeleton, cycleScope, rememberAttentionSize, forgetAttentionSize }
 })

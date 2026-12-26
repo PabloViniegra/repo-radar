@@ -11,6 +11,7 @@ import AgentActivityBar from './AgentActivityBar.vue'
 import AgentComposer from './AgentComposer.vue'
 import AgentMessageItem from './AgentMessageItem.vue'
 import { buildClientContext, describeActivity, EVE_STARTER_PROMPTS, formatContextLabel, type InteractionAnswer } from '@/domain/eve'
+import { useEveRecovery } from '@/composables/useEveRecovery'
 import type { SyncError } from '@/domain/types'
 import { buildEveHeaders } from '@/services/eve/client'
 import { useAgentStore } from '@/stores/agent'
@@ -31,7 +32,7 @@ const initialSession = agentStore.sessionFor(props.sessionKey)
 
 const eve = useEveAgent({
   baseUrl: props.baseUrl,
-  headers: buildEveHeaders(() => agentStore.readToken()),
+  headers: buildEveHeaders(() => agentStore.readTokenFor(props.sessionKey)),
   initialSession,
   resume: Boolean(initialSession),
   onSessionChange: (session) => agentStore.persistSession(props.sessionKey, session),
@@ -109,6 +110,8 @@ function resetSession(): void {
   agentStore.persistSession(props.sessionKey, undefined)
 }
 
+const { canResume, canReset, recover } = useEveRecovery(eve, resetSession)
+
 function openSettings(): void {
   agentStore.hide()
   router.push('/settings')
@@ -148,14 +151,14 @@ onBeforeUnmount(() => agentStore.setBusy(false))
       </div>
       <div :class="$style.actions">
         <AppButton v-if="isBusy" size="sm" variant="ghost" icon="stop" label="Cancelar turno" icon-only @click="handleCancel()" />
-        <AppButton size="sm" variant="ghost" icon="plus" label="Nueva sesión" icon-only :disabled="isBusy" @click="resetSession" />
+        <AppButton size="sm" variant="ghost" icon="plus" label="Nueva sesión" icon-only :disabled="!canReset" @click="resetSession" />
         <AppButton size="sm" variant="ghost" icon="gear" label="Configurar Eve" icon-only @click="openSettings" />
         <AppButton size="sm" variant="ghost" icon="x" label="Cerrar panel" icon-only @click="agentStore.hide()" />
       </div>
     </header>
 
     <div v-if="bannerError" :class="$style.banner">
-      <ErrorBanner :error="bannerError" @retry="resetSession" />
+      <ErrorBanner :error="bannerError" :action-label="canResume ? 'Reconectar' : 'Descartar'" @retry="recover" />
     </div>
 
     <div ref="feedEl" :class="$style.feed" role="log" tabindex="0" aria-label="Conversación">

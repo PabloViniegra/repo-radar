@@ -51,7 +51,7 @@ function stubViewport(): void {
 function snapshotOf(repos: Repo[]): DashboardSnapshot {
   return {
     viewer: { login: 'test', name: null, avatarUrl: '' },
-    repos, reviewRequested: [], myPrs: [], assignedPrs: [], assignedIssues: [], myIssues: [], repoIssues: [], rateLimit: null,
+    repos, reviewRequested: [], myPrs: [], assignedPrs: [], assignedIssues: [], rateLimit: null,
   }
 }
 
@@ -185,11 +185,12 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
   queryClient.setQueryData<DashboardSnapshot>(githubKeys.dashboard(), {
     viewer: { login: 'test-focus', name: null, avatarUrl: '' },
     repos: [failingRepo], reviewRequested: [], myPrs: [], assignedPrs: [],
-    assignedIssues: [], myIssues: [], repoIssues: [], rateLimit: null,
+    assignedIssues: [], rateLimit: null,
   })
   queryClient.setQueryData(githubKeys.workflowRuns([run.repo]), { runs: [previous, run], rateLimit: null })
 
   const oldDetail: WorkflowRunDetail = {
+    totalJobs: 1,
     jobs: [{
       id: 8, name: 'Intento anterior', url: run.url, status: 'completed', conclusion: 'failure', startedAt: null, completedAt: null,
       steps: [{ number: 9, name: 'Paso del intento anterior', status: 'completed', conclusion: 'failure' }],
@@ -197,7 +198,7 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
     annotations: [],
   }
 
-  queryClient.setQueryData(githubKeys.runDetail(previous.repo, previous.id, previous.attempt), oldDetail)
+  queryClient.setQueryData(githubKeys.runDetail(previous), oldDetail)
 
   const app = createApp({
     setup() {
@@ -245,7 +246,8 @@ it('enfoca el paso del intento seleccionado y devuelve el foco al último abrido
     expect(root.querySelector('aside h2')?.textContent).toBe('CI')
     expect(document.activeElement).toBe(alert)
 
-    queryClient.setQueryData<WorkflowRunDetail>(githubKeys.runDetail(run.repo, run.id, run.attempt), {
+    queryClient.setQueryData<WorkflowRunDetail>(githubKeys.runDetail(run), {
+      totalJobs: 1,
       jobs: [{
         id: 3, name: 'Tests', url: run.url, status: 'completed', conclusion: 'failure', startedAt: null, completedAt: null,
         steps: [{ number: 2, name: 'Ejecutar pruebas', status: 'completed', conclusion: 'failure' }],

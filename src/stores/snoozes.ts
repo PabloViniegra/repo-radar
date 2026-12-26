@@ -27,8 +27,8 @@ export const useSnoozesStore = defineStore('snoozes', () => {
     keys.value = []
   }
 
-  function prune(items: AttentionItem[]): void {
-    const live = liveSnoozes(items, keys.value)
+  function prune(items: AttentionItem[], unknownRepos: readonly string[]): void {
+    const live = liveSnoozes(items, keys.value, unknownRepos)
 
     if (live.length !== keys.value.length) keys.value = live
   }

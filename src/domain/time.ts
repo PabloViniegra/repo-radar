@@ -16,7 +16,7 @@ export function relativeTime(iso: string | null | undefined, reference = Date.no
   const mo = Math.floor(d / 30)
 
   if (mo < 12) return `hace ${mo} ${mo === 1 ? 'mes' : 'meses'}`
-  const y = Math.floor(d / 365)
+  const y = Math.max(1, Math.floor(d / 365))
 
   return `hace ${y} ${y === 1 ? 'año' : 'años'}`
 }

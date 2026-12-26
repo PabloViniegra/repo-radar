@@ -101,6 +101,12 @@ export function normalizeEveUrl(raw: string): string {
   }
 }
 
+export function eveOrigin(raw: string): string {
+  const url = normalizeEveUrl(raw)
+
+  return url ? new URL(url).origin : ''
+}
+
 export function formatContextLabel(ctx: AgentContext): string {
   switch (ctx.kind) {
     case 'repo':

@@ -3,12 +3,15 @@ import { nextTick, ref, useTemplateRef } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
+import { useSignOut } from '@/composables/useSignOut'
 import { clockTime } from '@/domain/time'
 import { useDashboard } from '@/queries/useDashboard'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const dashboard = useDashboard()
+
+const endSession = useSignOut()
 
 const confirmingSignOut = ref(false)
 const signingOut = ref(false)
@@ -34,7 +37,7 @@ async function signOut(): Promise<void> {
   signingOut.value = true
 
   try {
-    await auth.signOut()
+    await endSession()
   } finally {
     signingOut.value = false
   }
@@ -76,6 +79,11 @@ async function signOut(): Promise<void> {
           </span>
         </div>
 
+        <p v-if="auth.error" class="t-body-sm" :class="$style.error" role="alert">
+          {{ auth.error.message }}
+          <span v-if="auth.error.detail" class="t-mono selectable">{{ auth.error.detail }}</span>
+        </p>
+
         <div :class="$style.row">
           <span class="t-body-sm muted">Cuota de la API</span>
           <span v-if="dashboard.rateLimit" class="t-mono subtle">
@@ -109,5 +117,9 @@ async function signOut(): Promise<void> {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+.error {
+  padding: 0 var(--space-3) var(--space-3);
+  color: var(--color-state-alert);
 }
 </style>

@@ -47,6 +47,8 @@ export function issueMeta(issue: Issue): StateMeta {
 
   if (issue.stateReason === 'NOT_PLANNED') return { state: 'idle', icon: 'skip', label: 'No planeado' }
 
+  if (issue.stateReason === 'DUPLICATE') return { state: 'idle', icon: 'skip', label: 'Duplicado' }
+
   return { state: 'done', icon: 'issue-closed', label: 'Completado' }
 }
 

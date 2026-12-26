@@ -33,16 +33,22 @@ function createDashboard() {
   const snoozes = useSnoozesStore()
   const queryClient = useQueryClient()
   const now = useNow()
+
+  // Synchronous and ahead of the queries, so their observers cannot rehydrate from the previous account's cache.
+  watch(
+    () => auth.status,
+    (status) => {
+      if (status === 'signed-out') {
+        clearCache()
+        queryClient.removeQueries({ queryKey: githubKeys.all })
+      }
+    },
+    { flush: 'sync' },
+  )
+
   const dashboardQuery = useDashboardQuery()
   const secondaryIssuesQuery = useSecondaryIssuesQuery()
   const snapshot = dashboardQuery.data
-
-  watch(() => auth.status, (status) => {
-    if (status === 'signed-out') {
-      clearCache()
-      queryClient.removeQueries({ queryKey: githubKeys.all })
-    }
-  })
 
   const repos = computed(() => snapshot.value?.repos ?? NO_REPOS)
   const runsQuery = useWorkflowRunsQuery(computed(() => snapshot.value?.repos))
@@ -149,12 +155,14 @@ function createDashboard() {
   watch([snapshot, insightsQuery.data], ([snap, insights]) => {
     if (!insights || !snap?.reviewRequested || snap.coverage?.reviewRequested || snap.coverage?.repos || snap.coverage?.myPrs) return
 
-    snoozes.prune(buildAttention({
+    const items = buildAttention({
       failingRepos: snap.repos.filter((r) => isFailing(r.ci)),
       reviewRequested: snap.reviewRequested,
       myPrs: snap.myPrs,
       securityFindings: buildSecurityFindings(insights),
-    }))
+    })
+
+    snoozes.prune(items, unreadableSecurityRepos(snap.repos, insights).map((r) => r.nameWithOwner))
   })
 
   function sortRepos(list: Repo[], by: RepoSort): Repo[] {

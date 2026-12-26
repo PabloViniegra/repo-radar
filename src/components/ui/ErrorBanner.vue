@@ -5,7 +5,7 @@ import AppButton from './AppButton.vue'
 import type { SyncError } from '@/domain/types'
 import { clockTime } from '@/domain/time'
 
-const props = defineProps<{ error: SyncError }>()
+const props = withDefaults(defineProps<{ error: SyncError; actionLabel?: string }>(), { actionLabel: 'Reintentar' })
 
 defineEmits<{ retry: [] }>()
 
@@ -20,7 +20,7 @@ const message = computed(() =>
   <div :class="$style.banner" role="status">
     <AppIcon name="alert" />
     <span>{{ message }}</span>
-    <AppButton v-if="error.kind !== 'rate-limit'" size="sm" variant="secondary" @click="$emit('retry')">Reintentar</AppButton>
+    <AppButton v-if="error.kind !== 'rate-limit'" size="sm" variant="secondary" @click="$emit('retry')">{{ actionLabel }}</AppButton>
   </div>
 </template>
 

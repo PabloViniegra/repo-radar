@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import EveKeyField from '@/components/domain/EveKeyField.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import { useEveOnboarding } from '@/composables/useOverlays'
 import { DEFAULT_EVE_URL, normalizeEveUrl } from '@/domain/eve'
@@ -12,22 +13,17 @@ const settings = useSettingsStore()
 const agent = useAgentStore()
 const eveOnboarding = useEveOnboarding()
 
-const tokenInput = ref('')
-const savingToken = ref(false)
-const confirmingClear = ref(false)
 const testing = ref(false)
 const expanded = ref(false)
 const health = ref<EveHealthStatus | null>(null)
-
-const clearCancelWrap = useTemplateRef<HTMLElement>('clearCancelWrap')
-const clearTriggerWrap = useTemplateRef<HTMLElement>('clearTriggerWrap')
-const tokenField = useTemplateRef<HTMLInputElement>('tokenField')
 
 const urlValid = computed(() => Boolean(normalizeEveUrl(settings.eveUrl)))
 const urlDescribedBy = computed(() => (urlValid.value ? 'eve-url-hint' : 'eve-url-hint eve-url-error'))
 
 const summaryText = computed(() => {
   if (health.value?.ok) return health.value.agentName ? `Conectado · ${health.value.agentName}` : 'Conectado'
+
+  if (agent.foreignKeyOrigin) return 'La clave guardada es de otro servidor'
 
   if (agent.hasToken) return 'Clave guardada en el llavero'
 
@@ -36,57 +32,27 @@ const summaryText = computed(() => {
   return 'Opcional · servidor por defecto'
 })
 
-async function handleSaveToken(): Promise<void> {
-  if (savingToken.value || !tokenInput.value.trim()) return
-
-  confirmingClear.value = false
-  savingToken.value = true
-  const ok = await agent.saveToken(tokenInput.value)
-  savingToken.value = false
-
-  if (ok) {
-    tokenInput.value = ''
-    health.value = null
-  }
-}
-
-async function openClearConfirm(): Promise<void> {
-  confirmingClear.value = true
-  await nextTick()
-  clearCancelWrap.value?.querySelector('button')?.focus()
-}
-
-async function cancelClearConfirm(): Promise<void> {
-  confirmingClear.value = false
-  await nextTick()
-  clearTriggerWrap.value?.querySelector('button')?.focus()
-}
-
-async function handleClearToken(): Promise<void> {
-  if (savingToken.value) return
-
-  savingToken.value = true
-  await agent.clearToken()
-  savingToken.value = false
-  confirmingClear.value = false
-  health.value = null
-  await nextTick()
-
-  if (agent.hasToken) clearTriggerWrap.value?.querySelector('button')?.focus()
-  else tokenField.value?.focus()
-}
-
 async function handleTest(): Promise<void> {
+  const url = settings.eveUrl
   testing.value = true
   health.value = null
-  health.value = await agent.checkConnection(settings.eveUrl)
+  const result = await agent.checkConnection(url)
   testing.value = false
+
+  if (settings.eveUrl !== url) return
+
+  health.value = result
+
+  if (result.ok) settings.eveConnected = true
 }
 
 function resetUrl(): void {
   settings.eveUrl = DEFAULT_EVE_URL
-  health.value = null
 }
+
+watch(() => settings.eveUrl, () => {
+  health.value = null
+})
 
 watch(
   [urlValid, () => agent.tokenError],
@@ -113,7 +79,7 @@ onMounted(() => {
           <div :class="$style.copy">
             <span>Asistente opcional para analizar PRs y fallos de CI</span>
             <span class="t-caption subtle" :class="$style.status">
-              <StatusDot v-if="health?.ok || agent.hasToken" state="ok" />
+              <StatusDot v-if="health?.ok || (agent.hasToken && !agent.foreignKeyOrigin)" state="ok" />
               {{ summaryText }}
             </span>
           </div>
@@ -132,32 +98,7 @@ onMounted(() => {
             <span v-if="!urlValid" id="eve-url-error" class="t-caption" :class="$style.err" role="alert">Usa una dirección https:// o http://localhost válida.</span>
           </div>
 
-          <div :class="$style.field">
-            <div :class="$style['token-head']">
-              <label for="eve-api-token">Clave de acceso</label>
-              <span v-if="agent.hasToken" class="t-caption" :class="$style.saved"><StatusDot state="ok" /> Guardada</span>
-            </div>
-            <p id="eve-token-hint" class="t-caption subtle">Solo necesaria si tu servidor es privado. Se guarda cifrada en el llavero del sistema.</p>
-
-            <form :class="$style['input-row']" @submit.prevent="handleSaveToken">
-              <input id="eve-api-token" ref="tokenField" v-model="tokenInput" type="password" name="eve-api-token" aria-describedby="eve-token-hint" :class="$style.input" :placeholder="agent.hasToken ? 'Pegar nueva clave para reemplazar…' : 'Opcional si el servidor es público'" autocomplete="off" />
-              <AppButton type="submit" size="sm" variant="secondary" :disabled="savingToken || !tokenInput.trim()">Guardar</AppButton>
-              <span v-if="agent.hasToken && !confirmingClear" ref="clearTriggerWrap">
-                <AppButton size="sm" variant="ghost" :disabled="savingToken" @click="openClearConfirm">Eliminar…</AppButton>
-              </span>
-            </form>
-
-            <div v-if="confirmingClear" :class="$style.confirm" @keydown.esc.stop="cancelClearConfirm">
-              <span class="t-body-sm muted">Elimina la clave de Eve del llavero del sistema.</span>
-              <span ref="clearCancelWrap">
-                <AppButton size="sm" variant="ghost" :disabled="savingToken" @click="cancelClearConfirm">Cancelar</AppButton>
-              </span>
-              <AppButton size="sm" variant="danger" :disabled="savingToken" @click="handleClearToken">
-                {{ savingToken ? 'Eliminando…' : 'Eliminar' }}
-              </AppButton>
-            </div>
-            <span v-if="agent.tokenError" class="t-caption" :class="$style.err" role="alert">{{ agent.tokenError }}</span>
-          </div>
+          <EveKeyField @changed="health = null" />
           <div :class="$style.footer">
             <AppButton size="sm" variant="ghost" aria-haspopup="dialog" @click="eveOnboarding.show()">Guía de configuración</AppButton>
             <AppButton size="sm" variant="secondary" icon="plug" :disabled="testing || !urlValid" @click="handleTest">
@@ -196,7 +137,6 @@ onMounted(() => {
   min-width: 0;
 }
 .status,
-.saved,
 .ok {
   display: inline-flex;
   align-items: center;
@@ -209,18 +149,11 @@ onMounted(() => {
 .field {
   gap: var(--space-2);
 }
-.token-head,
-.footer,
-.confirm {
+.footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-.footer,
-.confirm {
-  justify-content: flex-start;
 }
 .input-row {
   display: flex;
@@ -239,7 +172,6 @@ onMounted(() => {
   color: var(--color-text);
   font-size: var(--type-body-size);
 }
-.saved,
 .ok {
   color: var(--color-state-ok);
 }

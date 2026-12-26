@@ -19,8 +19,6 @@ const cachedSnapshot: DashboardSnapshot = {
   myPrs: [],
   assignedPrs: [],
   assignedIssues: [],
-  myIssues: [],
-  repoIssues: [],
   rateLimit: null,
   coverage: {},
   fetchedAt: '2026-01-01T00:00:00Z',
@@ -316,6 +314,7 @@ describe('useDashboardQuery startup optimizations', () => {
       resolveUserA()
       await new Promise((resolve) => setTimeout(resolve, 20))
       expect(readCache('dashboard')).toBeUndefined()
+      expect(dashboardRef.viewer).toBeFalsy()
 
       // User B signs in without restarting the window: must NOT see User A's cached 'demo' data
       authRef.token = 'tok-b'

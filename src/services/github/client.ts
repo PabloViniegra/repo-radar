@@ -37,6 +37,25 @@ function resetFrom(res: Response): string | undefined {
   return reset ? new Date(Number(reset) * 1000).toISOString() : undefined
 }
 
+const SECONDARY_LIMIT_WAIT_SECONDS = 60
+
+// A secondary limit can hit with quota left, so `x-ratelimit-remaining` alone does not reveal it.
+function limitedUntil(res: Response): string | undefined {
+  const retryAfter = Number(res.headers.get('retry-after'))
+
+  if (retryAfter > 0) return new Date(Date.now() + retryAfter * 1000).toISOString()
+
+  if (res.headers.get('x-ratelimit-remaining') === '0') return resetFrom(res)
+
+  return new Date(Date.now() + SECONDARY_LIMIT_WAIT_SECONDS * 1000).toISOString()
+}
+
+function isRateLimited(res: Response): boolean {
+  if (res.status === 429) return true
+
+  return res.status === 403 && (res.headers.has('retry-after') || res.headers.get('x-ratelimit-remaining') === '0')
+}
+
 export function isErrorBody(value: unknown): value is { message: string } {
   return isPlainObject(value) && 'message' in value && isString(value.message) && value.message.length > 0
 }
@@ -61,8 +80,8 @@ async function request(
     throw new GitHubError('auth', 'Token caducado o revocado. Vuelve a conectar con GitHub.')
   }
 
-  if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
-    throw new GitHubError('rate-limit', 'Límite de la API alcanzado', resetFrom(res))
+  if (isRateLimited(res)) {
+    throw new GitHubError('rate-limit', 'Límite de la API alcanzado', limitedUntil(res))
   }
 
   if (!res.ok) {
@@ -74,6 +93,11 @@ async function request(
       if (isErrorBody(body)) message = body.message
     } catch {
       /* non-JSON body */
+    }
+
+    // GitHub can omit every rate-limit header on a secondary limit and only say so in the message.
+    if (res.status === 403 && /secondary rate limit/i.test(message)) {
+      throw new GitHubError('rate-limit', 'Límite de la API alcanzado', limitedUntil(res))
     }
 
     throw new GitHubError('other', message)
